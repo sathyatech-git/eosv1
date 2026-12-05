@@ -1,12 +1,40 @@
-Thumbs.db
-.DS_Store
-.gradle
+*.class
+*.log
+
+# Mobile Tools for Java (J2ME)
+.mtj.tmp/
+
+# Package Files #
+*.jar
+*.war
+*.ear
+
+# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
+hs_err_pid*
+
+# Grails / Gradle #
+.gradle/
 build/
+target/
 out/
-.idea
+data/
+*.mv.db
+*.trace.db
+.env
+
+# IDE Files #
+.idea/
 *.iml
-*.ipr
 *.iws
+*.ipr
 .project
-.settings
 .classpath
+.settings/
+.vscode/
+
+# OS Files #
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

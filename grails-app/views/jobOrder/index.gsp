@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Job Orders | Esevai Portal</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com"/>
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet"/>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css"/>
+    <style>
+        :root {
+            --navy-950: #061a3e;
+            --navy-900: #0b2e6b;
+            --navy-800: #103f91;
+            --blue-600: #165bc9;
+            --blue-500: #2563eb;
+            --teal-500: #0d9488;
+            --saffron-500: #f97316;
+            --slate-900: #0f172a;
+            --slate-700: #334155;
+            --slate-600: #475569;
+            --slate-500: #64748b;
+            --slate-200: #e2e8f0;
+            --slate-100: #f1f5f9;
+            --bg-canvas: #f2f5fb;
+            --white: #ffffff;
+            --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg-canvas);
+            color: var(--slate-900);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        a { color: inherit; text-decoration: none; }
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        .top-header {
+            position: sticky;
+            top: 0;
+            z-index: 80;
+            height: 68px;
+            background: #ffffff;
+            border-bottom: 1px solid var(--slate-200);
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            padding: 0 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .header-left { display: flex; align-items: center; gap: 16px; min-width: 0; }
+        .mobile-nav-toggle {
+            display: none;
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            border: 1px solid var(--slate-200);
+            background: #ffffff;
+            color: var(--navy-900);
+            font-size: 20px;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .brand { display: flex; align-items: center; gap: 11px; flex-shrink: 0; }
+        .brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
+        .brand-title { display: block; font-size: 20px; font-weight: 800; color: var(--navy-900); letter-spacing: -0.02em; line-height: 1.05; }
+        .brand-sub { display: block; font-size: 11px; font-weight: 500; color: var(--slate-500); margin-top: 2px; }
+        .header-divider { height: 24px; width: 1px; background: var(--slate-200); }
+        .header-tagline { font-size: 13px; font-weight: 500; color: var(--slate-600); white-space: nowrap; }
+        .header-tagline span { color: var(--slate-500); margin: 0 6px; }
+
+        .header-right { display: flex; align-items: center; gap: 12px; flex-shrink: 0; }
+        .user-welcome-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #f1f5f9;
+            border: 1px solid var(--slate-200);
+            border-radius: 999px;
+            padding: 4px 12px 4px 5px;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--navy-900);
+        }
+        .user-avatar-circle {
+            width: 28px;
+            height: 28px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, var(--blue-600), var(--navy-900));
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .btn-logout {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fef2f2;
+            color: #dc2626;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            padding: 7px 14px;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+        .btn-logout:hover { background: #dc2626; color: #ffffff; border-color: #dc2626; }
+
+        .app-shell {
+            flex: 1;
+            display: flex;
+            min-height: calc(100vh - 68px - 46px);
+        }
+        .sidebar {
+            width: 240px;
+            flex-shrink: 0;
+            background: linear-gradient(180deg, #0b347c 0%, #072252 100%);
+            color: #dbeafe;
+            padding: 16px 12px;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-menu { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+        .sidebar-item a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 14px;
+            font-weight: 500;
+            color: #dbeafe;
+            transition: background 0.2s, color 0.2s, transform 0.2s;
+        }
+        .sidebar-item a i { font-size: 17px; width: 20px; text-align: center; color: #93c5fd; }
+        .sidebar-item a:hover, .sidebar-item a.active { background: rgba(255, 255, 255, 0.14); color: #ffffff; }
+        .sidebar-item a.active { font-weight: 600; box-shadow: inset 3px 0 0 #f97316; }
+        .sidebar-item a.active i { color: #ffffff; }
+
+        .main-canvas {
+            flex: 1;
+            padding: 24px 26px 28px;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .flash-banner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 16px;
+            border-radius: 12px;
+            background: #ecfdf5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            font-size: 13.5px;
+            font-weight: 600;
+        }
+        .flash-banner.error { background: #fef2f2; border-color: #fecaca; color: #b91c1c; }
+        .flash-close {
+            background: none;
+            border: none;
+            font-size: 18px;
+            cursor: pointer;
+            color: inherit;
+            opacity: 0.7;
+        }
+        .flash-close:hover { opacity: 1; }
+
+        /* Top Page Action Bar */
+        .page-top-bar {
+            background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
+            border-radius: 16px;
+            padding: 22px 26px;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            flex-wrap: wrap;
+            box-shadow: 0 12px 28px -12px rgba(11, 46, 107, 0.48);
+        }
+        .page-top-bar h1 {
+            margin: 0 0 4px 0;
+            font-size: 22px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .page-top-bar p { margin: 0; font-size: 13.5px; color: #dbeafe; }
+        .top-actions-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+        .btn-create-job {
+            background: #f97316;
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
+            transition: filter 0.2s, transform 0.15s;
+        }
+        .btn-create-job:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-back-dash {
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            color: #ffffff;
+            padding: 9px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            transition: background 0.2s;
+        }
+        .btn-back-dash:hover { background: rgba(255, 255, 255, 0.25); }
+
+        .info-card {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
+        }
+        .approval-card-header {
+            background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
+            color: #ffffff;
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .approval-card-header h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Create Job Order Form */
+        .job-form-panel { display: none; }
+        .job-form-panel.open { display: block; }
+        .form-body { padding: 20px 22px; }
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px 16px;
+        }
+        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group.full-span { grid-column: 1 / -1; }
+        .form-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--navy-900);
+        }
+        .req { color: #dc2626; }
+        .form-control {
+            height: 40px;
+            padding: 0 12px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 9px;
+            font-family: inherit;
+            font-size: 13.5px;
+            color: var(--slate-900);
+            background: #f8fafc;
+            outline: none;
+            transition: border-color 0.2s, background 0.2s;
+        }
+        .form-control:focus { border-color: var(--blue-600); background: #ffffff; }
+        textarea.form-control { height: 74px; padding: 10px 12px; resize: vertical; }
+        .form-footer-actions {
+            margin-top: 16px;
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .btn-cancel {
+            padding: 9px 16px;
+            border-radius: 9px;
+            border: 1px solid var(--slate-200);
+            background: #ffffff;
+            color: var(--slate-700);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .btn-save-job {
+            padding: 9px 18px;
+            border-radius: 9px;
+            border: none;
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+        }
+        .btn-save-job:hover { filter: brightness(1.06); }
+
+        /* Filter & Table */
+        .filter-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+        .filter-chip {
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            background: rgba(255, 255, 255, 0.1);
+            color: #dbeafe;
+            padding: 4px 11px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-chip:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
+        .filter-chip.active { background: #ffffff; color: var(--navy-900); border-color: #ffffff; }
+        .count-badge {
+            background: #f97316;
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+        }
+
+        .table-wrap { width: 100%; overflow-x: auto; }
+        .jobs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .jobs-table th {
+            text-align: left;
+            padding: 11px 16px;
+            background: #f8fbff;
+            color: var(--slate-600);
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--slate-200);
+        }
+        .jobs-table td {
+            padding: 12px 16px;
+            border-bottom: 1px solid var(--slate-100);
+            vertical-align: middle;
+        }
+        .jobs-table tr:last-child td { border-bottom: none; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+        .status-pill.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .status-pill.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .status-pill.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+        .status-pill.cancelled { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+
+        .priority-pill {
+            display: inline-flex;
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            background: #f1f5f9;
+            color: var(--slate-600);
+        }
+        .priority-pill.urgent { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+
+        .row-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .btn-mini {
+            border: none;
+            padding: 5px 10px;
+            border-radius: 7px;
+            font-size: 11.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .btn-mini.start { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .btn-mini.complete { background: #16a34a; color: #ffffff; }
+        .btn-mini.del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-mini:hover { filter: brightness(0.95); }
+
+        .empty-state {
+            text-align: center;
+            padding: 30px 16px;
+            color: var(--slate-500);
+            font-size: 13.5px;
+        }
+
+        .site-footer {
+            background: linear-gradient(90deg, #071e49 0%, #0b2e6b 100%);
+            color: #cbd5e1;
+            font-size: 12.5px;
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        @media (max-width: 900px) {
+            .header-divider, .header-tagline { display: none; }
+            .mobile-nav-toggle { display: inline-flex; }
+            .form-grid { grid-template-columns: 1fr; }
+            .sidebar {
+                position: fixed;
+                top: 68px;
+                bottom: 0;
+                left: 0;
+                z-index: 70;
+                transform: translateX(-100%);
+                transition: transform 0.25s var(--ease-fluid);
+            }
+            .sidebar.open { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body>
+
+<header class="top-header">
+    <div class="header-left">
+        <button type="button" class="mobile-nav-toggle" id="sidebarToggleBtn" aria-label="Toggle Menu">
+            <i class="bi bi-list"></i>
+        </button>
+
+        <a href="${createLink(controller: 'home', action: 'dashboard')}" class="brand">
+            <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+                <path d="M12 34C12 20 22 10 34 10C43 10 50 15 53 23" stroke="#f97316" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M52 30C52 44 42 54 30 54C21 54 14 49 11 41" stroke="#1254c4" stroke-width="5.5" stroke-linecap="round"/>
+                <circle cx="25" cy="24" r="4.5" fill="#f97316"/>
+                <circle cx="39" cy="24" r="4.5" fill="#0b2e6b"/>
+                <path d="M18 39C19 33 23 30 26 30C29 30 31 32 32 34C33 32 35 30 38 30C41 30 45 33 46 39" stroke="#0b2e6b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+            <div>
+                <span class="brand-title">Esevai</span>
+                <span class="brand-sub">Online Services Management System</span>
+            </div>
+        </a>
+
+        <div class="header-divider"></div>
+        <div class="header-tagline">
+            Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
+        </div>
+    </div>
+
+    <div class="header-right">
+        <div class="user-welcome-pill">
+            <span class="user-avatar-circle">${user?.fullName ? user.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
+            <span>${user?.fullName ?: user?.username}</span>
+        </div>
+
+        <a href="${createLink(controller: 'auth', action: 'logout')}" class="btn-logout">
+            <i class="bi bi-box-arrow-right"></i> Logout
+        </a>
+    </div>
+</header>
+
+<div class="app-shell">
+    <aside class="sidebar" id="appSidebar">
+        <ul class="sidebar-menu">
+            <li class="sidebar-item">
+                <a href="${createLink(controller: 'home', action: 'dashboard')}"><i class="bi bi-speedometer2"></i> Dashboard</a>
+            </li>
+            <li class="sidebar-item">
+                <a href="${createLink(controller: 'jobOrder', action: 'index')}" class="active"><i class="bi bi-clipboard-check-fill"></i> Job Orders</a>
+            </li>
+            <li class="sidebar-item">
+                <a href="${createLink(controller: 'auth', action: 'logout')}"><i class="bi bi-box-arrow-right"></i> Logout</a>
+            </li>
+        </ul>
+    </aside>
+
+    <main class="main-canvas">
+        <g:if test="${flash.message}">
+            <div class="flash-banner">
+                <span><i class="bi bi-check-circle-fill"></i> ${flash.message}</span>
+                <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+            </div>
+        </g:if>
+        <g:if test="${flash.error}">
+            <div class="flash-banner error">
+                <span><i class="bi bi-exclamation-triangle-fill"></i> ${flash.error}</span>
+                <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
+            </div>
+        </g:if>
+
+        <!-- Top of the page: Job Listing title + Create Job Order button -->
+        <section class="page-top-bar">
+            <div>
+                <h1>Job Orders Listing</h1>
+                <p>
+                    <g:if test="${shop}">
+                        ${shop.shopName} &bull; Center Code: <span class="mono">${shop.shopCode}</span>
+                    </g:if>
+                    <g:else>
+                        All E-Sevai Center Job Orders
+                    </g:else>
+                </p>
+            </div>
+            <div class="top-actions-wrap">
+                <a href="${createLink(controller: 'home', action: 'dashboard')}" class="btn-back-dash">
+                    <i class="bi bi-arrow-left"></i> Dashboard
+                </a>
+                <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
+                    <i class="bi bi-plus-circle-fill"></i> Create Job Order
+                </button>
+            </div>
+        </section>
+
+        <!-- Expandable Create Job Order Form (shown when Create Job Order is clicked) -->
+        <section class="info-card job-form-panel ${showForm ? 'open' : ''}" id="createJobOrderPanel">
+            <div class="approval-card-header">
+                <h2><i class="bi bi-file-earmark-plus-fill"></i> New Job Order Form</h2>
+                <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
+            </div>
+            <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label" for="customerName">Customer Name <span class="req">*</span></label>
+                        <input type="text" id="customerName" name="customerName" class="form-control" placeholder="e.g. Karthik Raja" required/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="customerMobile">Customer Mobile <span class="req">*</span></label>
+                        <input type="tel" id="customerMobile" name="customerMobile" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="serviceName">Service Type <span class="req">*</span></label>
+                        <select id="serviceName" name="serviceName" class="form-control" required>
+                            <option value="" disabled selected>Select E-Sevai service</option>
+                            <g:each in="${serviceTypes}" var="svc">
+                                <option value="${svc}">${svc}</option>
+                            </g:each>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="feeAmount">Service Fee (₹)</label>
+                        <input type="number" id="feeAmount" name="feeAmount" class="form-control" step="0.01" min="0" value="60.00"/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="priority">Priority</label>
+                        <select id="priority" name="priority" class="form-control">
+                            <option value="NORMAL" selected>Normal</option>
+                            <option value="URGENT">Urgent</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-span">
+                        <label class="form-label" for="remarks">Remarks / Notes</label>
+                        <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional document checklist or customer notes..."></textarea>
+                    </div>
+                </div>
+                <div class="form-footer-actions">
+                    <button type="button" class="btn-cancel" onclick="toggleJobOrderForm(false)">Cancel</button>
+                    <button type="submit" class="btn-save-job">
+                        <i class="bi bi-check-circle-fill"></i> Submit Job Order
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Job Listing Table -->
+        <section class="info-card">
+            <div class="approval-card-header">
+                <h2><i class="bi bi-list-task"></i> Job Orders</h2>
+                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <div class="filter-bar" id="jobFilterBar">
+                        <button type="button" class="filter-chip active" data-status="ALL">All</button>
+                        <button type="button" class="filter-chip" data-status="PENDING">Pending</button>
+                        <button type="button" class="filter-chip" data-status="IN_PROGRESS">In Progress</button>
+                        <button type="button" class="filter-chip" data-status="COMPLETED">Completed</button>
+                    </div>
+                    <span class="count-badge">${jobOrders?.size() ?: 0} Total</span>
+                </div>
+            </div>
+
+            <div class="info-card-body" style="padding: 0;">
+                <g:if test="${jobOrders}">
+                    <div class="table-wrap" id="jobsTableWrap">
+                        <table class="jobs-table" id="jobOrdersTable">
+                            <thead>
+                                <tr>
+                                    <th>Job No</th>
+                                    <th>Customer</th>
+                                    <th>Service</th>
+                                    <th>Priority</th>
+                                    <th>Fee (₹)</th>
+                                    <th>Status</th>
+                                    <th style="text-align: right;">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <g:each in="${jobOrders}" var="job">
+                                    <tr data-status="${job.status}">
+                                        <td>
+                                            <div class="mono" style="font-weight: 700; color: var(--navy-900);">${job.jobNumber}</div>
+                                            <div style="font-size: 11.5px; color: var(--slate-500);">
+                                                <g:formatDate date="${job.dateCreated}" format="dd MMM yyyy"/>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight: 600;">${job.customerName}</div>
+                                            <div style="font-size: 12px; color: var(--slate-500);">${job.customerMobile}</div>
+                                        </td>
+                                        <td>
+                                            <div style="font-weight: 600;">${job.serviceName}</div>
+                                            <g:if test="${job.remarks}">
+                                                <div style="font-size: 12px; color: var(--slate-500);">${job.remarks}</div>
+                                            </g:if>
+                                        </td>
+                                        <td>
+                                            <span class="priority-pill ${job.priority == 'URGENT' ? 'urgent' : ''}">${job.priority}</span>
+                                        </td>
+                                        <td class="mono" style="font-weight: 600;">
+                                            <g:formatNumber number="${job.feeAmount}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                        </td>
+                                        <td>
+                                            <span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span>
+                                        </td>
+                                        <td style="text-align: right;">
+                                            <div class="row-actions">
+                                                <g:if test="${job.status == 'PENDING'}">
+                                                    <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                        <input type="hidden" name="status" value="IN_PROGRESS"/>
+                                                        <button type="submit" class="btn-mini start">Start</button>
+                                                    </form>
+                                                </g:if>
+                                                <g:if test="${job.status != 'COMPLETED'}">
+                                                    <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                        <input type="hidden" name="status" value="COMPLETED"/>
+                                                        <button type="submit" class="btn-mini complete">Complete</button>
+                                                    </form>
+                                                </g:if>
+                                                <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
+                                                    <button type="submit" class="btn-mini del">Delete</button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </g:each>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div class="empty-state" id="jobFilteredEmptyState" style="display: none;">No records found</div>
+                </g:if>
+                <g:else>
+                    <div class="empty-state">No records found</div>
+                </g:else>
+            </div>
+        </section>
+    </main>
+</div>
+
+<footer class="site-footer">
+    <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} Esevai. All rights reserved.</span>
+</footer>
+
+<script>
+    function toggleJobOrderForm(open) {
+        var panel = document.getElementById('createJobOrderPanel');
+        if (!panel) return;
+        if (typeof open === 'boolean') {
+            panel.classList.toggle('open', open);
+        } else {
+            panel.classList.toggle('open');
+        }
+        if (panel.classList.contains('open')) {
+            var firstInput = document.getElementById('customerName');
+            if (firstInput) firstInput.focus();
+        }
+    }
+
+    var filterChips = document.querySelectorAll('#jobFilterBar .filter-chip');
+    var jobRows = document.querySelectorAll('#jobOrdersTable tbody tr');
+    var jobsTableWrap = document.getElementById('jobsTableWrap');
+    var jobFilteredEmptyState = document.getElementById('jobFilteredEmptyState');
+    for (var f = 0; f < filterChips.length; f++) {
+        filterChips[f].addEventListener('click', function() {
+            for (var k = 0; k < filterChips.length; k++) {
+                filterChips[k].classList.remove('active');
+            }
+            this.classList.add('active');
+            var status = this.getAttribute('data-status');
+            var visibleCount = 0;
+            for (var r = 0; r < jobRows.length; r++) {
+                var rowStatus = jobRows[r].getAttribute('data-status');
+                var showRow = (status === 'ALL' || rowStatus === status);
+                jobRows[r].style.display = showRow ? '' : 'none';
+                if (showRow) visibleCount++;
+            }
+            if (jobsTableWrap && jobFilteredEmptyState) {
+                jobsTableWrap.style.display = visibleCount > 0 ? '' : 'none';
+                jobFilteredEmptyState.style.display = visibleCount > 0 ? 'none' : '';
+            }
+        });
+    }
+
+    var sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
+    var appSidebar = document.getElementById('appSidebar');
+    if (sidebarToggleBtn && appSidebar) {
+        sidebarToggleBtn.addEventListener('click', function() {
+            appSidebar.classList.toggle('open');
+        });
+    }
+</script>
+
+</body>
+</html>

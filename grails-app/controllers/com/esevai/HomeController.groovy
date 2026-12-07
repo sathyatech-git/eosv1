@@ -33,7 +33,27 @@ class HomeController {
             isAdmin: isAdmin,
             pendingShops: pendingShops,
             allShops: allShops,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'E-Sevai Shop Owner' : 'Shop Staff / Employee')
+            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
+        ]
+    }
+
+    def profile() {
+        User sessionUser = session.loggedInUser as User
+        User user = sessionUser?.id ? User.createCriteria().get {
+            idEq(sessionUser.id)
+            fetchMode('shop', FetchMode.JOIN)
+        } as User : null
+        if (!user) {
+            redirect(controller: 'auth', action: 'login')
+            return
+        }
+
+        boolean isAdmin = user.isAdmin()
+        [
+            user: user,
+            shop: user.shop,
+            isAdmin: isAdmin,
+            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
         ]
     }
 

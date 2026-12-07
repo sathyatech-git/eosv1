@@ -6,6 +6,8 @@ class UserActivityInterceptor {
 
     private static final Pattern STATIC_EXT_PATTERN = ~/(?i).*\.(ico|css|js|png|jpg|jpeg|svg|webp|woff2?|map)$/
 
+    AuthService authService
+
     int order = HIGHEST_PRECEDENCE + 100
 
     UserActivityInterceptor() {
@@ -21,14 +23,35 @@ class UserActivityInterceptor {
     }
 
     boolean before() {
+        String uri = request.forwardURI ?: request.requestURI ?: ''
         User loggedUser = session.loggedInUser as User
+
+        if (!loggedUser && !uri.startsWith('/logout') && !uri.startsWith('/auth/logout')) {
+            String rememberToken = request.cookies?.find { it.name == 'eos_remember_auth' }?.value
+            if (rememberToken && authService) {
+                User rememberedUser = authService.validateRememberToken(rememberToken)
+                if (rememberedUser) {
+                    session.loggedInUser = rememberedUser
+                    session.isAdmin = rememberedUser.isAdmin()
+                    session.isShopOwner = rememberedUser.isShopOwner()
+                    session.isEmployee = rememberedUser.isEmployee()
+                    session.userType = rememberedUser.userType
+                    session.shop = rememberedUser.shop
+                    session.rememberMe = true
+                    session.lastActiveTime = System.currentTimeMillis()
+                    session.setMaxInactiveInterval(30 * 24 * 60 * 60)
+                    loggedUser = rememberedUser
+                }
+            }
+        }
+
         if (loggedUser) {
-            String uri = request.forwardURI ?: request.requestURI ?: ''
             if (!uri.startsWith('/logout') && !uri.startsWith('/auth') && !uri.startsWith('/verify-otp')) {
                 Long lastActive = session.lastActiveTime as Long
                 long now = System.currentTimeMillis()
-                // 5-minute inactivity session timeout
-                if (lastActive != null && (now - lastActive > 5 * 60 * 1000)) {
+                boolean isRemembered = (session.rememberMe == true)
+                // 5-minute inactivity session timeout (skipped when Remember Me is active)
+                if (!isRemembered && lastActive != null && (now - lastActive > 5 * 60 * 1000)) {
                     if (loggedUser.id) {
                         try {
                             User.withTransaction {

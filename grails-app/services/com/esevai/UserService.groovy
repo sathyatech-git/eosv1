@@ -87,9 +87,68 @@ class UserService {
 
         return [
             success: true,
-            message: 'Registration submitted successfully! Your account is pending Admin approval.',
+            message: 'Agent registration submitted successfully! Your account is pending Admin approval.',
             user: user,
             shop: shop
+        ]
+    }
+
+    /**
+     * Registers a new Customer (Citizen) account with immediate active access.
+     */
+    Map registerCustomer(Map data) {
+        String fullName = data.fullName?.trim()
+        String email = data.email?.trim()?.toLowerCase()
+        String mobile = data.mobile?.trim()
+        String password = data.password?.toString()
+
+        if (!fullName || !email || !mobile || !password) {
+            return [success: false, message: 'Please provide full name, email, mobile number, and password.']
+        }
+
+        if (password.length() < 8) {
+            return [success: false, message: 'Password must contain at least 8 characters.']
+        }
+
+        if (User.findByUsername(email) || User.findByEmail(email)) {
+            return [success: false, message: 'An account with this Email ID already exists.']
+        }
+
+        if (mobile && User.findByMobile(mobile)) {
+            return [success: false, message: 'An account with this Mobile Number already exists.']
+        }
+
+        User user = new User(
+            username: email,
+            passwordHash: hashPassword(password),
+            fullName: fullName,
+            email: email,
+            mobile: mobile,
+            status: 'ACTIVE',
+            userType: 'CUSTOMER',
+            shop: null,
+            failedLoginAttempts: 0,
+            isProfileCompleted: true
+        )
+        user.save(flush: true, failOnError: true)
+
+        Role customerRole = Role.findByName('CUSTOMER') ?: new Role(name: 'CUSTOMER', authority: 'ROLE_CUSTOMER', description: 'Customer / Citizen').save(flush: true)
+        user.addToRoles(customerRole)
+        user.save(flush: true, failOnError: true)
+        UserRole.create(user, customerRole, true)
+
+        new AuditLog(
+            user: user,
+            action: 'CUSTOMER_REGISTERED',
+            entityName: 'User',
+            entityId: user.id,
+            details: "Customer [${user.username}] registered successfully."
+        ).save(flush: true)
+
+        return [
+            success: true,
+            message: 'Customer registration successful! You can now sign in under Customer Login.',
+            user: user
         ]
     }
 

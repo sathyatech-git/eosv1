@@ -12,7 +12,7 @@ class User implements Serializable {
     String email
     String mobile
     String status = 'ACTIVE' // 'ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'LOCKED', 'DISABLED'
-    String userType = 'USER' // 'ADMIN' (Admin), 'USER' (E-Sevai Shop Owner), 'CUSTOMER' (Shop Employee)
+    String userType = 'USER' // 'ADMIN' (Admin), 'USER' (Agent / E-Sevai Shop Owner), 'CUSTOMER' (Customer / Shop Staff)
 
     // Account Activation & Onboarding (Section 1 of Flowchart)
     String activationToken
@@ -76,6 +76,10 @@ class User implements Serializable {
         if (userType == 'CUSTOMER') return true
         if (userType) return false
         authorities.any { it.name == 'CUSTOMER' || it.authority == 'ROLE_CUSTOMER' }
+    }
+
+    boolean isCustomer() {
+        userType == 'CUSTOMER' && !shop
     }
 
     static constraints = {

@@ -3,8 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Esevai | Online Services Management System</title>
-    <link rel="icon" href="${assetPath(src: 'favicon.ico')}" type="image/x-icon"/>
+    <title>EOS | Online Services Management System</title>
+    <link rel="icon" href="${assetPath(src: 'eos-logo.png')}" type="image/png"/>
     <link rel="preload" as="image" href="${assetPath(src: 'esevai-hero-banner.jpg')}" fetchpriority="high"/>
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -61,8 +61,8 @@
             backdrop-filter: blur(14px) saturate(160%);
             -webkit-backdrop-filter: blur(14px) saturate(160%);
             border-bottom: 1px solid rgba(219, 230, 245, 0.9);
-            height: 68px;
-            padding: 0 24px;
+            min-height: 68px;
+            padding: 6px 24px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -96,13 +96,14 @@
             gap: 11px;
         }
         .brand-logo {
-            width: 44px;
-            height: 44px;
+            height: 48px;
+            width: auto;
+            object-fit: contain;
             flex-shrink: 0;
             transition: transform 0.3s var(--ease-fluid);
         }
         .brand:hover .brand-logo {
-            transform: rotate(-6deg) scale(1.04);
+            transform: scale(1.03);
         }
         .brand-title {
             font-size: 24px;
@@ -112,26 +113,24 @@
             display: block;
         }
         .brand-sub {
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 600;
             color: var(--slate-600);
             display: block;
             margin-top: 3px;
         }
-        .header-divider {
-            width: 1px;
-            height: 34px;
-            background: var(--slate-200);
-        }
         .header-tagline {
-            font-size: 14px;
+            font-size: 10px;
             font-weight: 600;
             font-style: italic;
             color: var(--blue-600);
             white-space: nowrap;
+            display: block;
+            margin-top: 2px;
+            line-height: 1.2;
         }
         .header-tagline span {
-            margin: 0 6px;
+            margin: 0 4px;
             color: var(--slate-400);
             font-style: normal;
         }
@@ -140,39 +139,6 @@
             display: flex;
             align-items: center;
             gap: 12px;
-        }
-        .notif-btn {
-            position: relative;
-            width: 38px;
-            height: 38px;
-            border-radius: 50%;
-            border: 1px solid var(--slate-200);
-            background: #f8fbff;
-            color: var(--navy-900);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 17px;
-            cursor: pointer;
-            transition: background 0.2s;
-        }
-        .notif-btn:hover { background: var(--sky-soft); }
-        .notif-badge {
-            position: absolute;
-            top: -3px;
-            right: -3px;
-            min-width: 18px;
-            height: 18px;
-            border-radius: 999px;
-            background: #ef4444;
-            color: #ffffff;
-            font-size: 10.5px;
-            font-weight: 700;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            padding: 0 5px;
-            border: 2px solid #ffffff;
         }
         .btn-hdr-outline {
             padding: 8px 16px;
@@ -208,17 +174,34 @@
             transform: translateY(-1px);
             filter: brightness(1.06);
         }
-        .user-welcome-pill {
+        .profile-menu-wrap {
+            position: relative;
+        }
+        .profile-menu-trigger {
             display: inline-flex;
             align-items: center;
             gap: 9px;
-            padding: 4px 12px 4px 5px;
+            padding: 4px 11px 4px 5px;
             border-radius: 999px;
             border: 1px solid var(--slate-200);
             background: #f8fbff;
-            transition: border-color 0.2s;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            transition: border-color 0.2s, background 0.2s;
         }
-        .user-welcome-pill:hover { border-color: var(--blue-600); }
+        .profile-menu-trigger:hover,
+        .profile-menu-trigger[aria-expanded="true"] {
+            border-color: var(--blue-600);
+            background: #ffffff;
+        }
+        .profile-caret {
+            font-size: 12px;
+            color: var(--slate-500);
+            transition: transform 0.2s;
+        }
+        .profile-menu-trigger[aria-expanded="true"] .profile-caret {
+            transform: rotate(180deg);
+        }
         .user-avatar-circle {
             width: 32px;
             height: 32px;
@@ -230,10 +213,12 @@
             justify-content: center;
             font-size: 14px;
             font-weight: 700;
+            flex-shrink: 0;
         }
         .user-welcome-text {
             line-height: 1.15;
             font-size: 12px;
+            text-align: left;
         }
         .user-welcome-text span {
             display: block;
@@ -244,6 +229,64 @@
             color: var(--navy-900);
             font-weight: 700;
         }
+        .profile-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            right: 0;
+            min-width: 220px;
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: 14px;
+            box-shadow: 0 18px 36px -10px rgba(11, 46, 107, 0.22);
+            padding: 6px;
+            display: none;
+            z-index: 80;
+        }
+        .profile-dropdown.open { display: block; }
+        .profile-dropdown-header {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--slate-100);
+            margin-bottom: 4px;
+        }
+        .profile-dropdown-header strong {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--navy-900);
+        }
+        .profile-dropdown-header span {
+            display: block;
+            font-size: 11.5px;
+            color: var(--slate-500);
+            margin-top: 2px;
+        }
+        .profile-dropdown-item {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-dark);
+            font-family: var(--font-sans);
+            font-size: 13px;
+            font-weight: 600;
+            padding: 9px 12px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.16s, color 0.16s;
+        }
+        .profile-dropdown-item i { font-size: 15px; color: var(--blue-600); }
+        .profile-dropdown-item:hover { background: var(--sky-bg); color: var(--navy-900); }
+        .profile-dropdown-divider {
+            height: 1px;
+            background: var(--slate-100);
+            margin: 4px 0;
+        }
+        .profile-dropdown-item.is-danger { color: #dc2626; }
+        .profile-dropdown-item.is-danger i { color: #dc2626; }
+        .profile-dropdown-item.is-danger:hover { background: #fef2f2; color: #b91c1c; }
 
         /* 2. App Shell (Left Sidebar + Main Content) */
         .app-shell {
@@ -736,18 +779,6 @@
             .info-grid { grid-template-columns: 1fr 1fr; }
         }
         @media (max-width: 900px) {
-            .header-divider, .header-tagline { display: none; }
-            .mobile-nav-toggle { display: inline-flex; }
-            .sidebar {
-                position: fixed;
-                top: 68px;
-                bottom: 0;
-                left: 0;
-                z-index: 70;
-                transform: translateX(-100%);
-                transition: transform 0.25s var(--ease-fluid);
-            }
-            .sidebar.open { transform: translateX(0); }
             .info-grid { grid-template-columns: 1fr; }
         }
         @media (max-width: 600px) {
@@ -766,47 +797,51 @@
 <!-- 1. Top White Header -->
 <header class="top-header">
     <div class="header-left">
-        <button type="button" class="mobile-nav-toggle" id="sidebarToggleBtn" aria-label="Toggle Menu">
-            <i class="bi bi-list"></i>
-        </button>
-
         <a href="${createLink(uri: '/')}" class="brand">
-            <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                <path d="M12 34C12 20 22 10 34 10C43 10 50 15 53 23" stroke="#f97316" stroke-width="5.5" stroke-linecap="round"/>
-                <path d="M52 30C52 44 42 54 30 54C21 54 14 49 11 41" stroke="#1254c4" stroke-width="5.5" stroke-linecap="round"/>
-                <circle cx="25" cy="24" r="4.5" fill="#f97316"/>
-                <circle cx="39" cy="24" r="4.5" fill="#0b2e6b"/>
-                <path d="M18 39C19 33 23 30 26 30C29 30 31 32 32 34C33 32 35 30 38 30C41 30 45 33 46 39" stroke="#0b2e6b" stroke-width="4" stroke-linecap="round"/>
-            </svg>
+            <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
             <div>
-                <span class="brand-title">Esevai</span>
                 <span class="brand-sub">Online Services Management System</span>
+                <span class="header-tagline">
+                    Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
+                </span>
             </div>
         </a>
-
-        <div class="header-divider"></div>
-        <div class="header-tagline">
-            Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
-        </div>
     </div>
 
     <div class="header-right">
-        <button type="button" class="notif-btn" onclick="showPreviewToast('Notifications')" aria-label="Notifications">
-            <i class="bi bi-bell"></i>
-            <span class="notif-badge">3</span>
-        </button>
+        <g:render template="/shared/headerNotifications"/>
 
         <g:if test="${loggedInUser}">
-            <a href="${createLink(controller: 'home', action: 'dashboard')}" class="user-welcome-pill">
-                <span class="user-avatar-circle">${loggedInUser.fullName ? loggedInUser.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
-                <span class="user-welcome-text">
-                    <span>Welcome,</span>
-                    <strong>${loggedInUser.fullName ?: loggedInUser.username}</strong>
-                </span>
+            <a href="${createLink(controller: 'home', action: 'dashboard')}" class="btn-hdr-outline">
+                <i class="bi bi-speedometer2"></i> Dashboard
             </a>
-            <a href="${createLink(controller: 'auth', action: 'logout')}" class="btn-hdr-outline">
-                <i class="bi bi-box-arrow-right"></i> Logout
-            </a>
+            <div class="profile-menu-wrap" id="profileMenuWrap">
+                <button type="button" class="profile-menu-trigger" id="profileMenuBtn" aria-haspopup="true" aria-expanded="false" onclick="toggleProfileMenu(event)">
+                    <span class="user-avatar-circle">${loggedInUser.fullName ? loggedInUser.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
+                    <span class="user-welcome-text">
+                        <span>Welcome,</span>
+                        <strong>${loggedInUser.fullName ?: loggedInUser.username}</strong>
+                    </span>
+                    <i class="bi bi-chevron-down profile-caret"></i>
+                </button>
+
+                <div class="profile-dropdown" id="profileDropdown" role="menu">
+                    <div class="profile-dropdown-header">
+                        <strong>${loggedInUser.fullName ?: loggedInUser.username}</strong>
+                        <span>${loggedInUser.email ?: loggedInUser.username}</span>
+                    </div>
+                    <a href="${createLink(controller: 'home', action: 'profile')}" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu()">
+                        <i class="bi bi-person"></i> My Profile
+                    </a>
+                    <button type="button" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu(); showPreviewToast('Help')">
+                        <i class="bi bi-question-circle"></i> Help
+                    </button>
+                    <div class="profile-dropdown-divider"></div>
+                    <a href="${createLink(controller: 'auth', action: 'logout')}" class="profile-dropdown-item is-danger" role="menuitem" onclick="closeProfileMenu()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </div>
+            </div>
         </g:if>
         <g:else>
             <a href="${createLink(controller: 'auth', action: 'login')}" class="btn-hdr-outline">
@@ -819,49 +854,14 @@
     </div>
 </header>
 
-<!-- 2. Main Two-Column App Shell -->
+<!-- 2. Main App Shell (No Sidebar on Home Page) -->
 <div class="app-shell">
-    <!-- Left Navy Sidebar (All picture tabs; non-workable placeholder tabs stay on page) -->
-    <aside class="sidebar" id="appSidebar">
-        <ul class="sidebar-menu">
-            <li class="sidebar-item">
-                <a href="${createLink(uri: '/')}" class="active"><i class="bi bi-house-door-fill"></i> Home</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('My Services')"><i class="bi bi-card-list"></i> My Services</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('Applications')"><i class="bi bi-file-earmark-text"></i> Applications</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('Notifications')"><i class="bi bi-bell-fill"></i> Notifications</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('Profile')"><i class="bi bi-person-fill"></i> Profile</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('Change Password')"><i class="bi bi-lock-fill"></i> Change Password</a>
-            </li>
-            <li class="sidebar-item is-disabled">
-                <a href="javascript:void(0)" onclick="showPreviewToast('Help')"><i class="bi bi-question-circle-fill"></i> Help</a>
-            </li>
-            <li class="sidebar-item">
-                <g:if test="${loggedInUser}">
-                    <a href="${createLink(controller: 'auth', action: 'logout')}"><i class="bi bi-box-arrow-right"></i> Logout</a>
-                </g:if>
-                <g:else>
-                    <a href="javascript:void(0)" onclick="showPreviewToast('Logout')"><i class="bi bi-box-arrow-right"></i> Logout</a>
-                </g:else>
-            </li>
-        </ul>
-    </aside>
-
-    <!-- Right Content Area -->
+    <!-- Main Content Area -->
     <main class="main-canvas">
         <!-- Welcome Banner -->
         <section class="hero-banner">
             <div class="hero-content">
-                <h1>Welcome to Esevai</h1>
+                <h1>Welcome to EOS</h1>
                 <p class="hero-subtitle">Your One-Stop Portal for<br/>Online Services</p>
 
                 <form class="hero-search" onsubmit="filterQuickServices(event)">
@@ -987,7 +987,7 @@
 
 <!-- 3. Bottom Navy Footer -->
 <footer class="site-footer">
-    <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} Esevai. All rights reserved.</span>
+    <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
     <div class="footer-links">
         <a href="javascript:void(0)" onclick="showPreviewToast('Privacy Policy')">Privacy Policy</a>
         <span>|</span>
@@ -1039,6 +1039,32 @@
         if (inp) inp.value = '';
         filterQuickServices();
     }
+
+    function toggleProfileMenu(e) {
+        if (e) e.stopPropagation();
+        if (typeof closeNotifMenu === 'function') closeNotifMenu();
+        var btn = document.getElementById('profileMenuBtn');
+        var menu = document.getElementById('profileDropdown');
+        if (!btn || !menu) return;
+        var willOpen = !menu.classList.contains('open');
+        menu.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function closeProfileMenu() {
+        var btn = document.getElementById('profileMenuBtn');
+        var menu = document.getElementById('profileDropdown');
+        if (menu) menu.classList.remove('open');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+    window.closeProfileMenu = closeProfileMenu;
+
+    document.addEventListener('click', function(e) {
+        var wrap = document.getElementById('profileMenuWrap');
+        if (wrap && !wrap.contains(e.target)) {
+            closeProfileMenu();
+        }
+    });
 </script>
 
 </body>

@@ -3,7 +3,8 @@
 <head>
     <meta charset="utf-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1"/>
-    <title>Login | Esevai</title>
+    <title>Login | EOS</title>
+    <link rel="icon" href="${assetPath(src: 'eos-logo.png')}" type="image/png"/>
     <link rel="preconnect" href="https://fonts.googleapis.com"/>
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"/>
@@ -48,13 +49,13 @@
 
         .auth-shell {
             width: 100%;
-            max-width: 940px;
+            max-width: 960px;
             background: #ffffff;
             border: 1px solid var(--slate-200);
             border-radius: 22px;
             box-shadow: 0 24px 55px -16px rgba(11, 46, 107, 0.22);
             display: grid;
-            grid-template-columns: 0.92fr 1.08fr;
+            grid-template-columns: 0.9fr 1.1fr;
             overflow: hidden;
             animation: cardReveal 0.4s var(--ease-fluid);
         }
@@ -73,22 +74,23 @@
         }
         .aside-brand {
             display: flex;
+            flex-direction: column;
             align-items: center;
-            gap: 12px;
+            text-align: center;
+            gap: 5px;
             background: #ffffff;
             color: var(--navy-900);
-            padding: 12px 14px;
+            padding: 12px 16px;
             border-radius: 14px;
             margin-bottom: 24px;
             box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
         }
-        .brand-logo { width: 40px; height: 40px; flex-shrink: 0; }
-        .aside-brand h2 { margin: 0; font-size: 20px; font-weight: 800; color: var(--navy-900); line-height: 1; }
-        .aside-brand span { display: block; font-size: 11px; color: var(--slate-600); font-weight: 600; margin-top: 3px; }
+        .brand-logo { height: 50px; width: auto; object-fit: contain; flex-shrink: 0; }
+        .aside-brand span { display: block; font-size: 11px; color: var(--slate-600); font-weight: 600; }
 
         .aside-tagline {
             display: inline-block;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 600;
             font-style: italic;
             color: #93c5fd;
@@ -134,7 +136,7 @@
         }
 
         .login-main {
-            padding: 36px 40px;
+            padding: 32px 38px;
             display: flex;
             flex-direction: column;
             justify-content: center;
@@ -144,7 +146,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 24px;
+            margin-bottom: 20px;
         }
         .back-link {
             display: inline-flex;
@@ -170,25 +172,141 @@
             padding: 5px 11px;
             border-radius: 999px;
         }
-        .brand-header { margin-bottom: 22px; }
-        .brand-header h1 { margin: 0 0 6px 0; font-size: 25px; font-weight: 800; color: var(--navy-900); }
-        .brand-header p { margin: 0; font-size: 14px; color: var(--slate-500); }
 
-        .alert-box {
-            padding: 12px 14px;
-            border-radius: 12px;
-            font-size: 13px;
-            font-weight: 500;
-            margin-bottom: 18px;
-            display: flex;
-            align-items: flex-start;
-            gap: 9px;
-            line-height: 1.45;
+        /* Section Switcher: Customer Login / Agent Login */
+        .section-switcher {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 5px;
+            background: var(--sky-bg);
+            border: 1px solid var(--slate-200);
+            border-radius: 14px;
+            margin-bottom: 20px;
         }
-        .alert-error { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
-        .alert-success { background: #f0fdf4; color: #15803d; border: 1px solid #bbf7d0; }
+        .section-tab {
+            border: 1.5px solid transparent;
+            background: transparent;
+            border-radius: 10px;
+            padding: 10px 12px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.22s var(--ease-fluid);
+            color: var(--slate-600);
+        }
+        .section-tab:hover {
+            background: rgba(255, 255, 255, 0.7);
+            color: var(--navy-900);
+        }
+        .section-tab.active {
+            background: #ffffff;
+            border-color: #cfe0f7;
+            color: var(--navy-900);
+            box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
+        }
+        .section-tab-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: #e2ecf9;
+            color: var(--blue-600);
+            flex-shrink: 0;
+            transition: all 0.2s;
+        }
+        .section-tab.active .section-tab-icon {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .section-tab-text strong {
+            display: block;
+            font-size: 13.5px;
+            font-weight: 700;
+            line-height: 1.2;
+        }
+        .section-tab-text span {
+            display: block;
+            font-size: 11px;
+            color: var(--slate-500);
+            margin-top: 2px;
+        }
 
-        .form-group { margin-bottom: 18px; }
+        .auth-section {
+            display: none;
+            animation: sectionFade 0.22s var(--ease-fluid);
+        }
+        .auth-section.active {
+            display: block;
+        }
+        @keyframes sectionFade {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .brand-header { margin-bottom: 18px; }
+        .brand-header h1 { margin: 0 0 5px 0; font-size: 23px; font-weight: 800; color: var(--navy-900); }
+        .brand-header p { margin: 0; font-size: 13.5px; color: var(--slate-500); }
+
+        .toast-stack {
+            position: fixed;
+            top: 22px;
+            right: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            z-index: 120;
+            max-width: 420px;
+        }
+        .portal-toast {
+            padding: 12px 16px;
+            border-radius: 12px;
+            font-size: 13.5px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            line-height: 1.4;
+            box-shadow: 0 14px 30px -8px rgba(11, 46, 107, 0.25);
+            animation: toastSlideIn 0.25s var(--ease-fluid);
+            transition: opacity 0.25s, transform 0.25s;
+        }
+        .portal-toast.success {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+        }
+        .portal-toast.error {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+        }
+        .portal-toast.hide {
+            opacity: 0;
+            transform: translateY(-8px);
+            pointer-events: none;
+        }
+        .toast-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: inherit;
+            font-size: 18px;
+            line-height: 1;
+            cursor: pointer;
+            padding: 0 2px;
+        }
+        @keyframes toastSlideIn {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .form-group { margin-bottom: 16px; }
         .form-group label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 7px; color: var(--navy-900); }
         .input-wrap { position: relative; }
         .input-wrap i.prefix {
@@ -265,7 +383,7 @@
             justify-content: space-between;
             align-items: center;
             font-size: 13px;
-            margin-bottom: 22px;
+            margin-bottom: 20px;
             color: var(--slate-600);
         }
         .options-row a { color: var(--blue-600); text-decoration: none; font-weight: 600; }
@@ -273,12 +391,12 @@
 
         .btn-submit {
             width: 100%;
-            height: 48px;
+            height: 46px;
             background: linear-gradient(135deg, #165bc9, #0b2e6b);
             color: #ffffff;
             border: none;
             border-radius: 10px;
-            font-size: 15px;
+            font-size: 14.5px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
@@ -292,8 +410,8 @@
 
         .bottom-link {
             text-align: center;
-            margin-top: 22px;
-            padding-top: 18px;
+            margin-top: 18px;
+            padding-top: 16px;
             border-top: 1px solid var(--slate-100);
             font-size: 13.5px;
             color: var(--slate-600);
@@ -302,9 +420,10 @@
         .bottom-link a:hover { text-decoration: underline; }
 
         @media (max-width: 820px) {
-            .auth-shell { grid-template-columns: 1fr; max-width: 460px; }
+            .auth-shell { grid-template-columns: 1fr; max-width: 480px; }
             .auth-aside { display: none; }
-            .login-main { padding: 30px 26px; }
+            .login-main { padding: 28px 22px; }
+            .section-switcher { grid-template-columns: 1fr; }
         }
     </style>
 </head>
@@ -314,44 +433,35 @@
     <aside class="auth-aside">
         <div>
             <div class="aside-brand">
-                <svg class="brand-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-                    <path d="M12 34C12 20 22 10 34 10C43 10 50 15 53 23" stroke="#f97316" stroke-width="5.5" stroke-linecap="round"/>
-                    <path d="M52 30C52 44 42 54 30 54C21 54 14 49 11 41" stroke="#1254c4" stroke-width="5.5" stroke-linecap="round"/>
-                    <circle cx="25" cy="24" r="4.5" fill="#f97316"/>
-                    <circle cx="39" cy="24" r="4.5" fill="#0b2e6b"/>
-                    <path d="M18 39C19 33 23 30 26 30C29 30 31 32 32 34C33 32 35 30 38 30C41 30 45 33 46 39" stroke="#0b2e6b" stroke-width="4" stroke-linecap="round"/>
-                </svg>
-                <div>
-                    <h2>Esevai</h2>
-                    <span>Online Services Management System</span>
-                </div>
+                <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
+                <span>Online Services Management System</span>
             </div>
 
             <span class="aside-tagline">Access &bull; Apply &bull; Track &bull; Get Service</span>
-            <h3>Sign in to your Center &amp; Operator Dashboard</h3>
+            <h3>Dual Portal Access for Agents &amp; Customers</h3>
             <p class="aside-copy">
-                Manage citizen service requests, track application progress, and oversee E-Sevai Maiyam operations in one unified workspace.
+                Sign in to your dedicated EOS workspace to manage E-Sevai center operations, apply for services, or track applications.
             </p>
 
             <div class="aside-feature">
-                <i class="bi bi-speedometer2"></i>
+                <i class="bi bi-shop"></i>
                 <div>
-                    <strong>Instant Dashboard Access</strong>
-                    <span>Direct sign-in for Admin, Shop Owner, and Staff accounts.</span>
+                    <strong>Agent Login</strong>
+                    <span>Manage center job orders, citizen requests, and approvals.</span>
                 </div>
             </div>
             <div class="aside-feature">
-                <i class="bi bi-shield-lock"></i>
+                <i class="bi bi-person-check"></i>
                 <div>
-                    <strong>Fast. Secure. Convenient.</strong>
-                    <span>PBKDF2-encrypted authentication with session timeout protection.</span>
+                    <strong>Customer Login</strong>
+                    <span>Access online services, submit requests, and track your status.</span>
                 </div>
             </div>
         </div>
 
         <div class="aside-footer">
             <span>Helpline: 1800-123-4567</span>
-            <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} Esevai</span>
+            <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS</span>
         </div>
     </aside>
 
@@ -360,80 +470,180 @@
             <a href="${createLink(uri: '/')}" class="back-link">
                 <i class="bi bi-arrow-left"></i> Back to Home
             </a>
-            <span class="portal-pill">Portal Sign In</span>
+            <span class="portal-pill" id="loginPortalPill">${activeSection == 'customer' ? 'Customer Portal' : 'Agent Portal'}</span>
         </div>
 
-        <div class="brand-header">
-            <h1>Welcome Back</h1>
-            <p>Enter your credentials to open your Esevai dashboard</p>
-        </div>
-
-        <g:if test="${flash.error}">
-            <div class="alert-box alert-error">
-                <i class="bi bi-exclamation-triangle-fill"></i>
-                <span>${flash.error}</span>
-            </div>
-        </g:if>
-        <g:if test="${flash.message}">
-            <div class="alert-box alert-success">
-                <i class="bi bi-check-circle-fill"></i>
-                <span>${flash.message}</span>
-            </div>
-        </g:if>
-
-        <form action="${createLink(controller: 'auth', action: 'authenticate')}" method="POST" id="loginForm" novalidate>
-            <g:if test="${params.timeout == 'inactivity'}">
-                <input type="hidden" name="fromInactivity" value="true"/>
-                <input type="hidden" name="timeoutUid" value="${params.uid ?: ''}"/>
-            </g:if>
-
-            <div class="form-group">
-                <label>Username or Email <span style="color: #dc2626;">*</span></label>
-                <div class="input-wrap" id="wrapIdentifier">
-                    <i class="bi bi-person prefix"></i>
-                    <input type="text" id="loginIdentifierField" name="identifier" value="${params.user ?: ''}" placeholder="Enter username or email" required autofocus autocomplete="username"/>
-                </div>
-                <div class="field-warning" id="warnIdentifier" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    <span>Please enter your username or email.</span>
-                </div>
-            </div>
-
-            <div class="form-group">
-                <label>Password <span style="color: #dc2626;">*</span></label>
-                <div class="input-wrap" id="wrapPassword">
-                    <i class="bi bi-lock prefix"></i>
-                    <input type="password" id="loginPasswordField" name="password" placeholder="Enter password" required autocomplete="current-password"/>
-                    <i class="bi bi-eye toggle-pass" id="loginToggleBtn" onclick="togglePassword('loginPasswordField', 'loginToggleBtn')"></i>
-                </div>
-                <div class="field-warning" id="warnPassword" role="alert">
-                    <i class="bi bi-exclamation-triangle-fill"></i>
-                    <span>Please enter your password.</span>
-                </div>
-            </div>
-
-            <div class="options-row">
-                <label style="display: flex; align-items: center; gap: 7px; cursor: pointer;">
-                    <input type="checkbox" name="rememberMe" value="true"/> Remember me
-                </label>
-                <a href="${createLink(uri: '/')}">Portal Home</a>
-            </div>
-
-            <button type="submit" class="btn-submit">
-                Sign In to Dashboard <i class="bi bi-arrow-right"></i>
+        <!-- Two Login Sections Switcher (Agent first, Customer next) -->
+        <div class="section-switcher" role="tablist" aria-label="Login Sections">
+            <button type="button"
+                    class="section-tab ${activeSection != 'customer' ? 'active' : ''}"
+                    id="tabAgentLogin"
+                    role="tab"
+                    aria-selected="${activeSection != 'customer' ? 'true' : 'false'}"
+                    onclick="switchLoginSection('agent')">
+                <span class="section-tab-icon"><i class="bi bi-shop"></i></span>
+                <span class="section-tab-text">
+                    <strong>Agent Login</strong>
+                    <span>Center / Shop Operator</span>
+                </span>
             </button>
 
-            <div class="bottom-link">
-                New E-Sevai Shop? <g:link controller="user" action="register">Register Shop</g:link>
+            <button type="button"
+                    class="section-tab ${activeSection == 'customer' ? 'active' : ''}"
+                    id="tabCustomerLogin"
+                    role="tab"
+                    aria-selected="${activeSection == 'customer' ? 'true' : 'false'}"
+                    onclick="switchLoginSection('customer')">
+                <span class="section-tab-icon"><i class="bi bi-person-circle"></i></span>
+                <span class="section-tab-text">
+                    <strong>Customer Login</strong>
+                    <span>Citizen / Service Seeker</span>
+                </span>
+            </button>
+        </div>
+
+        <!-- Section 1: Agent Login -->
+        <section id="agentLoginSection" class="auth-section ${activeSection != 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabAgentLogin">
+            <div class="brand-header">
+                <h1>Agent Login</h1>
+                <p>Enter your agent or center credentials to open your workspace</p>
             </div>
-        </form>
+
+            <form action="${createLink(controller: 'auth', action: 'authenticate')}" method="POST" id="agentLoginForm" novalidate>
+                <input type="hidden" name="loginType" value="AGENT"/>
+                <g:if test="${params.timeout == 'inactivity'}">
+                    <input type="hidden" name="fromInactivity" value="true"/>
+                    <input type="hidden" name="timeoutUid" value="${params.uid ?: ''}"/>
+                </g:if>
+
+                <div class="form-group">
+                    <label for="agentIdentifierField">Agent Email or Username <span style="color: #dc2626;">*</span></label>
+                    <div class="input-wrap" id="wrapAgentIdentifier">
+                        <i class="bi bi-shop prefix"></i>
+                        <input type="text" id="agentIdentifierField" name="identifier" value="${activeSection != 'customer' ? (params.user ?: rememberedAgentId ?: '') : (rememberedAgentId ?: '')}" placeholder="Enter agent email or username" required autocomplete="username"/>
+                    </div>
+                    <div class="field-warning" id="warnAgentIdentifier" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Please enter your agent email or username.</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="agentPasswordField">Password <span style="color: #dc2626;">*</span></label>
+                    <div class="input-wrap" id="wrapAgentPassword">
+                        <i class="bi bi-lock prefix"></i>
+                        <input type="password" id="agentPasswordField" name="password" placeholder="Enter password" required autocomplete="current-password"/>
+                        <i class="bi bi-eye toggle-pass" id="agentToggleBtn" onclick="togglePassword('agentPasswordField', 'agentToggleBtn')"></i>
+                    </div>
+                    <div class="field-warning" id="warnAgentPassword" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Please enter your password.</span>
+                    </div>
+                </div>
+
+                <div class="options-row">
+                    <label style="display: flex; align-items: center; gap: 7px; cursor: pointer;">
+                        <input type="checkbox" id="agentRememberMe" name="rememberMe" value="true" ${rememberAgentChecked ? 'checked="checked"' : ''}/> Remember me
+                    </label>
+                    <a href="${createLink(uri: '/')}">Portal Home</a>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    Sign In as Agent <i class="bi bi-arrow-right"></i>
+                </button>
+
+                <div class="bottom-link">
+                    New Agent? <g:link controller="user" action="register" params="[type: 'agent']">Register as Agent</g:link>
+                </div>
+            </form>
+        </section>
+
+        <!-- Section 2: Customer Login -->
+        <section id="customerLoginSection" class="auth-section ${activeSection == 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabCustomerLogin">
+            <div class="brand-header">
+                <h1>Customer Login</h1>
+                <p>Enter your customer credentials to access your EOS dashboard</p>
+            </div>
+
+            <form action="${createLink(controller: 'auth', action: 'authenticate')}" method="POST" id="customerLoginForm" novalidate>
+                <input type="hidden" name="loginType" value="CUSTOMER"/>
+
+                <div class="form-group">
+                    <label for="custIdentifierField">Customer Email or Username <span style="color: #dc2626;">*</span></label>
+                    <div class="input-wrap" id="wrapCustIdentifier">
+                        <i class="bi bi-person prefix"></i>
+                        <input type="text" id="custIdentifierField" name="identifier" value="${activeSection == 'customer' ? (params.user ?: rememberedCustomerId ?: '') : (rememberedCustomerId ?: '')}" placeholder="Enter customer email or username" required autocomplete="username"/>
+                    </div>
+                    <div class="field-warning" id="warnCustIdentifier" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Please enter your email or username.</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="custPasswordField">Password <span style="color: #dc2626;">*</span></label>
+                    <div class="input-wrap" id="wrapCustPassword">
+                        <i class="bi bi-lock prefix"></i>
+                        <input type="password" id="custPasswordField" name="password" placeholder="Enter password" required autocomplete="current-password"/>
+                        <i class="bi bi-eye toggle-pass" id="custToggleBtn" onclick="togglePassword('custPasswordField', 'custToggleBtn')"></i>
+                    </div>
+                    <div class="field-warning" id="warnCustPassword" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill"></i>
+                        <span>Please enter your password.</span>
+                    </div>
+                </div>
+
+                <div class="options-row">
+                    <label style="display: flex; align-items: center; gap: 7px; cursor: pointer;">
+                        <input type="checkbox" id="custRememberMe" name="rememberMe" value="true" ${rememberCustomerChecked ? 'checked="checked"' : ''}/> Remember me
+                    </label>
+                    <a href="${createLink(uri: '/')}">Portal Home</a>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    Sign In as Customer <i class="bi bi-arrow-right"></i>
+                </button>
+
+                <div class="bottom-link">
+                    New Customer? <g:link controller="user" action="register" params="[type: 'customer']">Register as Customer</g:link>
+                </div>
+            </form>
+        </section>
     </main>
 </div>
 
+<div class="toast-stack" aria-live="polite">
+    <g:if test="${flash.message}">
+        <div class="portal-toast success" id="successToast" role="status">
+            <i class="bi bi-check-circle-fill"></i>
+            <span>${flash.message}</span>
+            <button type="button" class="toast-close" onclick="dismissPortalToast('successToast')" aria-label="Dismiss">&times;</button>
+        </div>
+    </g:if>
+    <g:if test="${flash.error}">
+        <div class="portal-toast error" id="errorToast" role="alert">
+            <i class="bi bi-exclamation-triangle-fill"></i>
+            <span>${flash.error}</span>
+            <button type="button" class="toast-close" onclick="dismissPortalToast('errorToast')" aria-label="Dismiss">&times;</button>
+        </div>
+    </g:if>
+</div>
+
 <script>
+function dismissPortalToast(id) {
+    var el = document.getElementById(id);
+    if (el) el.classList.add('hide');
+}
+if (document.getElementById('successToast')) {
+    setTimeout(function() { dismissPortalToast('successToast'); }, 3500);
+}
+if (document.getElementById('errorToast')) {
+    setTimeout(function() { dismissPortalToast('errorToast'); }, 4500);
+}
 function togglePassword(inputId, iconId) {
     var field = document.getElementById(inputId);
     var icon = document.getElementById(iconId);
+    if (!field || !icon) return;
     if (field.type === 'password') {
         field.type = 'text';
         icon.classList.remove('bi-eye');
@@ -445,12 +655,34 @@ function togglePassword(inputId, iconId) {
     }
 }
 
-(function() {
-    var form = document.getElementById('loginForm');
-    var fields = [
-        { input: document.getElementById('loginIdentifierField'), wrap: document.getElementById('wrapIdentifier'), warn: document.getElementById('warnIdentifier') },
-        { input: document.getElementById('loginPasswordField'), wrap: document.getElementById('wrapPassword'), warn: document.getElementById('warnPassword') }
-    ];
+function switchLoginSection(type) {
+    var isAgent = type === 'agent';
+    var custTab = document.getElementById('tabCustomerLogin');
+    var agentTab = document.getElementById('tabAgentLogin');
+    var custSec = document.getElementById('customerLoginSection');
+    var agentSec = document.getElementById('agentLoginSection');
+    var pill = document.getElementById('loginPortalPill');
+
+    if (custTab && agentTab) {
+        custTab.classList.toggle('active', !isAgent);
+        custTab.setAttribute('aria-selected', !isAgent ? 'true' : 'false');
+        agentTab.classList.toggle('active', isAgent);
+        agentTab.setAttribute('aria-selected', isAgent ? 'true' : 'false');
+    }
+    if (custSec && agentSec) {
+        custSec.classList.toggle('active', !isAgent);
+        agentSec.classList.toggle('active', isAgent);
+    }
+    if (pill) {
+        pill.textContent = isAgent ? 'Agent Portal' : 'Customer Portal';
+    }
+    var focusTarget = document.getElementById(isAgent ? 'agentIdentifierField' : 'custIdentifierField');
+    if (focusTarget) focusTarget.focus();
+}
+
+function wireLoginValidation(formId, fields) {
+    var form = document.getElementById(formId);
+    if (!form) return;
 
     function validateField(item) {
         var valid = item.input && item.input.value.trim().length > 0;
@@ -474,21 +706,61 @@ function togglePassword(inputId, iconId) {
         });
     });
 
-    if (form) {
-        form.addEventListener('submit', function(e) {
-            form.dataset.submitted = 'true';
-            var firstBad = null;
-            fields.forEach(function(item) {
-                if (!validateField(item) && !firstBad) {
-                    firstBad = item.input;
-                }
-            });
-            if (firstBad) {
-                e.preventDefault();
-                firstBad.focus();
+    form.addEventListener('submit', function(e) {
+        form.dataset.submitted = 'true';
+        var firstBad = null;
+        fields.forEach(function(item) {
+            if (!validateField(item) && !firstBad) {
+                firstBad = item.input;
             }
         });
-    }
+        if (firstBad) {
+            e.preventDefault();
+            firstBad.focus();
+        }
+    });
+}
+
+wireLoginValidation('customerLoginForm', [
+    { input: document.getElementById('custIdentifierField'), wrap: document.getElementById('wrapCustIdentifier'), warn: document.getElementById('warnCustIdentifier') },
+    { input: document.getElementById('custPasswordField'), wrap: document.getElementById('wrapCustPassword'), warn: document.getElementById('warnCustPassword') }
+]);
+
+wireLoginValidation('agentLoginForm', [
+    { input: document.getElementById('agentIdentifierField'), wrap: document.getElementById('wrapAgentIdentifier'), warn: document.getElementById('warnAgentIdentifier') },
+    { input: document.getElementById('agentPasswordField'), wrap: document.getElementById('wrapAgentPassword'), warn: document.getElementById('warnAgentPassword') }
+]);
+
+(function setupRememberMeLogin() {
+    var configs = [
+        { formId: 'agentLoginForm', inputId: 'agentIdentifierField', checkId: 'agentRememberMe', key: 'eos_remember_login_agent' },
+        { formId: 'customerLoginForm', inputId: 'custIdentifierField', checkId: 'custRememberMe', key: 'eos_remember_login_customer' }
+    ];
+    configs.forEach(function(cfg) {
+        var form = document.getElementById(cfg.formId);
+        var inp = document.getElementById(cfg.inputId);
+        var chk = document.getElementById(cfg.checkId);
+        if (!form || !inp || !chk) return;
+
+        try {
+            var saved = localStorage.getItem(cfg.key);
+            if (saved && !inp.value.trim()) {
+                inp.value = saved;
+                chk.checked = true;
+            }
+        } catch (ignored) {}
+
+        form.addEventListener('submit', function(e) {
+            if (e.defaultPrevented) return;
+            try {
+                if (chk.checked && inp.value.trim()) {
+                    localStorage.setItem(cfg.key, inp.value.trim());
+                } else {
+                    localStorage.removeItem(cfg.key);
+                }
+            } catch (ignored) {}
+        });
+    });
 })();
 </script>
 

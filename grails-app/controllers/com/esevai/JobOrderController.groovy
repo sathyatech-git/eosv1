@@ -32,7 +32,7 @@ class JobOrderController {
             user: user,
             shop: user.shop,
             isAdmin: isAdmin,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'E-Sevai Shop Owner' : 'Shop Staff / Employee'),
+            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
             jobOrders: jobOrders,
             serviceTypes: SERVICE_TYPES,
             showForm: params.showForm == 'true',

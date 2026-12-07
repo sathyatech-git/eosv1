@@ -1019,11 +1019,12 @@
 </div>
 
 <script>
+    var cameFromAuth = ${flash.justLoggedIn ? 'true' : 'false'} || /\/(login|auth|register|user\/saveRegistration)(\/|\?|$)/i.test(document.referrer || '');
     function goBackPage() {
-        if (window.history.length > 1) {
-            window.history.back();
-        } else {
+        if (cameFromAuth || window.history.length <= 1) {
             window.location.href = "${createLink(uri: '/')}";
+        } else {
+            window.history.back();
         }
     }
 

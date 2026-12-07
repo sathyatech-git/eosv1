@@ -23,6 +23,7 @@ class AuthController {
             User rememberedUser = authService.validateRememberToken(rememberToken)
             if (rememberedUser) {
                 populateSession(rememberedUser, true)
+                flash.justLoggedIn = true
                 redirect(controller: 'home', action: 'dashboard')
                 return
             } else {
@@ -88,6 +89,7 @@ class AuthController {
         }
 
         flash.message = "Welcome back, ${freshUser.fullName ?: freshUser.username}!"
+        flash.justLoggedIn = true
         redirect(controller: 'home', action: 'dashboard')
     }
 

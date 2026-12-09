@@ -57,15 +57,14 @@ The portal supports three user types (`User.userType` / `Role`):
 
 * **Framework**: Grails `8.0.0` (Spring Boot / Groovy, Java 17)
 * **Security**: `org.apache.grails:grails-spring-security:8.0.0` + custom PBKDF2 & HMAC Remember-Me
-* **ORM / Database**: Hibernate 5 / GORM
-  * **Development**: H2 file database (`./data/esevaiDev`, `dbCreate: update`)
-  * **Test**: H2 in-memory (`esevaiTest`, `dbCreate: update`)
-  * **Production**: MySQL 8.0+ (`esevai_db`, `dbCreate: none`, `mysql-connector-j:8.4.0`)
+* **ORM / Database**: Hibernate 5 / GORM + **MySQL 8.0+** (`mysql-connector-j:8.4.0`, `Esevai_db` at `localhost:3306`)
+  * **Development & Test**: `dbCreate: update` (auto-creates `Esevai_db` if needed)
+  * **Production**: `dbCreate: none` (override via `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD`)
 * **Frontend**: Responsive GSP views, Bootstrap Icons, `Inter` / `Plus Jakarta Sans` / `JetBrains Mono`
 
 ---
 
-## 4. Database Schema (`esevai_db`)
+## 4. Database Schema (`Esevai_db`)
 
 Defined in [`database.sql`](database.sql) (9 tables):
 
@@ -128,8 +127,8 @@ Additional **Agent** (`USER`) and **Customer** (`CUSTOMER`) accounts can be regi
 
 ## 7. Setup & Running
 
-### Development Mode (H2 — Zero External DB Setup)
-By default (`development` environment in `grails-app/conf/application.yml`), the app uses an embedded H2 database (`./data/esevaiDev`):
+### Development & Test (MySQL 8.0+)
+Ensure MySQL is running on `localhost:3306` (default credentials configured in `grails-app/conf/application.yml` for `Esevai_db`, with optional `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, `DB_PASSWORD` overrides; `development` uses `dbCreate: update` with `createDatabaseIfNotExist=true`):
 
 ```powershell
 # Windows
@@ -144,8 +143,8 @@ By default (`development` environment in `grails-app/conf/application.yml`), the
 Then open `http://localhost:8080/`.
 
 ### Production Mode (MySQL 8.0+)
-1. Execute [`database.sql`](database.sql) in MySQL (`esevai_db`) to create all 9 tables and initial seed data.
-2. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables (defaults: `localhost:3306/esevai_db`, `root`/`root`).
+1. Execute [`database.sql`](database.sql) in MySQL (`Esevai_db`) to create all 9 tables and initial seed data.
+2. Configure `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER`, and `DB_PASSWORD` environment variables if overriding defaults.
 3. Run with the `prod` environment:
    ```powershell
    .\gradlew.bat bootRun --args="--spring.profiles.active=production"

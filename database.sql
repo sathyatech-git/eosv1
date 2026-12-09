@@ -1,6 +1,6 @@
 -- =======================================================================
 -- E-SEVAI PORTAL - LOGIN & AUTHENTICATION MODULE SCHEMA (MySQL 8.0+)
--- Database: esevai_db
+-- Database: Esevai_db
 -- Flow Alignment: Section 1 (User Registration & Approval) & Section 2 (Login Flow)
 -- User Roles:
 --   1. ADMIN    - System Administrator
@@ -8,11 +8,11 @@
 --   3. CUSTOMER - Shop Staff / Employee
 -- =======================================================================
 
-CREATE DATABASE IF NOT EXISTS `esevai_db` 
+CREATE DATABASE IF NOT EXISTS `Esevai_db` 
 CHARACTER SET utf8mb4 
 COLLATE utf8mb4_unicode_ci;
 
-USE `esevai_db`;
+USE `Esevai_db`;
 
 SET FOREIGN_KEY_CHECKS = 0;
 
@@ -189,9 +189,12 @@ CREATE TABLE `job_order` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
     `version` BIGINT NOT NULL DEFAULT 0,
     `job_number` VARCHAR(50) NOT NULL UNIQUE,
-    `customer_name` VARCHAR(150) NOT NULL,
-    `customer_mobile` VARCHAR(20) NOT NULL,
+    `business_type` VARCHAR(40) NOT NULL DEFAULT 'E_SEVAI',
+    `customer_name` VARCHAR(150) DEFAULT NULL,
+    `customer_mobile` VARCHAR(20) DEFAULT NULL,
     `service_name` VARCHAR(180) NOT NULL,
+    `quantity` INT DEFAULT NULL,
+    `unit_price` DECIMAL(12,2) DEFAULT NULL,
     `fee_amount` DECIMAL(12,2) NOT NULL DEFAULT 0.00,
     `priority` VARCHAR(20) NOT NULL DEFAULT 'NORMAL',
     `status` VARCHAR(30) NOT NULL DEFAULT 'PENDING',

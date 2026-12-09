@@ -37,7 +37,7 @@
         }
 
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: clip; }
         body {
             margin: 0;
             padding: 0;
@@ -45,6 +45,7 @@
             background: var(--sky-bg);
             color: var(--text-dark);
             min-height: 100vh;
+            overflow-x: clip;
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
@@ -478,20 +479,19 @@
             inset: 0;
             background: rgba(7, 30, 73, 0.54);
             backdrop-filter: blur(4px);
-            display: flex;
+            display: none;
             align-items: center;
             justify-content: center;
             padding: 20px;
             overflow-y: auto;
             opacity: 0;
-            visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.26s ease, visibility 0.26s;
+            transition: opacity 0.26s ease;
             z-index: 200;
         }
         .job-modal-overlay.open {
+            display: flex;
             opacity: 1;
-            visibility: visible;
             pointer-events: auto;
         }
         .job-modal-dialog {
@@ -766,20 +766,20 @@
             border-radius: 14px;
             box-shadow: 0 20px 44px -12px rgba(11, 46, 107, 0.22), 0 4px 12px -2px rgba(11, 46, 107, 0.06);
             padding: 5px;
+            display: none;
             opacity: 0;
-            visibility: hidden;
             pointer-events: none;
             transform: translateY(-4px) scale(0.97);
             transform-origin: top center;
-            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid), visibility 0.26s;
+            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid);
             will-change: transform, opacity;
             scrollbar-width: thin;
             scrollbar-color: #cbd9ee transparent;
             z-index: 220;
         }
         .eos-select.open .eos-select-menu {
+            display: block;
             opacity: 1;
-            visibility: visible;
             pointer-events: auto;
             transform: translateY(0) scale(1);
         }
@@ -821,6 +821,10 @@
         }
 
         .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
+        @media (min-width: 901px) {
+            .table-wrap { max-height: calc(100vh - 305px); overflow-y: auto; }
+            .jobs-table th { position: sticky; top: 0; z-index: 2; }
+        }
         .jobs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .jobs-table th {
             text-align: left;
@@ -1246,26 +1250,38 @@
         }
     }
 
+    var modalCloseTimer = null;
     function toggleJobOrderForm(open) {
         var panel = document.getElementById('createJobOrderPanel');
         if (!panel) return;
-        if (typeof open === 'boolean') {
-            panel.classList.toggle('open', open);
-        } else {
-            panel.classList.toggle('open');
-        }
-        var isOpen = panel.classList.contains('open');
+        var willOpen = (typeof open === 'boolean') ? open : !panel.classList.contains('open');
         closeAllEosSelects();
-        document.body.style.overflow = isOpen ? 'hidden' : '';
-        if (isOpen) {
+        if (modalCloseTimer) {
+            clearTimeout(modalCloseTimer);
+            modalCloseTimer = null;
+        }
+        if (willOpen) {
+            panel.style.display = 'flex';
+            panel.offsetHeight;
+            panel.classList.add('open');
+            document.body.style.overflow = 'hidden';
             var firstInput = document.getElementById('customerName');
             if (firstInput) firstInput.focus();
+        } else {
+            panel.classList.remove('open');
+            document.body.style.overflow = '';
+            modalCloseTimer = setTimeout(function() {
+                if (!panel.classList.contains('open')) {
+                    panel.style.display = '';
+                }
+            }, 280);
         }
     }
 
     var jobModalEl = document.getElementById('createJobOrderPanel');
     if (jobModalEl) {
         if (jobModalEl.classList.contains('open')) {
+            jobModalEl.style.display = 'flex';
             document.body.style.overflow = 'hidden';
         }
         jobModalEl.addEventListener('click', function(e) {
@@ -1286,15 +1302,30 @@
     });
 
     var eosSelectInstances = [];
+    function closeSelectInstance(wrap) {
+        if (!wrap) return false;
+        var wasOpen = wrap.classList.contains('open');
+        wrap.classList.remove('open');
+        var btn = wrap.querySelector('.eos-select-trigger');
+        var menu = wrap.querySelector('.eos-select-menu');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (menu) {
+            if (wrap._closeTimer) clearTimeout(wrap._closeTimer);
+            wrap._closeTimer = setTimeout(function() {
+                if (!wrap.classList.contains('open')) {
+                    menu.style.display = '';
+                }
+            }, 260);
+        }
+        return wasOpen;
+    }
+
     function closeAllEosSelects(exceptWrap) {
         var closedAny = false;
         for (var i = 0; i < eosSelectInstances.length; i++) {
             var inst = eosSelectInstances[i];
             if (inst !== exceptWrap && inst.classList.contains('open')) {
-                inst.classList.remove('open');
-                var btn = inst.querySelector('.eos-select-trigger');
-                if (btn) btn.setAttribute('aria-expanded', 'false');
-                closedAny = true;
+                if (closeSelectInstance(inst)) closedAny = true;
             }
         }
         return closedAny;
@@ -1378,6 +1409,11 @@
             var willOpen = !wrap.classList.contains('open');
             closeAllEosSelects(wrap);
             if (willOpen) {
+                if (wrap._closeTimer) {
+                    clearTimeout(wrap._closeTimer);
+                    wrap._closeTimer = null;
+                }
+                menu.style.display = 'block';
                 menu.style.left = '0';
                 menu.style.right = 'auto';
                 var rect = menu.getBoundingClientRect();
@@ -1385,9 +1421,12 @@
                     menu.style.left = 'auto';
                     menu.style.right = '0';
                 }
+                menu.offsetHeight;
+                wrap.classList.add('open');
+                trigger.setAttribute('aria-expanded', 'true');
+            } else {
+                closeSelectInstance(wrap);
             }
-            wrap.classList.toggle('open', willOpen);
-            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         });
 
         selectEl.addEventListener('change', renderOptions);

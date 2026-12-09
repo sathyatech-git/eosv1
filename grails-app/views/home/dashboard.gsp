@@ -30,7 +30,7 @@
         }
 
         * { box-sizing: border-box; }
-        html { scroll-behavior: smooth; }
+        html { scroll-behavior: smooth; overflow-x: clip; }
 
         body {
             margin: 0;
@@ -39,6 +39,7 @@
             background: var(--sky-bg);
             color: var(--text-dark);
             min-height: 100vh;
+            overflow-x: clip;
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
@@ -721,18 +722,18 @@
             border-radius: 14px;
             box-shadow: 0 20px 44px -12px rgba(11, 46, 107, 0.22), 0 4px 12px -2px rgba(11, 46, 107, 0.06);
             padding: 5px;
+            display: none;
             opacity: 0;
-            visibility: hidden;
             pointer-events: none;
             transform: translateY(-4px) scale(0.97);
             transform-origin: top center;
-            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid), visibility 0.26s;
+            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid);
             will-change: transform, opacity;
             z-index: 220;
         }
         .eos-select.open .eos-select-menu {
+            display: block;
             opacity: 1;
-            visibility: visible;
             pointer-events: auto;
             transform: translateY(0) scale(1);
         }
@@ -1213,13 +1214,27 @@
     }
 
     var eosSelectInstances = [];
+    function closeSelectInstance(wrap) {
+        if (!wrap) return;
+        wrap.classList.remove('open');
+        var btn = wrap.querySelector('.eos-select-trigger');
+        var menu = wrap.querySelector('.eos-select-menu');
+        if (btn) btn.setAttribute('aria-expanded', 'false');
+        if (menu) {
+            if (wrap._closeTimer) clearTimeout(wrap._closeTimer);
+            wrap._closeTimer = setTimeout(function() {
+                if (!wrap.classList.contains('open')) {
+                    menu.style.display = '';
+                }
+            }, 260);
+        }
+    }
+
     function closeAllEosSelects(exceptWrap) {
         for (var i = 0; i < eosSelectInstances.length; i++) {
             var inst = eosSelectInstances[i];
             if (inst !== exceptWrap && inst.classList.contains('open')) {
-                inst.classList.remove('open');
-                var btn = inst.querySelector('.eos-select-trigger');
-                if (btn) btn.setAttribute('aria-expanded', 'false');
+                closeSelectInstance(inst);
             }
         }
     }
@@ -1293,6 +1308,11 @@
             var willOpen = !wrap.classList.contains('open');
             closeAllEosSelects(wrap);
             if (willOpen) {
+                if (wrap._closeTimer) {
+                    clearTimeout(wrap._closeTimer);
+                    wrap._closeTimer = null;
+                }
+                menu.style.display = 'block';
                 menu.style.left = '0';
                 menu.style.right = 'auto';
                 var rect = menu.getBoundingClientRect();
@@ -1300,9 +1320,12 @@
                     menu.style.left = 'auto';
                     menu.style.right = '0';
                 }
+                menu.offsetHeight;
+                wrap.classList.add('open');
+                trigger.setAttribute('aria-expanded', 'true');
+            } else {
+                closeSelectInstance(wrap);
             }
-            wrap.classList.toggle('open', willOpen);
-            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
         });
 
         selectEl.addEventListener('change', renderOptions);

@@ -446,10 +446,9 @@
         <div>
             <div class="aside-brand">
                 <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
-                <span>Online Services Management System</span>
+                <span style="color: var(--blue-600); font-style: italic; font-size: 11px; font-weight: 600;">Access &bull; Apply &bull; Track &bull; Get Service</span>
             </div>
 
-            <span class="aside-tagline">Access &bull; Apply &bull; Track &bull; Get Service</span>
             <h3>Create Your EOS Account</h3>
             <p>Choose Agent Registration to onboard an E-Sevai service center, or Customer Registration for instant citizen access.</p>
 

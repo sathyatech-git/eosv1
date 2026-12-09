@@ -106,8 +106,12 @@
         .profile-menu-trigger {
             display: inline-flex;
             align-items: center;
-            gap: 9px;
-            padding: 4px 11px 4px 5px;
+            justify-content: space-between;
+            gap: 10px;
+            width: auto;
+            min-width: 0;
+            max-width: 216px;
+            padding: 4px 13px 4px 5px;
             border-radius: 999px;
             border: 1px solid var(--slate-200);
             background: #f8fbff;
@@ -115,10 +119,19 @@
             font-family: var(--font-sans);
             transition: border-color 0.2s, background 0.2s;
         }
-        .profile-menu-trigger:hover,
-        .profile-menu-trigger[aria-expanded="true"] {
-            border-color: var(--blue-600);
+        .profile-menu-trigger-left {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+        }
+        .profile-menu-trigger:hover {
+            border-color: #93b8f3;
             background: #ffffff;
+        }
+        .profile-menu-trigger[aria-expanded="true"] {
+            border-color: #93b8f3;
+            background: #e8f1ff;
         }
         .profile-caret { font-size: 12px; color: var(--slate-500); transition: transform 0.2s; }
         .profile-menu-trigger[aria-expanded="true"] .profile-caret { transform: rotate(180deg); }
@@ -135,30 +148,104 @@
             font-weight: 700;
             flex-shrink: 0;
         }
-        .user-welcome-text { line-height: 1.15; font-size: 12px; text-align: left; }
+        .user-welcome-text { line-height: 1.15; font-size: 12px; text-align: left; min-width: 0; }
         .user-welcome-text span { display: block; color: var(--slate-500); font-size: 10.5px; }
-        .user-welcome-text strong { color: var(--navy-900); font-weight: 700; }
+        .user-welcome-text strong {
+            display: block;
+            color: var(--navy-900);
+            font-weight: 700;
+            max-width: 128px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
         .profile-dropdown {
             position: absolute;
-            top: calc(100% + 8px);
+            top: 0;
             right: 0;
-            min-width: 220px;
+            width: 248px;
+            min-width: 100%;
+            max-width: calc(100vw - 28px);
             background: #ffffff;
-            border: 1px solid var(--slate-200);
-            border-radius: 14px;
-            box-shadow: 0 18px 36px -10px rgba(11, 46, 107, 0.22);
-            padding: 6px;
+            border: 1px solid #cbd9ee;
+            border-radius: 21px;
+            box-shadow: 0 22px 48px -12px rgba(11, 46, 107, 0.22), 0 6px 16px -4px rgba(11, 46, 107, 0.08);
+            overflow: hidden;
             display: none;
-            z-index: 80;
+            transform-origin: top right;
+            z-index: 95;
         }
-        .profile-dropdown.open { display: block; }
-        .profile-dropdown-header {
-            padding: 10px 12px;
-            border-bottom: 1px solid var(--slate-100);
-            margin-bottom: 4px;
+        .profile-dropdown.open {
+            display: block;
+            animation: expandTileMenu 0.24s var(--ease-fluid);
         }
-        .profile-dropdown-header strong { display: block; font-size: 13.5px; font-weight: 700; color: var(--navy-900); }
-        .profile-dropdown-header span { display: block; font-size: 11.5px; color: var(--slate-500); margin-top: 2px; }
+        @keyframes expandTileMenu {
+            from { opacity: 0.2; transform: scale(0.72, 0.26); }
+            to { opacity: 1; transform: scale(1, 1); }
+        }
+        .profile-dropdown-header-btn {
+            width: 100%;
+            border: none;
+            border-bottom: 1px solid #e2ebf8;
+            background: linear-gradient(180deg, #f8fbff 0%, #f1f6fd 100%);
+            padding: 6px 12px 6px 6px;
+            min-height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            font-family: var(--font-sans);
+            text-align: left;
+            transition: background 0.16s;
+        }
+        .profile-dropdown-header-btn:hover { background: #eef4fc; }
+        .profile-dropdown-header-left {
+            display: flex;
+            align-items: center;
+            gap: 9px;
+            min-width: 0;
+            flex: 1;
+        }
+        .profile-dropdown-header-text { min-width: 0; flex: 1; }
+        .profile-dropdown-header-text strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .profile-dropdown-header-text span {
+            display: block;
+            font-size: 11px;
+            color: var(--slate-500);
+            margin-top: 1px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .profile-dropdown-close-caret {
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1px solid #d5e2f5;
+            color: var(--navy-900);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            flex-shrink: 0;
+            transition: background 0.16s, border-color 0.16s, color 0.16s;
+        }
+        .profile-dropdown-header-btn:hover .profile-dropdown-close-caret {
+            background: #e8f1ff;
+            border-color: #93b8f3;
+            color: var(--blue-600);
+        }
+        .profile-dropdown-body { padding: 6px; }
         .profile-dropdown-item {
             width: 100%;
             border: none;
@@ -556,9 +643,24 @@
             }
             .sidebar.open { transform: translateX(0); }
         }
+        @media (max-width: 760px) {
+            .top-header { padding: 6px 14px; min-height: 60px; gap: 10px; }
+            .header-left { gap: 10px; min-width: 0; }
+            .brand-logo { height: 38px; }
+            .brand-sub, .header-tagline { display: none; }
+            .header-right { gap: 8px; flex-shrink: 0; }
+            .sidebar { top: 60px; }
+        }
         @media (max-width: 560px) {
             .user-welcome-text, .profile-caret { display: none; }
-            .profile-menu-trigger { padding: 4px; }
+            .profile-menu-trigger { min-width: 0; max-width: none; padding: 2px; border-radius: 50%; }
+            .profile-dropdown {
+                width: min(244px, calc(100vw - 28px));
+                min-width: 224px;
+                border-radius: 19px;
+                transform-origin: calc(100% - 19px) 19px;
+            }
+            .profile-dropdown-header-btn { min-height: 40px; padding: 5px 10px 5px 5px; }
         }
     </style>
 </head>
@@ -573,7 +675,7 @@
         <a href="${createLink(uri: '/')}" class="brand">
             <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
             <div>
-                <span class="brand-sub">Online Services Management System</span>
+                <span class="brand-sub">e-Seva and Online Services</span>
                 <span class="header-tagline">
                     Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
                 </span>
@@ -586,29 +688,39 @@
 
         <div class="profile-menu-wrap" id="profileMenuWrap">
             <button type="button" class="profile-menu-trigger" id="profileMenuBtn" aria-haspopup="true" aria-expanded="false" onclick="toggleProfileMenu(event)">
-                <span class="user-avatar-circle">${user?.fullName ? user.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
-                <span class="user-welcome-text">
-                    <span>Welcome,</span>
-                    <strong>${user?.fullName ?: user?.username}</strong>
+                <span class="profile-menu-trigger-left">
+                    <span class="user-avatar-circle">${user?.fullName ? user.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
+                    <span class="user-welcome-text">
+                        <span>Welcome,</span>
+                        <strong>${user?.fullName ?: user?.username}</strong>
+                    </span>
                 </span>
                 <i class="bi bi-chevron-down profile-caret"></i>
             </button>
 
             <div class="profile-dropdown" id="profileDropdown" role="menu">
-                <div class="profile-dropdown-header">
-                    <strong>${user?.fullName ?: user?.username}</strong>
-                    <span>${roleTitle}</span>
-                </div>
-                <a href="${createLink(controller: 'home', action: 'profile')}" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu()">
-                    <i class="bi bi-person"></i> My Profile
-                </a>
-                <button type="button" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu(); showPreviewToast('Help')">
-                    <i class="bi bi-question-circle"></i> Help
+                <button type="button" class="profile-dropdown-header-btn" onclick="closeProfileMenu()" aria-label="Close profile menu">
+                    <span class="profile-dropdown-header-left">
+                        <span class="user-avatar-circle">${user?.fullName ? user.fullName.substring(0, 1).toUpperCase() : 'U'}</span>
+                        <span class="profile-dropdown-header-text">
+                            <strong>${user?.fullName ?: user?.username}</strong>
+                            <span>${roleTitle}</span>
+                        </span>
+                    </span>
+                    <span class="profile-dropdown-close-caret"><i class="bi bi-chevron-up"></i></span>
                 </button>
-                <div class="profile-dropdown-divider"></div>
-                <a href="${createLink(controller: 'auth', action: 'logout')}" class="profile-dropdown-item is-danger" role="menuitem" onclick="closeProfileMenu()">
-                    <i class="bi bi-box-arrow-right"></i> Logout
-                </a>
+                <div class="profile-dropdown-body">
+                    <a href="${createLink(controller: 'home', action: 'profile')}" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu()">
+                        <i class="bi bi-person"></i> My Profile
+                    </a>
+                    <button type="button" class="profile-dropdown-item" role="menuitem" onclick="closeProfileMenu(); showPreviewToast('Help')">
+                        <i class="bi bi-question-circle"></i> Help
+                    </button>
+                    <div class="profile-dropdown-divider"></div>
+                    <a href="${createLink(controller: 'auth', action: 'logout')}" class="profile-dropdown-item is-danger" role="menuitem" onclick="closeProfileMenu()">
+                        <i class="bi bi-box-arrow-right"></i> Logout
+                    </a>
+                </div>
             </div>
         </div>
     </div>

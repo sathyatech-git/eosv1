@@ -15,10 +15,14 @@
         cursor: pointer;
         transition: background 0.2s, border-color 0.2s;
     }
-    .notif-btn:hover,
-    .notif-btn[aria-expanded="true"] {
+    .notif-btn:hover {
         background: var(--sky-soft, #dcebff);
         border-color: var(--blue-600, #1254c4);
+    }
+    .notif-btn[aria-expanded="true"] {
+        background: #e8f1ff;
+        border-color: #93b8f3;
+        color: var(--blue-600, #1254c4);
     }
     .notif-badge {
         position: absolute;
@@ -36,28 +40,80 @@
         justify-content: center;
         padding: 0 5px;
         border: 2px solid #ffffff;
+        z-index: 2;
     }
     .notif-dropdown {
         position: absolute;
-        top: calc(100% + 8px);
+        top: 0;
         right: 0;
-        width: 325px;
+        width: min(340px, calc(100vw - 28px));
         background: #ffffff;
-        border: 1px solid var(--slate-200, #dbe6f5);
-        border-radius: 14px;
-        box-shadow: 0 18px 36px -10px rgba(11, 46, 107, 0.22);
-        display: none;
+        border: 1px solid #cbd9ee;
+        border-radius: 19px;
+        box-shadow: 0 22px 48px -12px rgba(11, 46, 107, 0.22), 0 6px 16px -4px rgba(11, 46, 107, 0.08);
         overflow: hidden;
-        z-index: 85;
+        display: none;
+        transform-origin: calc(100% - 19px) 19px;
+        z-index: 95;
     }
-    .notif-dropdown.open { display: block; }
+    .notif-dropdown.open {
+        display: block;
+        animation: notifExpandFromBtn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    @keyframes notifExpandFromBtn {
+        from { opacity: 0.15; transform: scale(0.32); border-radius: 40px; }
+        to { opacity: 1; transform: scale(1); border-radius: 19px; }
+    }
     .notif-dropdown-header {
-        padding: 11px 14px;
-        border-bottom: 1px solid var(--slate-100, #f1f5f9);
+        padding: 7px 8px 7px 14px;
+        min-height: 44px;
+        background: linear-gradient(180deg, #f8fbff 0%, #f1f6fd 100%);
+        border-bottom: 1px solid #e2ebf8;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 10px;
+    }
+    .notif-header-title {
+        display: inline-flex;
+        align-items: center;
         gap: 8px;
+    }
+    .notif-header-icon {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #dcebff;
+        color: var(--blue-600, #1254c4);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 13px;
+        flex-shrink: 0;
+    }
+    .notif-header-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .notif-close-btn {
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        border: 1px solid #d5e2f5;
+        background: #ffffff;
+        color: var(--navy-900, #0b2e6b);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 12px;
+        cursor: pointer;
+        transition: background 0.16s, border-color 0.16s, color 0.16s;
+    }
+    .notif-close-btn:hover {
+        background: #e8f1ff;
+        border-color: #93b8f3;
+        color: var(--blue-600, #1254c4);
     }
     .notif-dropdown-header strong {
         font-size: 13.5px;
@@ -74,7 +130,7 @@
         padding: 0;
     }
     .notif-mark-read:hover { text-decoration: underline; }
-    .notif-list { max-height: 290px; overflow-y: auto; }
+    .notif-list { max-height: 290px; overflow-y: auto; border-radius: 0 0 15px 15px; }
     .notif-item {
         padding: 11px 12px 11px 14px;
         border-bottom: 1px solid var(--slate-100, #f1f5f9);
@@ -160,8 +216,16 @@
 
     <div class="notif-dropdown" id="notifDropdown" role="dialog" aria-label="Notifications">
         <div class="notif-dropdown-header">
-            <strong>Notifications</strong>
-            <button type="button" class="notif-mark-read" id="notifMarkReadBtn" onclick="markAllNotifsRead()">Mark all read</button>
+            <span class="notif-header-title">
+                <span class="notif-header-icon"><i class="bi bi-bell-fill"></i></span>
+                <strong>Notifications</strong>
+            </span>
+            <span class="notif-header-actions">
+                <button type="button" class="notif-mark-read" id="notifMarkReadBtn" onclick="markAllNotifsRead()">Mark all read</button>
+                <button type="button" class="notif-close-btn" onclick="closeNotifMenu()" aria-label="Close notifications" title="Close">
+                    <i class="bi bi-x-lg"></i>
+                </button>
+            </span>
         </div>
         <div class="notif-list" id="notifList"></div>
     </div>

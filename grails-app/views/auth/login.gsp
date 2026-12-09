@@ -434,10 +434,9 @@
         <div>
             <div class="aside-brand">
                 <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
-                <span>Online Services Management System</span>
+                <span style="color: var(--blue-600); font-style: italic; font-size: 11px; font-weight: 600;">Access &bull; Apply &bull; Track &bull; Get Service</span>
             </div>
 
-            <span class="aside-tagline">Access &bull; Apply &bull; Track &bull; Get Service</span>
             <h3>Dual Portal Access for Agents &amp; Customers</h3>
             <p class="aside-copy">
                 Sign in to your dedicated EOS workspace to manage E-Sevai center operations, apply for services, or track applications.

@@ -905,7 +905,6 @@
                                     <tr>
                                         <th>Center &amp; Code</th>
                                         <th>Owner &amp; Contact</th>
-                                        <th>District</th>
                                         <th>Status</th>
                                         <th style="text-align: right;">Action</th>
                                     </tr>
@@ -921,7 +920,6 @@
                                                 <div style="font-weight: 600;">${s.ownerName}</div>
                                                 <div style="font-size: 12px; color: var(--slate-500);">${s.contactEmail ?: '-'} &bull; ${s.contactMobile ?: '-'}</div>
                                             </td>
-                                            <td>${s.district ?: 'Tamil Nadu'}</td>
                                             <td>
                                                 <span class="status-pill ${s.approvalStatus == 'PENDING' ? 'pending' : (s.approvalStatus == 'REJECTED' ? 'rejected' : '')}">
                                                     ${s.approvalStatus}

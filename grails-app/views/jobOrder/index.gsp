@@ -509,7 +509,84 @@
             opacity: 1;
             transform: translateY(0) scale(1);
         }
-        .form-body { padding: 20px 22px; }
+        .form-body { padding: 18px 22px 20px; }
+        .biz-type-section { margin-bottom: 14px; }
+        .biz-type-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 6px;
+        }
+        .biz-type-card {
+            border: 1.5px solid var(--slate-200);
+            border-radius: 11px;
+            background: #f8fbff;
+            padding: 9px 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-align: left;
+            font-family: inherit;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-fluid);
+        }
+        .biz-type-card:hover {
+            border-color: #93b8f3;
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+        .biz-type-card.active {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            box-shadow: 0 6px 16px -8px rgba(18, 84, 196, 0.35);
+        }
+        .biz-type-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 8px;
+            background: #e2ecf9;
+            color: var(--blue-600);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .biz-type-card.active .biz-type-icon {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .biz-type-meta { min-width: 0; }
+        .biz-type-meta strong {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--navy-900);
+            line-height: 1.2;
+        }
+        .biz-type-meta span {
+            display: block;
+            font-size: 10.5px;
+            color: var(--slate-500);
+            margin-top: 1px;
+        }
+        .biz-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: #eef4fc;
+            color: var(--blue-600);
+            border: 1px solid #d5e4fa;
+            margin-bottom: 3px;
+        }
+        .biz-badge.xerox_print { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+        .biz-badge.scan_dtp { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+        .biz-badge.online_application { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
         .form-grid {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -907,6 +984,7 @@
         @media (max-width: 900px) {
             .mobile-nav-toggle { display: inline-flex; }
             .form-grid { grid-template-columns: 1fr; }
+            .biz-type-grid { grid-template-columns: 1fr 1fr; }
             .hdr-search-wrap { flex: 1 1 180px; }
             .hdr-search-input { width: 100%; }
             .sidebar {
@@ -1071,6 +1149,12 @@
                         <i class="bi bi-search"></i>
                         <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..."/>
                     </div>
+                    <select id="jobBusinessFilter" class="eos-enhance-select" aria-label="Filter by business type">
+                        <option value="ALL" selected>All Types</option>
+                        <g:each in="${businessTypes}" var="entry">
+                            <option value="${entry.key}">${entry.value.label}</option>
+                        </g:each>
+                    </select>
                     <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
                         <option value="ALL" selected>All Status</option>
                         <option value="PENDING">Pending</option>
@@ -1112,7 +1196,8 @@
                             </thead>
                             <tbody>
                                 <g:each in="${jobOrders}" var="job">
-                                    <tr data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}">
+                                    <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
+                                    <tr data-business="${jobBiz}" data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}">
                                         <td>
                                             <div class="mono" style="font-weight: 700; color: var(--navy-900);">${job.jobNumber}</div>
                                             <div style="font-size: 11.5px; color: var(--slate-500);">
@@ -1120,11 +1205,22 @@
                                             </div>
                                         </td>
                                         <td>
-                                            <div style="font-weight: 600;">${job.customerName}</div>
-                                            <div style="font-size: 12px; color: var(--slate-500);">${job.customerMobile}</div>
+                                            <div style="font-weight: 600;">${job.customerName ?: 'Walk-in Customer'}</div>
+                                            <g:if test="${job.customerMobile}">
+                                                <div style="font-size: 12px; color: var(--slate-500);">${job.customerMobile}</div>
+                                            </g:if>
+                                            <g:else>
+                                                <div style="font-size: 11.5px; color: var(--slate-400);">Walk-in counter</div>
+                                            </g:else>
                                         </td>
                                         <td>
+                                            <span class="biz-badge ${jobBiz.toLowerCase()}">${businessTypes[jobBiz]?.label ?: 'E-Sevai Service'}</span>
                                             <div style="font-weight: 600;">${job.serviceName}</div>
+                                            <g:if test="${job.quantity != null}">
+                                                <div style="font-size: 12px; color: var(--blue-600); font-weight: 600;">
+                                                    ${job.quantity} ${job.quantity == 1 ? 'copy' : 'copies'} &times; &#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                                </div>
+                                            </g:if>
                                             <g:if test="${job.remarks}">
                                                 <div style="font-size: 12px; color: var(--slate-500);">${job.remarks}</div>
                                             </g:if>
@@ -1184,26 +1280,47 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
+            <input type="hidden" id="businessTypeInput" name="businessType" value="E_SEVAI"/>
+            <div class="biz-type-section">
+                <span class="form-label">Business Type <span class="req">*</span></span>
+                <div class="biz-type-grid" id="businessTypeSelector">
+                    <g:each in="${businessTypes}" var="entry" status="idx">
+                        <button type="button" class="biz-type-card ${idx == 0 ? 'active' : ''}" data-biz-type="${entry.key}" onclick="selectBusinessType('${entry.key}')">
+                            <span class="biz-type-icon"><i class="bi ${entry.value.icon}"></i></span>
+                            <span class="biz-type-meta">
+                                <strong>${entry.value.label}</strong>
+                                <span>${entry.value.usesQuantity ? 'Copies & Price' : (entry.value.requiresCustomer ? 'Name & Mobile' : 'Quick Billing')}</span>
+                            </span>
+                        </button>
+                    </g:each>
+                </div>
+            </div>
+
             <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label" for="customerName">Customer Name <span class="req">*</span></label>
+                <div class="form-group" id="customerNameGroup">
+                    <label class="form-label" for="customerName">Customer Name <span class="req" id="customerNameReq">*</span></label>
                     <input type="text" id="customerName" name="customerName" class="form-control" placeholder="e.g. Karthik Raja" required/>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="customerMobile">Customer Mobile <span class="req">*</span></label>
+                <div class="form-group" id="customerMobileGroup">
+                    <label class="form-label" for="customerMobile">Customer Mobile <span class="req" id="customerMobileReq">*</span></label>
                     <input type="tel" id="customerMobile" name="customerMobile" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required/>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="serviceName">Service Type <span class="req">*</span></label>
+                    <label class="form-label" for="serviceName" id="serviceNameLabel">Service Type <span class="req">*</span></label>
                     <select id="serviceName" name="serviceName" class="form-control eos-enhance-select" required>
-                        <option value="" disabled selected>Select E-Sevai service</option>
-                        <g:each in="${serviceTypes}" var="svc">
-                            <option value="${svc}">${svc}</option>
-                        </g:each>
+                        <option value="" disabled selected>Select service / item</option>
                     </select>
                 </div>
+                <div class="form-group" id="quantityGroup" style="display: none;">
+                    <label class="form-label" for="quantity">No. of Copies / Qty <span class="req">*</span></label>
+                    <input type="number" id="quantity" name="quantity" class="form-control" min="1" step="1" value="1"/>
+                </div>
+                <div class="form-group" id="unitPriceGroup" style="display: none;">
+                    <label class="form-label" for="unitPrice">Price Per Copy (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="unitPrice" name="unitPrice" class="form-control" step="0.01" min="0" value="2.00"/>
+                </div>
                 <div class="form-group">
-                    <label class="form-label" for="feeAmount">Service Fee (₹)</label>
+                    <label class="form-label" for="feeAmount" id="feeAmountLabel">Service Fee (&#8377;)</label>
                     <input type="number" id="feeAmount" name="feeAmount" class="form-control" step="0.01" min="0" value="60.00"/>
                 </div>
                 <div class="form-group">
@@ -1215,7 +1332,7 @@
                 </div>
                 <div class="form-group full-span">
                     <label class="form-label" for="remarks">Remarks / Notes</label>
-                    <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional document checklist or customer notes..."></textarea>
+                    <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional document checklist, paper size, single/double side or notes..."></textarea>
                 </div>
             </div>
             <div class="form-footer-actions">
@@ -1265,8 +1382,11 @@
             panel.offsetHeight;
             panel.classList.add('open');
             document.body.style.overflow = 'hidden';
-            var firstInput = document.getElementById('customerName');
-            if (firstInput) firstInput.focus();
+            var nameGroup = document.getElementById('customerNameGroup');
+            var firstInput = (nameGroup && nameGroup.style.display !== 'none')
+                ? document.getElementById('customerName')
+                : document.getElementById('quantity');
+            if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
             panel.classList.remove('open');
             document.body.style.overflow = '';
@@ -1437,13 +1557,145 @@
         wrap.appendChild(trigger);
         wrap.appendChild(menu);
         eosSelectInstances.push(wrap);
+        selectEl._eosRefresh = renderOptions;
+        selectEl._eosWrap = wrap;
         renderOptions();
+    }
+
+    var BUSINESS_CONFIG = <g:applyCodec encodeAs="none">${businessTypes as grails.converters.JSON}</g:applyCodec>;
+
+    function recalculateCopyTotal() {
+        var qtyEl = document.getElementById('quantity');
+        var unitEl = document.getElementById('unitPrice');
+        var feeEl = document.getElementById('feeAmount');
+        if (!qtyEl || !unitEl || !feeEl) return;
+        var qty = parseInt(qtyEl.value, 10);
+        var price = parseFloat(unitEl.value);
+        if (isNaN(qty) || qty < 1) qty = 1;
+        if (isNaN(price) || price < 0) price = 0;
+        feeEl.value = (qty * price).toFixed(2);
+    }
+
+    window.selectBusinessType = function(bizKey) {
+        var cfg = BUSINESS_CONFIG[bizKey] || BUSINESS_CONFIG['E_SEVAI'];
+        if (!cfg) return;
+
+        var bizInput = document.getElementById('businessTypeInput');
+        if (bizInput) bizInput.value = bizKey;
+
+        var cards = document.querySelectorAll('#businessTypeSelector .biz-type-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-type') === bizKey);
+        }
+
+        var nameGroup = document.getElementById('customerNameGroup');
+        var mobileGroup = document.getElementById('customerMobileGroup');
+        var nameInput = document.getElementById('customerName');
+        var mobileInput = document.getElementById('customerMobile');
+        var nameReq = document.getElementById('customerNameReq');
+        var mobileReq = document.getElementById('customerMobileReq');
+
+        var showCustomerFields = (cfg.requiresCustomer || bizKey === 'ONLINE_APPLICATION');
+        if (nameGroup) nameGroup.style.display = showCustomerFields ? '' : 'none';
+        if (mobileGroup) mobileGroup.style.display = showCustomerFields ? '' : 'none';
+        if (nameInput) {
+            nameInput.required = !!cfg.requiresCustomer;
+            if (!showCustomerFields) nameInput.value = '';
+        }
+        if (mobileInput) {
+            mobileInput.required = !!cfg.requiresCustomer;
+            if (!showCustomerFields) mobileInput.value = '';
+        }
+        if (nameReq) nameReq.textContent = cfg.requiresCustomer ? '*' : '(Optional)';
+        if (mobileReq) mobileReq.textContent = cfg.requiresCustomer ? '*' : '(Optional)';
+
+        var qtyGroup = document.getElementById('quantityGroup');
+        var priceGroup = document.getElementById('unitPriceGroup');
+        var qtyInput = document.getElementById('quantity');
+        var unitPriceInput = document.getElementById('unitPrice');
+        var feeInput = document.getElementById('feeAmount');
+        var feeLabel = document.getElementById('feeAmountLabel');
+        var serviceLabel = document.getElementById('serviceNameLabel');
+
+        if (qtyGroup) qtyGroup.style.display = cfg.usesQuantity ? '' : 'none';
+        if (priceGroup) priceGroup.style.display = cfg.usesQuantity ? '' : 'none';
+        if (qtyInput) {
+            qtyInput.required = !!cfg.usesQuantity;
+            if (cfg.usesQuantity && (!qtyInput.value || parseInt(qtyInput.value, 10) < 1)) qtyInput.value = '1';
+        }
+        if (unitPriceInput) {
+            unitPriceInput.required = !!cfg.usesQuantity;
+            unitPriceInput.value = Number(cfg.defaultFee || 0).toFixed(2);
+        }
+        if (feeLabel) {
+            feeLabel.textContent = cfg.usesQuantity ? 'Total Price (\u20B9)' : 'Service Fee (\u20B9)';
+        }
+        if (serviceLabel) {
+            serviceLabel.innerHTML = (cfg.usesQuantity ? 'Work / Copy Type ' : 'Service Type ') + '<span class="req">*</span>';
+        }
+
+        var svcSelect = document.getElementById('serviceName');
+        if (svcSelect) {
+            svcSelect.innerHTML = '';
+            var ph = document.createElement('option');
+            ph.value = '';
+            ph.disabled = true;
+            ph.selected = !cfg.usesQuantity;
+            ph.textContent = cfg.usesQuantity ? 'Select copy / print work' : 'Select service';
+            svcSelect.appendChild(ph);
+
+            var services = cfg.services || [];
+            for (var j = 0; j < services.length; j++) {
+                var opt = document.createElement('option');
+                opt.value = services[j].name;
+                opt.textContent = services[j].name;
+                opt.setAttribute('data-price', services[j].price);
+                if (cfg.usesQuantity && j === 0) opt.selected = true;
+                svcSelect.appendChild(opt);
+            }
+            if (svcSelect._eosWrap) svcSelect._eosWrap.classList.remove('is-invalid');
+            if (typeof svcSelect._eosRefresh === 'function') svcSelect._eosRefresh();
+        }
+
+        if (cfg.usesQuantity) {
+            if (qtyInput) qtyInput.value = '1';
+            var firstSvcPrice = (cfg.services && cfg.services.length > 0) ? cfg.services[0].price : cfg.defaultFee;
+            if (unitPriceInput) unitPriceInput.value = Number(firstSvcPrice || 0).toFixed(2);
+            recalculateCopyTotal();
+        } else if (feeInput) {
+            feeInput.value = Number(cfg.defaultFee || 0).toFixed(2);
+        }
+    };
+
+    var qtyInputEl = document.getElementById('quantity');
+    var unitPriceInputEl = document.getElementById('unitPrice');
+    var formServiceEl = document.getElementById('serviceName');
+    if (qtyInputEl) qtyInputEl.addEventListener('input', recalculateCopyTotal);
+    if (unitPriceInputEl) unitPriceInputEl.addEventListener('input', recalculateCopyTotal);
+    if (formServiceEl) {
+        formServiceEl.addEventListener('change', function() {
+            var selectedOpt = this.options[this.selectedIndex];
+            if (!selectedOpt) return;
+            var priceAttr = selectedOpt.getAttribute('data-price');
+            if (priceAttr === null) return;
+            var bizKey = (document.getElementById('businessTypeInput') || {}).value || 'E_SEVAI';
+            var cfg = BUSINESS_CONFIG[bizKey];
+            if (cfg && cfg.usesQuantity) {
+                var up = document.getElementById('unitPrice');
+                if (up) up.value = Number(priceAttr).toFixed(2);
+                recalculateCopyTotal();
+            } else {
+                var fe = document.getElementById('feeAmount');
+                if (fe) fe.value = Number(priceAttr).toFixed(2);
+            }
+        });
     }
 
     var enhanceTargets = document.querySelectorAll('.eos-enhance-select');
     for (var s = 0; s < enhanceTargets.length; s++) {
         initEosSelect(enhanceTargets[s]);
     }
+    selectBusinessType('E_SEVAI');
 
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.eos-select')) {
@@ -1451,6 +1703,7 @@
         }
     });
 
+    var businessSelect = document.getElementById('jobBusinessFilter');
     var statusSelect = document.getElementById('jobStatusFilter');
     var searchInput = document.getElementById('jobSearchFilter');
     var prioritySelect = document.getElementById('jobPriorityFilter');
@@ -1462,11 +1715,12 @@
     var jobFilteredEmptyState = document.getElementById('jobFilteredEmptyState');
 
     function applyJobFilters() {
+        var bizType = businessSelect ? businessSelect.value : 'ALL';
         var status = statusSelect ? statusSelect.value : 'ALL';
         var priority = prioritySelect ? prioritySelect.value : 'ALL';
         var service = serviceSelect ? serviceSelect.value : 'ALL';
         var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
-        var isFiltered = status !== 'ALL' || priority !== 'ALL' || service !== 'ALL' || query.length > 0;
+        var isFiltered = bizType !== 'ALL' || status !== 'ALL' || priority !== 'ALL' || service !== 'ALL' || query.length > 0;
 
         if (clearFiltersBtn) {
             clearFiltersBtn.disabled = !isFiltered;
@@ -1475,17 +1729,19 @@
         var visibleCount = 0;
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
+            var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
             var rowStatus = row.getAttribute('data-status') || '';
             var rowPriority = row.getAttribute('data-priority') || '';
             var rowService = row.getAttribute('data-service') || '';
             var rowText = (row.textContent || '').toLowerCase();
 
+            var matchesBiz = (bizType === 'ALL' || rowBiz === bizType);
             var matchesStatus = (status === 'ALL' || rowStatus === status);
             var matchesPriority = (priority === 'ALL' || rowPriority === priority);
             var matchesService = (service === 'ALL' || rowService === service);
             var matchesSearch = (!query || rowText.indexOf(query) !== -1);
 
-            var showRow = matchesStatus && matchesPriority && matchesService && matchesSearch;
+            var showRow = matchesBiz && matchesStatus && matchesPriority && matchesService && matchesSearch;
             row.style.display = showRow ? '' : 'none';
             if (showRow) visibleCount++;
         }
@@ -1501,12 +1757,17 @@
         }
     }
 
+    if (businessSelect) businessSelect.addEventListener('change', applyJobFilters);
     if (statusSelect) statusSelect.addEventListener('change', applyJobFilters);
     if (prioritySelect) prioritySelect.addEventListener('change', applyJobFilters);
     if (serviceSelect) serviceSelect.addEventListener('change', applyJobFilters);
     if (searchInput) searchInput.addEventListener('input', applyJobFilters);
     if (clearFiltersBtn) {
         clearFiltersBtn.addEventListener('click', function() {
+            if (businessSelect) {
+                businessSelect.value = 'ALL';
+                businessSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            }
             if (statusSelect) {
                 statusSelect.value = 'ALL';
                 statusSelect.dispatchEvent(new Event('change', { bubbles: true }));

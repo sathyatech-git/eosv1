@@ -480,7 +480,7 @@
             background: rgba(7, 30, 73, 0.54);
             backdrop-filter: blur(4px);
             display: none;
-            align-items: center;
+            align-items: flex-start;
             justify-content: center;
             padding: 20px;
             overflow-y: auto;
@@ -496,7 +496,8 @@
         }
         .job-modal-dialog {
             width: 100%;
-            max-width: 720px;
+            max-width: 760px;
+            min-width: 0;
             margin: auto;
             border-radius: 18px;
             box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.45);
@@ -509,20 +510,133 @@
             opacity: 1;
             transform: translateY(0) scale(1);
         }
-        .form-body { padding: 18px 22px 20px; }
-        .biz-type-section { margin-bottom: 14px; }
-        .biz-type-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 8px;
-            margin-top: 6px;
+        .form-body {
+            padding: 18px 22px 20px;
+            width: 100%;
+            min-width: 0;
         }
+        .biz-type-section {
+            margin-bottom: 14px;
+            width: 100%;
+            min-width: 0;
+        }
+        .biz-type-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            min-width: 0;
+        }
+        .biz-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex: 1 1 300px;
+            width: 100%;
+            min-width: 0;
+            max-width: 420px;
+        }
+        .biz-search-wrap i.bi-search {
+            position: absolute;
+            left: 10px;
+            color: var(--slate-400);
+            font-size: 12.5px;
+            pointer-events: none;
+        }
+        .biz-search-input {
+            width: 100%;
+            height: 32px;
+            padding: 0 28px 0 30px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 999px;
+            background: #f8fbff;
+            color: var(--navy-900);
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .biz-search-input:focus {
+            border-color: var(--blue-600);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(18, 84, 196, 0.1);
+        }
+        .biz-search-clear {
+            position: absolute;
+            right: 7px;
+            width: 18px;
+            height: 18px;
+            border: none;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: var(--slate-600);
+            font-size: 12px;
+            line-height: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        .biz-search-clear.show { display: inline-flex; }
+        .biz-carousel-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 8px;
+            width: 100%;
+            min-width: 0;
+        }
+        .biz-nav-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--slate-200);
+            background: #ffffff;
+            color: var(--navy-900);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px -4px rgba(11, 46, 107, 0.18);
+            transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.18s var(--ease-fluid);
+        }
+        .biz-nav-btn:hover:not(:disabled) {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            color: var(--blue-600);
+        }
+        .biz-nav-btn:active:not(:disabled) { transform: scale(0.93); }
+        .biz-nav-btn:disabled {
+            opacity: 0.38;
+            cursor: default;
+            box-shadow: none;
+        }
+        .biz-type-carousel {
+            display: flex;
+            align-items: stretch;
+            flex-wrap: nowrap;
+            gap: 8px;
+            flex: 1 1 0%;
+            width: 0;
+            min-width: 0;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            padding: 2px 1px 4px;
+            scrollbar-width: none;
+        }
+        .biz-type-carousel::-webkit-scrollbar { display: none; }
         .biz-type-card {
+            flex: 0 0 auto;
             border: 1.5px solid var(--slate-200);
             border-radius: 11px;
             background: #f8fbff;
-            padding: 9px 10px;
-            display: flex;
+            padding: 8px 11px;
+            display: inline-flex;
             align-items: center;
             gap: 8px;
             cursor: pointer;
@@ -530,6 +644,7 @@
             font-family: inherit;
             transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-fluid);
         }
+        .biz-type-card.is-hidden { display: none; }
         .biz-type-card:hover {
             border-color: #93b8f3;
             background: #ffffff;
@@ -557,7 +672,7 @@
             background: linear-gradient(135deg, #165bc9, #0b2e6b);
             color: #ffffff;
         }
-        .biz-type-meta { min-width: 0; }
+        .biz-type-meta { min-width: 0; white-space: nowrap; }
         .biz-type-meta strong {
             display: block;
             font-size: 12px;
@@ -570,6 +685,14 @@
             font-size: 10.5px;
             color: var(--slate-500);
             margin-top: 1px;
+        }
+        .biz-type-empty {
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--slate-500);
+            padding: 8px 12px;
+            display: none;
+            white-space: nowrap;
         }
         .biz-badge {
             display: inline-flex;
@@ -584,15 +707,21 @@
             border: 1px solid #d5e4fa;
             margin-bottom: 3px;
         }
-        .biz-badge.xerox_print { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
-        .biz-badge.scan_dtp { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
-        .biz-badge.online_application { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
+        .biz-badge.photocopy, .biz-badge.printout, .biz-badge.lamination, .biz-badge.photos, .biz-badge.book_binding, .biz-badge.printing_jobs, .biz-badge.xerox_print { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+        .biz-badge.document_preparing, .biz-badge.scan_dtp { background: #f5f3ff; color: #6d28d9; border-color: #ddd6fe; }
+        .biz-badge.bill_payments, .biz-badge.online_services, .biz-badge.ticket_booking, .biz-badge.money_transfer, .biz-badge.online_application { background: #ecfeff; color: #0e7490; border-color: #a5f3fc; }
         .form-grid {
             display: grid;
-            grid-template-columns: repeat(3, 1fr);
+            grid-template-columns: repeat(3, minmax(0, 1fr));
             gap: 14px 16px;
+            width: 100%;
         }
-        .form-group { display: flex; flex-direction: column; gap: 6px; }
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            min-width: 0;
+        }
         .form-group.full-span { grid-column: 1 / -1; }
         .form-label {
             font-size: 12.5px;
@@ -601,6 +730,9 @@
         }
         .req { color: #dc2626; }
         .form-control {
+            width: 100%;
+            max-width: 100%;
+            min-width: 0;
             height: 40px;
             padding: 0 12px;
             border: 1.5px solid var(--slate-200);
@@ -666,7 +798,7 @@
             display: flex;
             align-items: center;
         }
-        .hdr-search-wrap i {
+        .hdr-search-wrap i.bi-search {
             position: absolute;
             left: 11px;
             color: rgba(219, 234, 254, 0.85);
@@ -674,9 +806,9 @@
             pointer-events: none;
         }
         .hdr-search-input {
-            width: 210px;
+            width: 225px;
             height: 32px;
-            padding: 0 11px 0 30px;
+            padding: 0 28px 0 30px;
             border: 1px solid rgba(255, 255, 255, 0.28);
             border-radius: 999px;
             background: rgba(255, 255, 255, 0.14);
@@ -693,6 +825,148 @@
         .hdr-search-input:focus {
             background: rgba(255, 255, 255, 0.22);
             border-color: rgba(255, 255, 255, 0.65);
+        }
+        .hdr-search-clear {
+            position: absolute;
+            right: 7px;
+            width: 18px;
+            height: 18px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            font-size: 12px;
+            line-height: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+            transition: background-color 0.16s ease;
+        }
+        .hdr-search-clear:hover { background: rgba(255, 255, 255, 0.38); }
+        .hdr-search-clear.show { display: inline-flex; }
+        .hdr-search-suggest-menu {
+            position: absolute;
+            top: calc(100% + 7px);
+            left: 0;
+            width: min(360px, calc(100vw - 28px));
+            max-height: 290px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #cbd9ee;
+            border-radius: 14px;
+            box-shadow: 0 22px 46px -12px rgba(11, 46, 107, 0.28), 0 4px 12px -2px rgba(11, 46, 107, 0.08);
+            padding: 6px;
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-4px) scale(0.97);
+            transform-origin: top left;
+            transition: opacity 0.18s var(--ease-fluid), transform 0.24s var(--ease-fluid);
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
+            z-index: 230;
+        }
+        .hdr-search-suggest-menu.open {
+            display: block;
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+        .hdr-suggest-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 4px 8px 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--slate-500);
+            border-bottom: 1px solid #eef3fb;
+            margin-bottom: 4px;
+        }
+        .hdr-suggest-item {
+            width: 100%;
+            border: none;
+            background: transparent;
+            border-radius: 9px;
+            padding: 7px 9px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            text-align: left;
+            font-family: inherit;
+            cursor: pointer;
+            transition: background-color 0.14s ease;
+        }
+        .hdr-suggest-item:hover,
+        .hdr-suggest-item.is-active {
+            background: #eef4fc;
+        }
+        .hdr-suggest-main {
+            min-width: 0;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .hdr-suggest-title {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--navy-900);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .hdr-suggest-title strong {
+            color: var(--blue-600);
+            font-weight: 800;
+            background: #e2eeff;
+            border-radius: 3px;
+            padding: 0 2px;
+        }
+        .hdr-suggest-sub {
+            font-size: 11px;
+            color: var(--slate-500);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .hdr-suggest-badges {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .hdr-suggest-kind {
+            font-size: 10px;
+            font-weight: 700;
+            color: var(--slate-600);
+            background: #f1f5f9;
+            border-radius: 5px;
+            padding: 2px 6px;
+        }
+        .hdr-suggest-status {
+            font-size: 10px;
+            font-weight: 700;
+            border-radius: 999px;
+            padding: 2px 7px;
+            white-space: nowrap;
+        }
+        .hdr-suggest-status.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .hdr-suggest-status.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .hdr-suggest-status.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+        .hdr-suggest-empty {
+            padding: 12px 10px;
+            font-size: 12px;
+            color: var(--slate-500);
+            text-align: center;
         }
         .btn-reset-filters {
             height: 32px;
@@ -724,6 +998,7 @@
         .eos-select {
             position: relative;
             width: 100%;
+            min-width: 0;
         }
         .hdr-filter-bar .eos-select {
             width: auto;
@@ -739,6 +1014,8 @@
         }
         .eos-select-trigger {
             width: 100%;
+            max-width: 100%;
+            min-width: 0;
             height: 36px;
             padding: 0 11px 0 12px;
             border: 1.5px solid var(--slate-200);
@@ -807,6 +1084,7 @@
             display: inline-flex;
             align-items: center;
             gap: 7px;
+            flex: 1;
             min-width: 0;
             overflow: hidden;
         }
@@ -859,6 +1137,15 @@
             opacity: 1;
             pointer-events: auto;
             transform: translateY(0) scale(1);
+        }
+        .form-body .eos-select-menu {
+            width: 100%;
+            min-width: 100%;
+            max-width: 100%;
+        }
+        .form-body .eos-select-option {
+            white-space: normal;
+            line-height: 1.3;
         }
         .eos-select-option {
             width: 100%;
@@ -983,8 +1270,8 @@
 
         @media (max-width: 900px) {
             .mobile-nav-toggle { display: inline-flex; }
-            .form-grid { grid-template-columns: 1fr; }
-            .biz-type-grid { grid-template-columns: 1fr 1fr; }
+            .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .biz-search-wrap { flex: 1 1 100%; width: 100%; max-width: 100%; }
             .hdr-search-wrap { flex: 1 1 180px; }
             .hdr-search-input { width: 100%; }
             .sidebar {
@@ -1008,6 +1295,7 @@
             .form-body { padding: 16px; }
         }
         @media (max-width: 560px) {
+            .form-grid { grid-template-columns: minmax(0, 1fr); }
             .user-welcome-text, .profile-caret { display: none; }
             .profile-menu-trigger { min-width: 0; max-width: none; padding: 2px; border-radius: 50%; }
             .profile-dropdown {
@@ -1145,9 +1433,11 @@
             <div class="approval-card-header">
                 <h2><i class="bi bi-list-task"></i> Job Orders</h2>
                 <div class="hdr-filter-bar" aria-label="Filter job orders">
-                    <div class="hdr-search-wrap">
+                    <div class="hdr-search-wrap" id="jobSearchWrap">
                         <i class="bi bi-search"></i>
-                        <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..."/>
+                        <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..." autocomplete="off" aria-autocomplete="list" aria-controls="jobSearchSuggestions" aria-expanded="false"/>
+                        <button type="button" id="jobSearchClearBtn" class="hdr-search-clear" aria-label="Clear search">&times;</button>
+                        <div class="hdr-search-suggest-menu" id="jobSearchSuggestions" role="listbox"></div>
                     </div>
                     <select id="jobBusinessFilter" class="eos-enhance-select" aria-label="Filter by business type">
                         <option value="ALL" selected>All Types</option>
@@ -1197,7 +1487,8 @@
                             <tbody>
                                 <g:each in="${jobOrders}" var="job">
                                     <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
-                                    <tr data-business="${jobBiz}" data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}">
+                                    <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
+                                    <tr data-business="${jobBiz}" data-business-label="${jobBizLabel}" data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}" data-job-number="${job.jobNumber}" data-customer="${job.customerName ?: 'Walk-in Customer'}" data-mobile="${job.customerMobile ?: ''}" data-paper-size="${job.paperSize ?: ''}">
                                         <td>
                                             <div class="mono" style="font-weight: 700; color: var(--navy-900);">${job.jobNumber}</div>
                                             <div style="font-size: 11.5px; color: var(--slate-500);">
@@ -1214,8 +1505,13 @@
                                             </g:else>
                                         </td>
                                         <td>
-                                            <span class="biz-badge ${jobBiz.toLowerCase()}">${businessTypes[jobBiz]?.label ?: 'E-Sevai Service'}</span>
+                                            <span class="biz-badge ${jobBiz.toLowerCase()}">${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}</span>
                                             <div style="font-weight: 600;">${job.serviceName}</div>
+                                            <g:if test="${job.paperSize || job.printSide || job.colorMode}">
+                                                <div style="font-size: 11.5px; color: var(--slate-600); font-weight: 600;">
+                                                    ${[job.paperSize, job.printSide, job.colorMode].findAll { it }.join(' • ')}
+                                                </div>
+                                            </g:if>
                                             <g:if test="${job.quantity != null}">
                                                 <div style="font-size: 12px; color: var(--blue-600); font-weight: 600;">
                                                     ${job.quantity} ${job.quantity == 1 ? 'copy' : 'copies'} &times; &#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
@@ -1276,23 +1572,39 @@
 <div class="job-modal-overlay ${showForm ? 'open' : ''}" id="createJobOrderPanel" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
     <section class="info-card job-modal-dialog">
         <div class="approval-card-header">
-            <h2 id="jobModalTitle"><i class="bi bi-file-earmark-plus-fill"></i> New Job Order Form</h2>
+            <h2 id="jobModalTitle"><i class="bi bi-file-earmark-plus-fill"></i> Job Order Details</h2>
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
-            <input type="hidden" id="businessTypeInput" name="businessType" value="E_SEVAI"/>
+            <input type="hidden" id="businessTypeInput" name="businessType" value="PHOTOCOPY"/>
             <div class="biz-type-section">
-                <span class="form-label">Business Type <span class="req">*</span></span>
-                <div class="biz-type-grid" id="businessTypeSelector">
-                    <g:each in="${businessTypes}" var="entry" status="idx">
-                        <button type="button" class="biz-type-card ${idx == 0 ? 'active' : ''}" data-biz-type="${entry.key}" onclick="selectBusinessType('${entry.key}')">
-                            <span class="biz-type-icon"><i class="bi ${entry.value.icon}"></i></span>
-                            <span class="biz-type-meta">
-                                <strong>${entry.value.label}</strong>
-                                <span>${entry.value.usesQuantity ? 'Copies & Price' : (entry.value.requiresCustomer ? 'Name & Mobile' : 'Quick Billing')}</span>
-                            </span>
-                        </button>
-                    </g:each>
+                <div class="biz-type-top">
+                    <span class="form-label">Business Type <span class="req">*</span></span>
+                    <div class="biz-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="bizTypeSearchInput" class="biz-search-input" placeholder="Search job type (e.g. book, photo, print)..."/>
+                        <button type="button" id="bizTypeSearchClear" class="biz-search-clear" aria-label="Clear search">&times;</button>
+                    </div>
+                </div>
+                <div class="biz-carousel-wrap">
+                    <button type="button" id="bizPrevBtn" class="biz-nav-btn" aria-label="Previous business types" title="Scroll left">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div class="biz-type-carousel" id="businessTypeSelector">
+                        <g:each in="${businessTypes}" var="entry" status="idx">
+                            <button type="button" class="biz-type-card ${idx == 0 ? 'active' : ''}" data-biz-type="${entry.key}" data-label="${entry.value.label}" data-search-alias="${entry.value.searchAlias ?: ''}" onclick="selectBusinessType('${entry.key}')">
+                                <span class="biz-type-icon"><i class="bi ${entry.value.icon}"></i></span>
+                                <span class="biz-type-meta">
+                                    <strong>${entry.value.label}</strong>
+                                    <span>${entry.value.subLabel ?: ''}</span>
+                                </span>
+                            </button>
+                        </g:each>
+                        <div class="biz-type-empty" id="bizTypeEmptyMsg">No matching business type</div>
+                    </div>
+                    <button type="button" id="bizNextBtn" class="biz-nav-btn" aria-label="Next business types" title="Scroll right">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
                 </div>
             </div>
 
@@ -1309,6 +1621,21 @@
                     <label class="form-label" for="serviceName" id="serviceNameLabel">Service Type <span class="req">*</span></label>
                     <select id="serviceName" name="serviceName" class="form-control eos-enhance-select" required>
                         <option value="" disabled selected>Select service / item</option>
+                    </select>
+                </div>
+                <div class="form-group" id="paperSizeGroup" style="display: none;">
+                    <label class="form-label" for="paperSize">Sheet / Paper Size <span class="req">*</span></label>
+                    <select id="paperSize" name="paperSize" class="form-control eos-enhance-select">
+                    </select>
+                </div>
+                <div class="form-group" id="printSideGroup" style="display: none;">
+                    <label class="form-label" for="printSide">Print Side <span class="req">*</span></label>
+                    <select id="printSide" name="printSide" class="form-control eos-enhance-select">
+                    </select>
+                </div>
+                <div class="form-group" id="colorModeGroup" style="display: none;">
+                    <label class="form-label" for="colorMode">Color Mode <span class="req">*</span></label>
+                    <select id="colorMode" name="colorMode" class="form-control eos-enhance-select">
                     </select>
                 </div>
                 <div class="form-group" id="quantityGroup" style="display: none;">
@@ -1382,6 +1709,11 @@
             panel.offsetHeight;
             panel.classList.add('open');
             document.body.style.overflow = 'hidden';
+            updateBizCarouselArrows();
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(updateBizCarouselArrows);
+            }
+            setTimeout(updateBizCarouselArrows, 360);
             var nameGroup = document.getElementById('customerNameGroup');
             var firstInput = (nameGroup && nameGroup.style.display !== 'none')
                 ? document.getElementById('customerName')
@@ -1403,6 +1735,11 @@
         if (jobModalEl.classList.contains('open')) {
             jobModalEl.style.display = 'flex';
             document.body.style.overflow = 'hidden';
+            if (typeof requestAnimationFrame === 'function') {
+                requestAnimationFrame(function() {
+                    if (typeof updateBizCarouselArrows === 'function') updateBizCarouselArrows();
+                });
+            }
         }
         jobModalEl.addEventListener('click', function(e) {
             if (e.target === jobModalEl) {
@@ -1413,6 +1750,7 @@
 
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
+            if (typeof window.closeJobSearchSuggestions === 'function' && window.closeJobSearchSuggestions()) return;
             if (closeAllEosSelects()) return;
             var panel = document.getElementById('createJobOrderPanel');
             if (panel && panel.classList.contains('open')) {
@@ -1524,6 +1862,7 @@
 
         trigger.addEventListener('click', function(e) {
             e.stopPropagation();
+            if (typeof window.closeJobSearchSuggestions === 'function') window.closeJobSearchSuggestions();
             if (typeof window.closeNotifMenu === 'function') window.closeNotifMenu();
             if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
             var willOpen = !wrap.classList.contains('open');
@@ -1576,8 +1915,124 @@
         feeEl.value = (qty * price).toFixed(2);
     }
 
+    function populateOptionSelect(selectId, groupId, options, defaultVal, isRequired) {
+        var selectEl = document.getElementById(selectId);
+        var groupEl = document.getElementById(groupId);
+        var hasOpts = Array.isArray(options) && options.length > 0;
+        if (groupEl) groupEl.style.display = hasOpts ? '' : 'none';
+        if (!selectEl) return;
+        selectEl.innerHTML = '';
+        selectEl.required = !!(hasOpts && isRequired);
+        if (hasOpts) {
+            for (var i = 0; i < options.length; i++) {
+                var val = options[i];
+                var opt = document.createElement('option');
+                opt.value = val;
+                opt.textContent = val;
+                if (val === defaultVal || (!defaultVal && i === 0)) {
+                    opt.selected = true;
+                }
+                selectEl.appendChild(opt);
+            }
+        }
+        if (selectEl._eosWrap) selectEl._eosWrap.classList.remove('is-invalid');
+        if (typeof selectEl._eosRefresh === 'function') selectEl._eosRefresh();
+    }
+
+    function getSuggestedSheetPrice(bizKey, serviceName, paperSize, printSide, colorMode, fallbackPrice) {
+        var base = Number(fallbackPrice || 0);
+        var svc = (serviceName || '').toLowerCase();
+        var size = paperSize || 'A4';
+        var isColor = (colorMode || '').toLowerCase().indexOf('color') !== -1;
+        var isDouble = (printSide || '').toLowerCase().indexOf('double') !== -1;
+
+        if (bizKey === 'PHOTOCOPY') {
+            if (svc.indexOf('scanning') !== -1) {
+                var scanMap = { A4: 15, A5: 12, Letter: 15, Legal: 20, A3: 25, A2: 50, A1: 80, A0: 130 };
+                return scanMap[size] !== undefined ? scanMap[size] : base;
+            }
+            var xeroxBwMap = { A4: 2, A5: 2, Letter: 2, Legal: 3, A3: 6, A2: 40, A1: 70, A0: 120 };
+            var xeroxColorMap = { A4: 10, A5: 8, Letter: 10, Legal: 12, A3: 25, A2: 80, A1: 140, A0: 240 };
+            var singlePrice = isColor
+                ? (xeroxColorMap[size] !== undefined ? xeroxColorMap[size] : base)
+                : (xeroxBwMap[size] !== undefined ? xeroxBwMap[size] : base);
+            if (svc.indexOf('scan & print') !== -1) singlePrice += 10;
+            if (isDouble) {
+                if (size === 'A4' && !isColor && svc.indexOf('scan & print') === -1) return 3;
+                return Math.round(singlePrice * 1.75);
+            }
+            return singlePrice;
+        }
+
+        if (bizKey === 'PRINTOUT') {
+            var printBwMap = { A4: 5, A5: 4, Letter: 5, Legal: 8, A3: 12, A2: 50, A1: 80, A0: 150 };
+            var printColorMap = { A4: 15, A5: 12, Letter: 15, Legal: 20, A3: 35, A2: 100, A1: 160, A0: 300 };
+            var printSingle = isColor
+                ? (printColorMap[size] !== undefined ? printColorMap[size] : base)
+                : (printBwMap[size] !== undefined ? printBwMap[size] : base);
+            if (isDouble) {
+                if (size === 'A4' && !isColor) return 8;
+                return Math.round(printSingle * 1.7);
+            }
+            return printSingle;
+        }
+
+        if (bizKey === 'LAMINATION') {
+            var lamMap = { 'ID Card': 20, A5: 25, A4: 30, Legal: 40, A3: 60, A2: 120, A1: 200 };
+            return lamMap[size] !== undefined ? lamMap[size] : base;
+        }
+
+        if (bizKey === 'PHOTOS') {
+            var photoMap = { 'Passport Size': 40, 'Stamp Size': 40, '4x6': 30, '5x7': 60, 'A4 Photo Sheet': 120 };
+            return photoMap[size] !== undefined ? photoMap[size] : base;
+        }
+
+        return base;
+    }
+
+    function applySuggestedPricing(syncColorFromService) {
+        var bizKey = (document.getElementById('businessTypeInput') || {}).value || 'PHOTOCOPY';
+        var cfg = BUSINESS_CONFIG[bizKey];
+        if (!cfg) return;
+
+        var svcSelect = document.getElementById('serviceName');
+        var selectedOpt = svcSelect && svcSelect.selectedIndex >= 0 ? svcSelect.options[svcSelect.selectedIndex] : null;
+        var rawServicePrice = selectedOpt && selectedOpt.getAttribute('data-price') !== null
+            ? selectedOpt.getAttribute('data-price')
+            : cfg.defaultFee;
+        var serviceName = selectedOpt ? selectedOpt.value : '';
+
+        var colorSelect = document.getElementById('colorMode');
+        if (syncColorFromService && colorSelect && cfg.colorModes && cfg.colorModes.length > 0) {
+            var svcLower = serviceName.toLowerCase();
+            if (svcLower.indexOf('color') !== -1) {
+                colorSelect.value = 'Color';
+                if (typeof colorSelect._eosRefresh === 'function') colorSelect._eosRefresh();
+            } else if (svcLower.indexOf('black & white') !== -1 || svcLower.indexOf('(b&w)') !== -1) {
+                colorSelect.value = 'Black & White';
+                if (typeof colorSelect._eosRefresh === 'function') colorSelect._eosRefresh();
+            }
+        }
+
+        var paperSelect = document.getElementById('paperSize');
+        var sideSelect = document.getElementById('printSide');
+        var paperSize = paperSelect ? paperSelect.value : '';
+        var printSide = sideSelect ? sideSelect.value : '';
+        var colorMode = colorSelect ? colorSelect.value : '';
+
+        var suggested = getSuggestedSheetPrice(bizKey, serviceName, paperSize, printSide, colorMode, rawServicePrice);
+        if (cfg.usesQuantity) {
+            var up = document.getElementById('unitPrice');
+            if (up) up.value = Number(suggested || 0).toFixed(2);
+            recalculateCopyTotal();
+        } else {
+            var fe = document.getElementById('feeAmount');
+            if (fe) fe.value = Number(suggested || 0).toFixed(2);
+        }
+    }
+
     window.selectBusinessType = function(bizKey) {
-        var cfg = BUSINESS_CONFIG[bizKey] || BUSINESS_CONFIG['E_SEVAI'];
+        var cfg = BUSINESS_CONFIG[bizKey] || BUSINESS_CONFIG['PHOTOCOPY'];
         if (!cfg) return;
 
         var bizInput = document.getElementById('businessTypeInput');
@@ -1585,8 +2040,15 @@
 
         var cards = document.querySelectorAll('#businessTypeSelector .biz-type-card');
         for (var i = 0; i < cards.length; i++) {
-            cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-type') === bizKey);
+            var isMatch = cards[i].getAttribute('data-biz-type') === bizKey;
+            cards[i].classList.toggle('active', isMatch);
+            if (isMatch && typeof cards[i].scrollIntoView === 'function') {
+                cards[i].scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+            }
         }
+        setTimeout(function() {
+            if (typeof updateBizCarouselArrows === 'function') updateBizCarouselArrows();
+        }, 320);
 
         var nameGroup = document.getElementById('customerNameGroup');
         var mobileGroup = document.getElementById('customerMobileGroup');
@@ -1595,7 +2057,7 @@
         var nameReq = document.getElementById('customerNameReq');
         var mobileReq = document.getElementById('customerMobileReq');
 
-        var showCustomerFields = (cfg.requiresCustomer || bizKey === 'ONLINE_APPLICATION');
+        var showCustomerFields = !!(cfg.requiresCustomer || cfg.showCustomerOptional);
         if (nameGroup) nameGroup.style.display = showCustomerFields ? '' : 'none';
         if (mobileGroup) mobileGroup.style.display = showCustomerFields ? '' : 'none';
         if (nameInput) {
@@ -1657,11 +2119,13 @@
             if (typeof svcSelect._eosRefresh === 'function') svcSelect._eosRefresh();
         }
 
+        populateOptionSelect('paperSize', 'paperSizeGroup', cfg.paperSizes, cfg.defaultPaperSize, true);
+        populateOptionSelect('printSide', 'printSideGroup', cfg.printSides, cfg.defaultPrintSide, true);
+        populateOptionSelect('colorMode', 'colorModeGroup', cfg.colorModes, cfg.defaultColorMode, true);
+
         if (cfg.usesQuantity) {
             if (qtyInput) qtyInput.value = '1';
-            var firstSvcPrice = (cfg.services && cfg.services.length > 0) ? cfg.services[0].price : cfg.defaultFee;
-            if (unitPriceInput) unitPriceInput.value = Number(firstSvcPrice || 0).toFixed(2);
-            recalculateCopyTotal();
+            applySuggestedPricing(true);
         } else if (feeInput) {
             feeInput.value = Number(cfg.defaultFee || 0).toFixed(2);
         }
@@ -1670,24 +2134,29 @@
     var qtyInputEl = document.getElementById('quantity');
     var unitPriceInputEl = document.getElementById('unitPrice');
     var formServiceEl = document.getElementById('serviceName');
+    var paperSizeEl = document.getElementById('paperSize');
+    var printSideEl = document.getElementById('printSide');
+    var colorModeEl = document.getElementById('colorMode');
     if (qtyInputEl) qtyInputEl.addEventListener('input', recalculateCopyTotal);
     if (unitPriceInputEl) unitPriceInputEl.addEventListener('input', recalculateCopyTotal);
     if (formServiceEl) {
         formServiceEl.addEventListener('change', function() {
-            var selectedOpt = this.options[this.selectedIndex];
-            if (!selectedOpt) return;
-            var priceAttr = selectedOpt.getAttribute('data-price');
-            if (priceAttr === null) return;
-            var bizKey = (document.getElementById('businessTypeInput') || {}).value || 'E_SEVAI';
-            var cfg = BUSINESS_CONFIG[bizKey];
-            if (cfg && cfg.usesQuantity) {
-                var up = document.getElementById('unitPrice');
-                if (up) up.value = Number(priceAttr).toFixed(2);
-                recalculateCopyTotal();
-            } else {
-                var fe = document.getElementById('feeAmount');
-                if (fe) fe.value = Number(priceAttr).toFixed(2);
-            }
+            applySuggestedPricing(true);
+        });
+    }
+    if (paperSizeEl) {
+        paperSizeEl.addEventListener('change', function() {
+            applySuggestedPricing(false);
+        });
+    }
+    if (printSideEl) {
+        printSideEl.addEventListener('change', function() {
+            applySuggestedPricing(false);
+        });
+    }
+    if (colorModeEl) {
+        colorModeEl.addEventListener('change', function() {
+            applySuggestedPricing(false);
         });
     }
 
@@ -1695,7 +2164,100 @@
     for (var s = 0; s < enhanceTargets.length; s++) {
         initEosSelect(enhanceTargets[s]);
     }
-    selectBusinessType('E_SEVAI');
+    selectBusinessType('PHOTOCOPY');
+
+    var bizCarousel = document.getElementById('businessTypeSelector');
+    var bizPrevBtn = document.getElementById('bizPrevBtn');
+    var bizNextBtn = document.getElementById('bizNextBtn');
+    var bizSearchInput = document.getElementById('bizTypeSearchInput');
+    var bizSearchClear = document.getElementById('bizTypeSearchClear');
+    var bizTypeEmptyMsg = document.getElementById('bizTypeEmptyMsg');
+
+    function updateBizCarouselArrows() {
+        if (!bizCarousel) return;
+        if (bizCarousel.clientWidth <= 0) {
+            if (bizPrevBtn) bizPrevBtn.disabled = true;
+            if (bizNextBtn) bizNextBtn.disabled = false;
+            return;
+        }
+        var maxScroll = Math.max(0, bizCarousel.scrollWidth - bizCarousel.clientWidth);
+        if (bizPrevBtn) bizPrevBtn.disabled = bizCarousel.scrollLeft <= 2;
+        if (bizNextBtn) bizNextBtn.disabled = (maxScroll <= 2) || (bizCarousel.scrollLeft >= maxScroll - 2);
+    }
+
+    function scrollBizCarousel(direction) {
+        if (!bizCarousel) return;
+        var maxScroll = Math.max(0, bizCarousel.scrollWidth - bizCarousel.clientWidth);
+        var step = Math.max(220, Math.round(bizCarousel.clientWidth * 0.65));
+        var targetLeft = Math.max(0, Math.min(maxScroll, bizCarousel.scrollLeft + (direction * step)));
+        if (typeof bizCarousel.scrollTo === 'function') {
+            bizCarousel.scrollTo({ left: targetLeft, behavior: 'smooth' });
+        } else {
+            bizCarousel.scrollLeft = targetLeft;
+        }
+        setTimeout(updateBizCarouselArrows, 340);
+    }
+
+    function matchesBusinessStartPrefix(label, alias, query) {
+        var q = (query || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (!q) return true;
+        var normLabel = (label || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (normLabel.indexOf(q) === 0) return true;
+        var normAlias = (alias || '').trim().replace(/\s+/g, ' ').toLowerCase();
+        if (normAlias && normAlias.indexOf(q) === 0) return true;
+        return false;
+    }
+
+    function filterBusinessCards() {
+        if (!bizCarousel) return;
+        var query = bizSearchInput ? bizSearchInput.value : '';
+        var hasQuery = !!(query && query.trim().length > 0);
+        if (bizSearchClear) bizSearchClear.classList.toggle('show', hasQuery);
+
+        var cards = bizCarousel.querySelectorAll('.biz-type-card');
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var card = cards[i];
+            var label = card.getAttribute('data-label') || '';
+            var alias = card.getAttribute('data-search-alias') || '';
+            var match = matchesBusinessStartPrefix(label, alias, query);
+            card.classList.toggle('is-hidden', !match);
+            if (match) visible++;
+        }
+        if (bizTypeEmptyMsg) bizTypeEmptyMsg.style.display = visible === 0 ? 'block' : 'none';
+        bizCarousel.scrollLeft = 0;
+        updateBizCarouselArrows();
+    }
+
+    if (bizPrevBtn && bizCarousel) {
+        bizPrevBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            scrollBizCarousel(-1);
+        });
+    }
+    if (bizNextBtn && bizCarousel) {
+        bizNextBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            scrollBizCarousel(1);
+        });
+    }
+    if (bizCarousel) {
+        bizCarousel.addEventListener('scroll', updateBizCarouselArrows);
+        window.addEventListener('resize', updateBizCarouselArrows);
+    }
+    if (bizSearchInput) {
+        bizSearchInput.addEventListener('input', filterBusinessCards);
+    }
+    if (bizSearchClear && bizSearchInput) {
+        bizSearchClear.addEventListener('click', function() {
+            bizSearchInput.value = '';
+            filterBusinessCards();
+            bizSearchInput.focus();
+        });
+    }
+    updateBizCarouselArrows();
 
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.eos-select')) {
@@ -1705,7 +2267,10 @@
 
     var businessSelect = document.getElementById('jobBusinessFilter');
     var statusSelect = document.getElementById('jobStatusFilter');
+    var jobSearchWrap = document.getElementById('jobSearchWrap');
     var searchInput = document.getElementById('jobSearchFilter');
+    var jobSearchClearBtn = document.getElementById('jobSearchClearBtn');
+    var jobSearchSuggestions = document.getElementById('jobSearchSuggestions');
     var prioritySelect = document.getElementById('jobPriorityFilter');
     var serviceSelect = document.getElementById('jobServiceFilter');
     var clearFiltersBtn = document.getElementById('clearJobFiltersBtn');
@@ -1713,15 +2278,264 @@
     var jobRows = document.querySelectorAll('#jobOrdersTable tbody tr');
     var jobsTableWrap = document.getElementById('jobsTableWrap');
     var jobFilteredEmptyState = document.getElementById('jobFilteredEmptyState');
+    var activeSuggestIndex = -1;
+
+    function closeJobSearchSuggestions() {
+        if (!jobSearchSuggestions) return false;
+        var wasOpen = jobSearchSuggestions.classList.contains('open');
+        jobSearchSuggestions.classList.remove('open');
+        if (searchInput) searchInput.setAttribute('aria-expanded', 'false');
+        activeSuggestIndex = -1;
+        return wasOpen;
+    }
+    window.closeJobSearchSuggestions = closeJobSearchSuggestions;
+
+    function appendHighlightedMatch(container, text, query) {
+        var str = text || '';
+        var idx = query ? str.toLowerCase().indexOf(query) : -1;
+        if (idx === -1) {
+            container.appendChild(document.createTextNode(str));
+            return;
+        }
+        if (idx > 0) {
+            container.appendChild(document.createTextNode(str.slice(0, idx)));
+        }
+        var strong = document.createElement('strong');
+        strong.textContent = str.slice(idx, idx + query.length);
+        container.appendChild(strong);
+        if (idx + query.length < str.length) {
+            container.appendChild(document.createTextNode(str.slice(idx + query.length)));
+        }
+    }
+
+    function scoreFieldMatch(valueLower, q) {
+        if (!valueLower || !q) return -1;
+        if (valueLower.indexOf(q) === 0) return 0;
+        var tokens = valueLower.split(/[^a-z0-9]+/);
+        for (var i = 0; i < tokens.length; i++) {
+            if (tokens[i] && tokens[i].indexOf(q) === 0) return 1;
+        }
+        if (valueLower.indexOf(q) !== -1) return 2;
+        return -1;
+    }
+
+    function collectJobSearchRecommendations(q) {
+        var bizType = businessSelect ? businessSelect.value : 'ALL';
+        var statusFilter = statusSelect ? statusSelect.value : 'ALL';
+        var priorityFilter = prioritySelect ? prioritySelect.value : 'ALL';
+        var serviceFilter = serviceSelect ? serviceSelect.value : 'ALL';
+
+        var map = {};
+        for (var r = 0; r < jobRows.length; r++) {
+            var row = jobRows[r];
+            var rowStatus = (row.getAttribute('data-status') || '').toUpperCase();
+            if (rowStatus !== 'PENDING' && rowStatus !== 'IN_PROGRESS' && rowStatus !== 'COMPLETED') continue;
+            if (statusFilter !== 'ALL' && rowStatus !== statusFilter) continue;
+
+            var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
+            var rowPriority = row.getAttribute('data-priority') || '';
+            var rowService = row.getAttribute('data-service') || '';
+            if (bizType !== 'ALL' && rowBiz !== bizType) continue;
+            if (priorityFilter !== 'ALL' && rowPriority !== priorityFilter) continue;
+            if (serviceFilter !== 'ALL' && rowService !== serviceFilter) continue;
+
+            var jobNo = row.getAttribute('data-job-number') || '';
+            var customer = row.getAttribute('data-customer') || '';
+            var mobile = row.getAttribute('data-mobile') || '';
+            var bizLabel = row.getAttribute('data-business-label') || '';
+            var paperSize = row.getAttribute('data-paper-size') || '';
+
+            var fields = [
+                { kind: 'Customer', value: customer, sub: (jobNo ? jobNo + ' • ' : '') + rowService },
+                { kind: 'Job No', value: jobNo, sub: (customer ? customer + ' • ' : '') + rowService },
+                { kind: 'Mobile', value: mobile, sub: customer + (jobNo ? ' • ' + jobNo : '') },
+                { kind: 'Service', value: rowService, sub: bizLabel || 'Service' },
+                { kind: 'Type', value: bizLabel, sub: 'Business Type' },
+                { kind: 'Sheet', value: paperSize, sub: rowService }
+            ];
+
+            for (var f = 0; f < fields.length; f++) {
+                var fld = fields[f];
+                var val = (fld.value || '').trim();
+                if (!val) continue;
+                var valLower = val.toLowerCase();
+                var score = scoreFieldMatch(valLower, q);
+                if (score === -1) continue;
+
+                var key = valLower + '||' + fld.kind;
+                if (!map[key]) {
+                    map[key] = {
+                        value: val,
+                        kind: fld.kind,
+                        sub: fld.sub,
+                        score: score,
+                        count: 0,
+                        statuses: { PENDING: 0, IN_PROGRESS: 0, COMPLETED: 0 }
+                    };
+                }
+                map[key].count++;
+                map[key].statuses[rowStatus] = (map[key].statuses[rowStatus] || 0) + 1;
+                if (score < map[key].score) map[key].score = score;
+            }
+        }
+
+        var list = [];
+        for (var k in map) {
+            if (Object.prototype.hasOwnProperty.call(map, k)) {
+                list.push(map[k]);
+            }
+        }
+        list.sort(function(a, b) {
+            if (a.score !== b.score) return a.score - b.score;
+            if (b.count !== a.count) return b.count - a.count;
+            return a.value.localeCompare(b.value);
+        });
+        return list.slice(0, 8);
+    }
+
+    function updateActiveSuggestItem() {
+        if (!jobSearchSuggestions) return;
+        var items = jobSearchSuggestions.querySelectorAll('.hdr-suggest-item');
+        for (var i = 0; i < items.length; i++) {
+            items[i].classList.toggle('is-active', i === activeSuggestIndex);
+        }
+        if (activeSuggestIndex >= 0 && items[activeSuggestIndex] && typeof items[activeSuggestIndex].scrollIntoView === 'function') {
+            items[activeSuggestIndex].scrollIntoView({ block: 'nearest' });
+        }
+    }
+
+    function selectJobSuggestion(value) {
+        if (!searchInput) return;
+        searchInput.value = value;
+        closeJobSearchSuggestions();
+        applyJobFilters();
+    }
+
+    function renderJobSearchSuggestions() {
+        var rawVal = searchInput ? searchInput.value : '';
+        var q = rawVal.trim().replace(/\s+/g, ' ').toLowerCase();
+        if (jobSearchClearBtn) {
+            jobSearchClearBtn.classList.toggle('show', rawVal.length > 0);
+        }
+        if (!jobSearchSuggestions) return;
+        if (!q) {
+            closeJobSearchSuggestions();
+            return;
+        }
+
+        closeAllEosSelects();
+        if (typeof window.closeNotifMenu === 'function') window.closeNotifMenu();
+        if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
+
+        var statusFilter = statusSelect ? statusSelect.value : 'ALL';
+        var scopeLabel = statusFilter === 'PENDING'
+            ? 'Pending Data'
+            : (statusFilter === 'IN_PROGRESS'
+                ? 'In Progress Data'
+                : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'Pending / In Progress / Completed'));
+
+        var items = collectJobSearchRecommendations(q);
+        jobSearchSuggestions.innerHTML = '';
+        activeSuggestIndex = -1;
+
+        var head = document.createElement('div');
+        head.className = 'hdr-suggest-head';
+        var headLeft = document.createElement('span');
+        headLeft.textContent = scopeLabel;
+        var headRight = document.createElement('span');
+        headRight.textContent = items.length + (items.length === 1 ? ' match' : ' matches');
+        head.appendChild(headLeft);
+        head.appendChild(headRight);
+        jobSearchSuggestions.appendChild(head);
+
+        if (items.length === 0) {
+            var emptyEl = document.createElement('div');
+            emptyEl.className = 'hdr-suggest-empty';
+            emptyEl.textContent = 'No recommendations in ' + scopeLabel.toLowerCase();
+            jobSearchSuggestions.appendChild(emptyEl);
+        } else {
+            var statusDefs = [
+                { key: 'PENDING', label: 'Pending', cls: 'pending' },
+                { key: 'IN_PROGRESS', label: 'In Progress', cls: 'in_progress' },
+                { key: 'COMPLETED', label: 'Completed', cls: 'completed' }
+            ];
+            for (var i = 0; i < items.length; i++) {
+                (function(item) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'hdr-suggest-item';
+                    btn.setAttribute('role', 'option');
+
+                    var main = document.createElement('div');
+                    main.className = 'hdr-suggest-main';
+
+                    var title = document.createElement('div');
+                    title.className = 'hdr-suggest-title';
+                    appendHighlightedMatch(title, item.value, q);
+
+                    var sub = document.createElement('div');
+                    sub.className = 'hdr-suggest-sub';
+                    sub.textContent = (item.count > 1 ? item.count + ' orders • ' : '') + item.sub;
+
+                    main.appendChild(title);
+                    main.appendChild(sub);
+
+                    var badges = document.createElement('div');
+                    badges.className = 'hdr-suggest-badges';
+
+                    var kindTag = document.createElement('span');
+                    kindTag.className = 'hdr-suggest-kind';
+                    kindTag.textContent = item.kind;
+                    badges.appendChild(kindTag);
+
+                    for (var sd = 0; sd < statusDefs.length; sd++) {
+                        var stDef = statusDefs[sd];
+                        var stCount = item.statuses[stDef.key] || 0;
+                        if (stCount > 0) {
+                            var stPill = document.createElement('span');
+                            stPill.className = 'hdr-suggest-status ' + stDef.cls;
+                            stPill.textContent = stCount > 1 && item.count !== stCount
+                                ? stDef.label + ' (' + stCount + ')'
+                                : stDef.label;
+                            badges.appendChild(stPill);
+                        }
+                    }
+
+                    btn.appendChild(main);
+                    btn.appendChild(badges);
+                    btn.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        selectJobSuggestion(item.value);
+                    });
+                    jobSearchSuggestions.appendChild(btn);
+                })(items[i]);
+            }
+        }
+
+        jobSearchSuggestions.style.left = '0';
+        jobSearchSuggestions.style.right = 'auto';
+        jobSearchSuggestions.classList.add('open');
+        if (searchInput) searchInput.setAttribute('aria-expanded', 'true');
+        var rect = jobSearchSuggestions.getBoundingClientRect();
+        if (rect.right > window.innerWidth - 14) {
+            jobSearchSuggestions.style.left = 'auto';
+            jobSearchSuggestions.style.right = '0';
+        }
+    }
 
     function applyJobFilters() {
         var bizType = businessSelect ? businessSelect.value : 'ALL';
         var status = statusSelect ? statusSelect.value : 'ALL';
         var priority = prioritySelect ? prioritySelect.value : 'ALL';
         var service = serviceSelect ? serviceSelect.value : 'ALL';
-        var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var rawQuery = searchInput ? searchInput.value : '';
+        var query = rawQuery.trim().toLowerCase();
         var isFiltered = bizType !== 'ALL' || status !== 'ALL' || priority !== 'ALL' || service !== 'ALL' || query.length > 0;
 
+        if (jobSearchClearBtn) {
+            jobSearchClearBtn.classList.toggle('show', rawQuery.length > 0);
+        }
         if (clearFiltersBtn) {
             clearFiltersBtn.disabled = !isFiltered;
         }
@@ -1757,11 +2571,71 @@
         }
     }
 
-    if (businessSelect) businessSelect.addEventListener('change', applyJobFilters);
-    if (statusSelect) statusSelect.addEventListener('change', applyJobFilters);
-    if (prioritySelect) prioritySelect.addEventListener('change', applyJobFilters);
-    if (serviceSelect) serviceSelect.addEventListener('change', applyJobFilters);
-    if (searchInput) searchInput.addEventListener('input', applyJobFilters);
+    function handleDropdownFilterChange() {
+        applyJobFilters();
+        if (searchInput && document.activeElement === searchInput && searchInput.value.trim().length > 0) {
+            renderJobSearchSuggestions();
+        }
+    }
+
+    if (businessSelect) businessSelect.addEventListener('change', handleDropdownFilterChange);
+    if (statusSelect) statusSelect.addEventListener('change', handleDropdownFilterChange);
+    if (prioritySelect) prioritySelect.addEventListener('change', handleDropdownFilterChange);
+    if (serviceSelect) serviceSelect.addEventListener('change', handleDropdownFilterChange);
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            applyJobFilters();
+            renderJobSearchSuggestions();
+        });
+        searchInput.addEventListener('focus', function() {
+            if (searchInput.value.trim().length > 0) {
+                renderJobSearchSuggestions();
+            }
+        });
+        searchInput.addEventListener('keydown', function(e) {
+            if (!jobSearchSuggestions) return;
+            var items = jobSearchSuggestions.querySelectorAll('.hdr-suggest-item');
+            var isOpen = jobSearchSuggestions.classList.contains('open');
+            if (e.key === 'ArrowDown') {
+                e.preventDefault();
+                if (!isOpen && searchInput.value.trim().length > 0) {
+                    renderJobSearchSuggestions();
+                    items = jobSearchSuggestions.querySelectorAll('.hdr-suggest-item');
+                }
+                if (items.length > 0) {
+                    activeSuggestIndex = (activeSuggestIndex + 1) % items.length;
+                    updateActiveSuggestItem();
+                }
+            } else if (e.key === 'ArrowUp') {
+                if (isOpen && items.length > 0) {
+                    e.preventDefault();
+                    activeSuggestIndex = (activeSuggestIndex <= 0 ? items.length - 1 : activeSuggestIndex - 1);
+                    updateActiveSuggestItem();
+                }
+            } else if (e.key === 'Enter' && isOpen && activeSuggestIndex >= 0 && items[activeSuggestIndex]) {
+                e.preventDefault();
+                items[activeSuggestIndex].click();
+            } else if (e.key === 'Escape' && isOpen) {
+                e.preventDefault();
+                closeJobSearchSuggestions();
+            }
+        });
+    }
+    if (jobSearchClearBtn && searchInput) {
+        jobSearchClearBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            searchInput.value = '';
+            closeJobSearchSuggestions();
+            applyJobFilters();
+            searchInput.focus();
+        });
+    }
+    document.addEventListener('click', function(e) {
+        if (jobSearchWrap && !jobSearchWrap.contains(e.target)) {
+            closeJobSearchSuggestions();
+        }
+    });
     if (clearFiltersBtn) {
         clearFiltersBtn.addEventListener('click', function() {
             if (businessSelect) {
@@ -1781,6 +2655,7 @@
                 serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
             if (searchInput) searchInput.value = '';
+            closeJobSearchSuggestions();
             applyJobFilters();
         });
     }

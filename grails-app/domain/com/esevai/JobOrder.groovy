@@ -7,10 +7,13 @@ class JobOrder implements Serializable {
     }
 
     String jobNumber
-    String businessType = 'E_SEVAI' // 'E_SEVAI', 'XEROX_PRINT', 'SCAN_DTP', 'ONLINE_APPLICATION'
+    String businessType = 'PHOTOCOPY'
     String customerName
     String customerMobile
     String serviceName
+    String paperSize
+    String printSide
+    String colorMode
     Integer quantity
     BigDecimal unitPrice
     BigDecimal feeAmount = 0.00
@@ -26,10 +29,19 @@ class JobOrder implements Serializable {
 
     static constraints = {
         jobNumber blank: false, unique: true
-        businessType nullable: true, inList: ['E_SEVAI', 'XEROX_PRINT', 'SCAN_DTP', 'ONLINE_APPLICATION']
+        businessType nullable: true, inList: [
+            'PHOTOCOPY', 'PRINTOUT', 'MONEY_TRANSFER', 'CERTIFICATES',
+            'LAMINATION', 'PHOTOS', 'BOOK_BINDING', 'CLAIMS',
+            'IDENTITY_CARD', 'PRINTING_JOBS', 'DOCUMENT_PREPARING',
+            'BILL_PAYMENTS', 'ONLINE_SERVICES', 'TICKET_BOOKING',
+            'E_SEVAI', 'XEROX_PRINT', 'SCAN_DTP', 'ONLINE_APPLICATION'
+        ]
         customerName nullable: true, blank: true, maxSize: 150
         customerMobile nullable: true, blank: true, maxSize: 20
         serviceName blank: false, maxSize: 180
+        paperSize nullable: true, blank: true, maxSize: 30
+        printSide nullable: true, blank: true, maxSize: 30
+        colorMode nullable: true, blank: true, maxSize: 30
         quantity nullable: true, min: 1
         unitPrice nullable: true, min: 0.0
         feeAmount nullable: false, min: 0.0

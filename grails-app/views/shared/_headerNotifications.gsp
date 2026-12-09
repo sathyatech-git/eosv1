@@ -13,11 +13,15 @@
         justify-content: center;
         font-size: 17px;
         cursor: pointer;
-        transition: background 0.2s, border-color 0.2s;
+        transition: background 0.22s ease, border-color 0.22s ease, transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
     }
     .notif-btn:hover {
         background: var(--sky-soft, #dcebff);
         border-color: var(--blue-600, #1254c4);
+        transform: translateY(-1px);
+    }
+    .notif-btn:active {
+        transform: scale(0.95);
     }
     .notif-btn[aria-expanded="true"] {
         background: #e8f1ff;
@@ -52,17 +56,22 @@
         border-radius: 19px;
         box-shadow: 0 22px 48px -12px rgba(11, 46, 107, 0.22), 0 6px 16px -4px rgba(11, 46, 107, 0.08);
         overflow: hidden;
-        display: none;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: scale(0.84) translateY(-6px);
         transform-origin: calc(100% - 19px) 19px;
+        transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                    transform 0.3s cubic-bezier(0.16, 1, 0.3, 1),
+                    visibility 0.3s;
+        will-change: transform, opacity;
         z-index: 95;
     }
     .notif-dropdown.open {
-        display: block;
-        animation: notifExpandFromBtn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    @keyframes notifExpandFromBtn {
-        from { opacity: 0.15; transform: scale(0.32); border-radius: 40px; }
-        to { opacity: 1; transform: scale(1); border-radius: 19px; }
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: scale(1) translateY(0);
     }
     .notif-dropdown-header {
         padding: 7px 8px 7px 14px;
@@ -205,6 +214,9 @@
         font-size: 22px;
         color: var(--slate-400, #94a3b8);
         margin-bottom: 6px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+        .notif-btn, .notif-dropdown, .notif-close-btn, .notif-item, .notif-item-close { transition: none !important; }
     }
 </style>
 

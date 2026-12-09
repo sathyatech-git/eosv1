@@ -25,11 +25,12 @@
             --slate-500: #64748b;
             --slate-600: #475569;
             --text-dark: #0f254b;
-            --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
             --shadow-card: 0 6px 20px -6px rgba(11, 46, 107, 0.12);
         }
 
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
             margin: 0;
             padding: 0;
@@ -79,21 +80,8 @@
             justify-content: center;
             cursor: pointer;
         }
-        .brand { display: flex; align-items: center; gap: 11px; }
-        .brand-logo { height: 48px; width: auto; object-fit: contain; flex-shrink: 0; }
-        .brand-title { font-size: 24px; font-weight: 800; color: var(--navy-900); line-height: 1; display: block; }
-        .brand-sub { font-size: 12px; font-weight: 600; color: var(--slate-600); display: block; margin-top: 3px; }
-        .header-tagline {
-            font-size: 10px;
-            font-weight: 600;
-            font-style: italic;
-            color: var(--blue-600);
-            white-space: nowrap;
-            display: block;
-            margin-top: 2px;
-            line-height: 1.2;
-        }
-        .header-tagline span { margin: 0 4px; color: var(--slate-400); font-style: normal; }
+        .brand { display: flex; align-items: center; }
+        .brand-logo { height: 54px; width: auto; object-fit: contain; flex-shrink: 0; }
 
         .header-right { display: flex; align-items: center; gap: 12px; }
         .profile-menu-wrap { position: relative; }
@@ -111,7 +99,7 @@
             background: #f8fbff;
             cursor: pointer;
             font-family: var(--font-sans);
-            transition: border-color 0.2s, background 0.2s;
+            transition: border-color 0.22s ease, background 0.22s ease, transform 0.24s var(--ease-fluid);
         }
         .profile-menu-trigger-left {
             display: inline-flex;
@@ -122,7 +110,9 @@
         .profile-menu-trigger:hover {
             border-color: #93b8f3;
             background: #ffffff;
+            transform: translateY(-1px);
         }
+        .profile-menu-trigger:active { transform: scale(0.98); }
         .profile-menu-trigger[aria-expanded="true"] {
             border-color: #93b8f3;
             background: #e8f1ff;
@@ -165,17 +155,20 @@
             border-radius: 21px;
             box-shadow: 0 22px 48px -12px rgba(11, 46, 107, 0.22), 0 6px 16px -4px rgba(11, 46, 107, 0.08);
             overflow: hidden;
-            display: none;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: scale(0.92, 0.78) translateY(-4px);
             transform-origin: top right;
+            transition: opacity 0.22s var(--ease-fluid), transform 0.3s var(--ease-fluid), visibility 0.3s;
+            will-change: transform, opacity;
             z-index: 95;
         }
         .profile-dropdown.open {
-            display: block;
-            animation: expandTileMenu 0.24s var(--ease-fluid);
-        }
-        @keyframes expandTileMenu {
-            from { opacity: 0.2; transform: scale(0.72, 0.26); }
-            to { opacity: 1; transform: scale(1, 1); }
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: scale(1, 1) translateY(0);
         }
         .profile-dropdown-header-btn {
             width: 100%;
@@ -284,16 +277,17 @@
             font-weight: 500;
             color: #dbeafe;
             border-left: 3px solid transparent;
-            transition: all 0.2s var(--ease-fluid);
+            transition: background 0.22s ease, color 0.22s ease, transform 0.26s var(--ease-fluid), border-color 0.22s ease;
         }
-        .sidebar-item a i { font-size: 17px; width: 20px; text-align: center; color: #93c5fd; }
-        .sidebar-item a:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+        .sidebar-item a i { font-size: 17px; width: 20px; text-align: center; color: #93c5fd; transition: transform 0.24s var(--ease-fluid), color 0.2s ease; }
+        .sidebar-item a:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; transform: translateX(3px); }
         .sidebar-item a.active {
             background: linear-gradient(90deg, #1358c8 0%, #0f4ab0 100%);
             color: #ffffff;
             font-weight: 700;
             border-left-color: #ffffff;
         }
+        .sidebar-item a.active:hover { transform: none; }
         .sidebar-item a.active i { color: #ffffff; }
 
         /* Main Canvas */
@@ -306,6 +300,10 @@
             gap: 20px;
         }
 
+        @keyframes profileFadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         .profile-hero {
             background: linear-gradient(105deg, #ffffff 0%, #e4f0ff 60%, #d2e6ff 100%);
             border: 1px solid #cfe0f7;
@@ -317,6 +315,7 @@
             gap: 18px;
             flex-wrap: wrap;
             box-shadow: var(--shadow-card);
+            animation: profileFadeUp 0.48s var(--ease-fluid) backwards;
         }
         .profile-hero-left {
             display: flex;
@@ -468,12 +467,21 @@
             font-size: 13px;
             font-weight: 600;
             box-shadow: 0 14px 30px rgba(7, 30, 73, 0.35);
-            display: none;
+            display: flex;
             align-items: center;
             gap: 8px;
             z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(10px) scale(0.96);
+            transition: opacity 0.26s var(--ease-fluid), transform 0.28s var(--ease-fluid), visibility 0.28s;
         }
-        .preview-toast.show { display: flex; }
+        .preview-toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
 
         .success-toast {
             position: fixed;
@@ -492,9 +500,17 @@
             gap: 10px;
             z-index: 110;
             max-width: 420px;
-            transition: opacity 0.25s, transform 0.25s;
+            animation: profileFadeUp 0.32s var(--ease-fluid);
+            transition: opacity 0.28s var(--ease-fluid), transform 0.28s var(--ease-fluid);
         }
-        .success-toast.hide { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+        .success-toast.hide { opacity: 0; transform: translateY(-10px) scale(0.96); pointer-events: none; }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
         .toast-close {
             background: none;
             border: none;
@@ -517,15 +533,14 @@
                 left: 0;
                 z-index: 70;
                 transform: translateX(-100%);
-                transition: transform 0.25s var(--ease-fluid);
+                transition: transform 0.34s var(--ease-fluid);
             }
             .sidebar.open { transform: translateX(0); }
         }
         @media (max-width: 760px) {
             .top-header { padding: 6px 14px; min-height: 60px; gap: 10px; }
             .header-left { gap: 10px; min-width: 0; }
-            .brand-logo { height: 38px; }
-            .brand-sub, .header-tagline { display: none; }
+            .brand-logo { height: 42px; }
             .header-right { gap: 8px; flex-shrink: 0; }
             .sidebar { top: 60px; }
         }
@@ -552,13 +567,7 @@
         </button>
 
         <a href="${createLink(uri: '/')}" class="brand">
-            <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
-            <div>
-                <span class="brand-sub">e-Seva and Online Services</span>
-                <span class="header-tagline">
-                    Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
-                </span>
-            </div>
+            <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services - Access, Apply, Track, Get Service" class="brand-logo"/>
         </a>
     </div>
 

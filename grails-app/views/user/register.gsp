@@ -25,9 +25,10 @@
             --slate-400: #94a3b8;
             --slate-500: #64748b;
             --slate-600: #475569;
-            --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
         }
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
             margin: 0;
             padding: 16px 18px;
@@ -56,10 +57,10 @@
             box-shadow: 0 24px 55px -16px rgba(11, 46, 107, 0.22);
             display: flex;
             overflow: hidden;
-            animation: cardReveal 0.4s var(--ease-fluid);
+            animation: cardReveal 0.52s var(--ease-fluid) backwards;
         }
         @keyframes cardReveal {
-            from { opacity: 0; transform: translateY(12px); }
+            from { opacity: 0; transform: translateY(16px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -85,7 +86,7 @@
             margin-bottom: 16px;
             box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.35);
         }
-        .brand-logo { height: 48px; width: auto; object-fit: contain; flex-shrink: 0; }
+        .brand-logo { height: 60px; width: auto; object-fit: contain; flex-shrink: 0; }
         .aside-brand span { display: block; font-size: 11px; color: var(--slate-600); font-weight: 600; }
 
         .aside-tagline {
@@ -241,13 +242,13 @@
 
         .reg-section {
             display: none;
-            animation: sectionFade 0.22s var(--ease-fluid);
+            animation: sectionFade 0.3s var(--ease-fluid);
         }
         .reg-section.active {
             display: block;
         }
         @keyframes sectionFade {
-            from { opacity: 0; transform: translateY(4px); }
+            from { opacity: 0; transform: translateY(8px); }
             to { opacity: 1; transform: translateY(0); }
         }
 
@@ -352,8 +353,8 @@
             gap: 10px;
             line-height: 1.4;
             box-shadow: 0 14px 30px -8px rgba(11, 46, 107, 0.25);
-            animation: toastSlideIn 0.25s var(--ease-fluid);
-            transition: opacity 0.25s, transform 0.25s;
+            animation: toastSlideIn 0.32s var(--ease-fluid);
+            transition: opacity 0.28s var(--ease-fluid), transform 0.28s var(--ease-fluid);
         }
         .portal-toast.success {
             background: #ecfdf5;
@@ -445,8 +446,7 @@
     <div class="reg-sidebar">
         <div>
             <div class="aside-brand">
-                <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
-                <span style="color: var(--blue-600); font-style: italic; font-size: 11px; font-weight: 600;">Access &bull; Apply &bull; Track &bull; Get Service</span>
+                <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services - Access, Apply, Track, Get Service" class="brand-logo"/>
             </div>
 
             <h3>Create Your EOS Account</h3>

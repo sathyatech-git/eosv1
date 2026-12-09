@@ -33,10 +33,11 @@
             --text-dark: #0f254b;
             --bg-canvas: #eef4fc;
             --white: #ffffff;
-            --ease-fluid: cubic-bezier(0.22, 1, 0.36, 1);
+            --ease-fluid: cubic-bezier(0.16, 1, 0.3, 1);
         }
 
         * { box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
         body {
             margin: 0;
             padding: 0;
@@ -85,21 +86,8 @@
             justify-content: center;
             cursor: pointer;
         }
-        .brand { display: flex; align-items: center; gap: 11px; }
-        .brand-logo { height: 48px; width: auto; object-fit: contain; flex-shrink: 0; }
-        .brand-title { display: block; font-size: 24px; font-weight: 800; color: var(--navy-900); line-height: 1; }
-        .brand-sub { display: block; font-size: 12px; font-weight: 600; color: var(--slate-600); margin-top: 3px; }
-        .header-tagline {
-            font-size: 10px;
-            font-weight: 600;
-            font-style: italic;
-            color: var(--blue-600);
-            white-space: nowrap;
-            display: block;
-            margin-top: 2px;
-            line-height: 1.2;
-        }
-        .header-tagline span { color: var(--slate-400); margin: 0 4px; font-style: normal; }
+        .brand { display: flex; align-items: center; }
+        .brand-logo { height: 54px; width: auto; object-fit: contain; flex-shrink: 0; }
 
         .header-right { display: flex; align-items: center; gap: 12px; }
         .profile-menu-wrap { position: relative; }
@@ -117,7 +105,7 @@
             background: #f8fbff;
             cursor: pointer;
             font-family: var(--font-sans);
-            transition: border-color 0.2s, background 0.2s;
+            transition: border-color 0.22s ease, background 0.22s ease, transform 0.24s var(--ease-fluid);
         }
         .profile-menu-trigger-left {
             display: inline-flex;
@@ -128,7 +116,9 @@
         .profile-menu-trigger:hover {
             border-color: #93b8f3;
             background: #ffffff;
+            transform: translateY(-1px);
         }
+        .profile-menu-trigger:active { transform: scale(0.98); }
         .profile-menu-trigger[aria-expanded="true"] {
             border-color: #93b8f3;
             background: #e8f1ff;
@@ -171,17 +161,20 @@
             border-radius: 21px;
             box-shadow: 0 22px 48px -12px rgba(11, 46, 107, 0.22), 0 6px 16px -4px rgba(11, 46, 107, 0.08);
             overflow: hidden;
-            display: none;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: scale(0.92, 0.78) translateY(-4px);
             transform-origin: top right;
+            transition: opacity 0.22s var(--ease-fluid), transform 0.3s var(--ease-fluid), visibility 0.3s;
+            will-change: transform, opacity;
             z-index: 95;
         }
         .profile-dropdown.open {
-            display: block;
-            animation: expandTileMenu 0.24s var(--ease-fluid);
-        }
-        @keyframes expandTileMenu {
-            from { opacity: 0.2; transform: scale(0.72, 0.26); }
-            to { opacity: 1; transform: scale(1, 1); }
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: scale(1, 1) translateY(0);
         }
         .profile-dropdown-header-btn {
             width: 100%;
@@ -280,12 +273,21 @@
             font-size: 13px;
             font-weight: 600;
             box-shadow: 0 14px 30px rgba(7, 30, 73, 0.35);
-            display: none;
+            display: flex;
             align-items: center;
             gap: 8px;
             z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(10px) scale(0.96);
+            transition: opacity 0.26s var(--ease-fluid), transform 0.28s var(--ease-fluid), visibility 0.28s;
         }
-        .preview-toast.show { display: flex; }
+        .preview-toast.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0) scale(1);
+        }
 
         .success-toast {
             position: fixed;
@@ -304,9 +306,14 @@
             gap: 10px;
             z-index: 110;
             max-width: 420px;
-            transition: opacity 0.25s, transform 0.25s;
+            animation: jobFadeUp 0.32s var(--ease-fluid);
+            transition: opacity 0.28s var(--ease-fluid), transform 0.28s var(--ease-fluid);
         }
-        .success-toast.hide { opacity: 0; transform: translateY(-8px); pointer-events: none; }
+        .success-toast.hide { opacity: 0; transform: translateY(-10px) scale(0.96); pointer-events: none; }
+        @keyframes jobFadeUp {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
         .toast-close {
             background: none;
             border: none;
@@ -340,16 +347,17 @@
             font-weight: 500;
             color: #dbeafe;
             border-left: 3px solid transparent;
-            transition: all 0.2s var(--ease-fluid);
+            transition: background 0.22s ease, color 0.22s ease, transform 0.26s var(--ease-fluid), border-color 0.22s ease;
         }
-        .sidebar-item a i { font-size: 17px; width: 20px; text-align: center; color: #93c5fd; }
-        .sidebar-item a:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; }
+        .sidebar-item a i { font-size: 17px; width: 20px; text-align: center; color: #93c5fd; transition: transform 0.24s var(--ease-fluid), color 0.2s ease; }
+        .sidebar-item a:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; transform: translateX(3px); }
         .sidebar-item a.active {
             background: linear-gradient(90deg, #1358c8 0%, #0f4ab0 100%);
             color: #ffffff;
             font-weight: 700;
             border-left-color: #ffffff;
         }
+        .sidebar-item a.active:hover { transform: none; }
         .sidebar-item a.active i { color: #ffffff; }
 
         .main-canvas {
@@ -441,13 +449,14 @@
             background: #ffffff;
             border: 1px solid var(--slate-200);
             border-radius: 16px;
-            overflow: hidden;
+            overflow: visible;
             box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
         }
         .approval-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
             color: #ffffff;
             padding: 12px 18px;
+            border-radius: 15px 15px 0 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -463,9 +472,43 @@
             gap: 8px;
         }
 
-        /* Create Job Order Form */
-        .job-form-panel { display: none; }
-        .job-form-panel.open { display: block; }
+        /* Create Job Order Popup Modal */
+        .job-modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(7, 30, 73, 0.54);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            overflow-y: auto;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transition: opacity 0.26s ease, visibility 0.26s;
+            z-index: 200;
+        }
+        .job-modal-overlay.open {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+        }
+        .job-modal-dialog {
+            width: 100%;
+            max-width: 720px;
+            margin: auto;
+            border-radius: 18px;
+            box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.45);
+            opacity: 0;
+            transform: translateY(16px) scale(0.96);
+            transition: opacity 0.26s ease, transform 0.34s var(--ease-fluid);
+            will-change: transform, opacity;
+        }
+        .job-modal-overlay.open .job-modal-dialog {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
         .form-body { padding: 20px 22px; }
         .form-grid {
             display: grid;
@@ -526,30 +569,258 @@
         .btn-save-job:hover { filter: brightness(1.06); }
 
         /* Filter & Table */
-        .filter-bar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-        .filter-chip {
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            background: rgba(255, 255, 255, 0.1);
-            color: #dbeafe;
-            padding: 4px 11px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .filter-chip:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
-        .filter-chip.active { background: #ffffff; color: var(--navy-900); border-color: #ffffff; }
         .count-badge {
             background: #f97316;
             color: #ffffff;
             font-size: 11.5px;
             font-weight: 700;
-            padding: 3px 10px;
+            padding: 4px 10px;
             border-radius: 999px;
+            white-space: nowrap;
+        }
+        .hdr-filter-bar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .hdr-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .hdr-search-wrap i {
+            position: absolute;
+            left: 11px;
+            color: rgba(219, 234, 254, 0.85);
+            font-size: 12.5px;
+            pointer-events: none;
+        }
+        .hdr-search-input {
+            width: 210px;
+            height: 32px;
+            padding: 0 11px 0 30px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            transition: background-color 0.2s ease, border-color 0.2s ease, width 0.24s var(--ease-fluid);
+        }
+        .hdr-search-input::placeholder {
+            color: rgba(219, 234, 254, 0.78);
+        }
+        .hdr-search-input:focus {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: rgba(255, 255, 255, 0.65);
+        }
+        .btn-reset-filters {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 11.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background-color 0.2s ease, border-color 0.2s ease, opacity 0.2s ease;
+        }
+        .btn-reset-filters:hover:not(:disabled) {
+            background: rgba(255, 255, 255, 0.26);
+            border-color: rgba(255, 255, 255, 0.7);
+        }
+        .btn-reset-filters:disabled {
+            display: none;
         }
 
-        .table-wrap { width: 100%; overflow-x: auto; }
+        /* Custom Website-Styled Dropdown Component */
+        .eos-select {
+            position: relative;
+            width: 100%;
+        }
+        .hdr-filter-bar .eos-select {
+            width: auto;
+        }
+        .eos-native-select {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            margin: 0;
+        }
+        .eos-select-trigger {
+            width: 100%;
+            height: 36px;
+            padding: 0 11px 0 12px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 10px;
+            background: #ffffff;
+            color: var(--navy-900);
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            cursor: pointer;
+            text-align: left;
+            outline: none;
+            transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.22s ease;
+        }
+        .hdr-filter-bar .eos-select-trigger {
+            width: auto;
+            max-width: 195px;
+            height: 32px;
+            padding: 0 11px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 700;
+            gap: 7px;
+        }
+        .hdr-filter-bar .eos-select-trigger:hover,
+        .hdr-filter-bar .eos-select.open .eos-select-trigger,
+        .hdr-filter-bar .eos-select-trigger:focus-visible {
+            background: rgba(255, 255, 255, 0.24);
+            border-color: rgba(255, 255, 255, 0.72);
+            box-shadow: none;
+        }
+        .hdr-filter-bar .eos-select-caret,
+        .hdr-filter-bar .eos-select.open .eos-select-caret {
+            color: #ffffff;
+            font-size: 11px;
+        }
+        .form-body .eos-select-trigger {
+            height: 40px;
+            border-radius: 9px;
+            background: #f8fafc;
+            font-size: 13.5px;
+            font-weight: 500;
+        }
+        .eos-select-trigger:hover {
+            border-color: #93b8f3;
+            background: #ffffff;
+        }
+        .eos-select.open .eos-select-trigger,
+        .eos-select-trigger:focus-visible {
+            border-color: var(--blue-600);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(18, 84, 196, 0.12);
+        }
+        .eos-select.is-invalid .eos-select-trigger {
+            border-color: #dc2626;
+            box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        }
+        .eos-select-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .eos-select-text {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .eos-select-trigger.is-placeholder .eos-select-text {
+            color: var(--slate-400);
+            font-weight: 400;
+        }
+        .eos-select-caret {
+            font-size: 12px;
+            color: var(--slate-500);
+            flex-shrink: 0;
+            transition: transform 0.24s var(--ease-fluid), color 0.2s ease;
+        }
+        .eos-select.open .eos-select-caret {
+            transform: rotate(180deg);
+            color: var(--blue-600);
+        }
+        .eos-select-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: min(260px, calc(100vw - 32px));
+            max-height: 230px;
+            overflow-y: auto;
+            background: #ffffff;
+            border: 1px solid #cbd9ee;
+            border-radius: 14px;
+            box-shadow: 0 20px 44px -12px rgba(11, 46, 107, 0.22), 0 4px 12px -2px rgba(11, 46, 107, 0.06);
+            padding: 5px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-4px) scale(0.97);
+            transform-origin: top center;
+            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid), visibility 0.26s;
+            will-change: transform, opacity;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
+            z-index: 220;
+        }
+        .eos-select.open .eos-select-menu {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+        .eos-select-option {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-dark);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            white-space: nowrap;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+        .eos-select-option:hover {
+            background: var(--sky-bg);
+            color: var(--navy-900);
+        }
+        .eos-select-option.is-selected {
+            background: #e8f1ff;
+            color: var(--blue-600);
+            font-weight: 700;
+        }
+        .eos-select-option i {
+            font-size: 14px;
+            opacity: 0;
+            flex-shrink: 0;
+        }
+        .eos-select-option.is-selected i {
+            opacity: 1;
+        }
+
+        .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
         .jobs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .jobs-table th {
             text-align: left;
@@ -632,6 +903,8 @@
         @media (max-width: 900px) {
             .mobile-nav-toggle { display: inline-flex; }
             .form-grid { grid-template-columns: 1fr; }
+            .hdr-search-wrap { flex: 1 1 180px; }
+            .hdr-search-input { width: 100%; }
             .sidebar {
                 position: fixed;
                 top: 68px;
@@ -639,17 +912,18 @@
                 left: 0;
                 z-index: 70;
                 transform: translateX(-100%);
-                transition: transform 0.25s var(--ease-fluid);
+                transition: transform 0.34s var(--ease-fluid);
             }
             .sidebar.open { transform: translateX(0); }
         }
         @media (max-width: 760px) {
             .top-header { padding: 6px 14px; min-height: 60px; gap: 10px; }
             .header-left { gap: 10px; min-width: 0; }
-            .brand-logo { height: 38px; }
-            .brand-sub, .header-tagline { display: none; }
+            .brand-logo { height: 42px; }
             .header-right { gap: 8px; flex-shrink: 0; }
             .sidebar { top: 60px; }
+            .job-modal-overlay { padding: 12px; }
+            .form-body { padding: 16px; }
         }
         @media (max-width: 560px) {
             .user-welcome-text, .profile-caret { display: none; }
@@ -661,6 +935,14 @@
                 transform-origin: calc(100% - 19px) 19px;
             }
             .profile-dropdown-header-btn { min-height: 40px; padding: 5px 10px 5px 5px; }
+            .hdr-search-wrap { flex: 1 1 100%; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
@@ -673,13 +955,7 @@
         </button>
 
         <a href="${createLink(uri: '/')}" class="brand">
-            <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services" class="brand-logo"/>
-            <div>
-                <span class="brand-sub">e-Seva and Online Services</span>
-                <span class="header-tagline">
-                    Access <span>&bull;</span> Apply <span>&bull;</span> Track <span>&bull;</span> Get Service
-                </span>
-            </div>
+            <img src="${assetPath(src: 'eos-logo.png')}" alt="EOS - eSeva and Online Services - Access, Apply, Track, Get Service" class="brand-logo"/>
         </a>
     </div>
 
@@ -782,68 +1058,36 @@
             </div>
         </section>
 
-        <!-- Expandable Create Job Order Form (shown when Create Job Order is clicked) -->
-        <section class="info-card job-form-panel ${showForm ? 'open' : ''}" id="createJobOrderPanel">
-            <div class="approval-card-header">
-                <h2><i class="bi bi-file-earmark-plus-fill"></i> New Job Order Form</h2>
-                <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
-            </div>
-            <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
-                <div class="form-grid">
-                    <div class="form-group">
-                        <label class="form-label" for="customerName">Customer Name <span class="req">*</span></label>
-                        <input type="text" id="customerName" name="customerName" class="form-control" placeholder="e.g. Karthik Raja" required/>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="customerMobile">Customer Mobile <span class="req">*</span></label>
-                        <input type="tel" id="customerMobile" name="customerMobile" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required/>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="serviceName">Service Type <span class="req">*</span></label>
-                        <select id="serviceName" name="serviceName" class="form-control" required>
-                            <option value="" disabled selected>Select E-Sevai service</option>
-                            <g:each in="${serviceTypes}" var="svc">
-                                <option value="${svc}">${svc}</option>
-                            </g:each>
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="feeAmount">Service Fee (₹)</label>
-                        <input type="number" id="feeAmount" name="feeAmount" class="form-control" step="0.01" min="0" value="60.00"/>
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label" for="priority">Priority</label>
-                        <select id="priority" name="priority" class="form-control">
-                            <option value="NORMAL" selected>Normal</option>
-                            <option value="URGENT">Urgent</option>
-                        </select>
-                    </div>
-                    <div class="form-group full-span">
-                        <label class="form-label" for="remarks">Remarks / Notes</label>
-                        <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional document checklist or customer notes..."></textarea>
-                    </div>
-                </div>
-                <div class="form-footer-actions">
-                    <button type="button" class="btn-cancel" onclick="toggleJobOrderForm(false)">Cancel</button>
-                    <button type="submit" class="btn-save-job">
-                        <i class="bi bi-check-circle-fill"></i> Submit Job Order
-                    </button>
-                </div>
-            </form>
-        </section>
-
         <!-- Job Listing Table -->
         <section class="info-card">
             <div class="approval-card-header">
                 <h2><i class="bi bi-list-task"></i> Job Orders</h2>
-                <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                    <div class="filter-bar" id="jobFilterBar">
-                        <button type="button" class="filter-chip active" data-status="ALL">All</button>
-                        <button type="button" class="filter-chip" data-status="PENDING">Pending</button>
-                        <button type="button" class="filter-chip" data-status="IN_PROGRESS">In Progress</button>
-                        <button type="button" class="filter-chip" data-status="COMPLETED">Completed</button>
+                <div class="hdr-filter-bar" aria-label="Filter job orders">
+                    <div class="hdr-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..."/>
                     </div>
-                    <span class="count-badge">${jobOrders?.size() ?: 0} Total</span>
+                    <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
+                        <option value="ALL" selected>All Status</option>
+                        <option value="PENDING">Pending</option>
+                        <option value="IN_PROGRESS">In Progress</option>
+                        <option value="COMPLETED">Completed</option>
+                    </select>
+                    <select id="jobPriorityFilter" class="eos-enhance-select" aria-label="Filter by priority">
+                        <option value="ALL" selected>All Priorities</option>
+                        <option value="NORMAL">Normal</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                    <select id="jobServiceFilter" class="eos-enhance-select" aria-label="Filter by service type">
+                        <option value="ALL" selected>All Services</option>
+                        <g:each in="${serviceTypes}" var="svc">
+                            <option value="${svc}">${svc}</option>
+                        </g:each>
+                    </select>
+                    <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
+                        <i class="bi bi-arrow-counterclockwise"></i> Reset
+                    </button>
+                    <span class="count-badge" id="jobCountBadge">${jobOrders?.size() ?: 0} Total</span>
                 </div>
             </div>
 
@@ -864,7 +1108,7 @@
                             </thead>
                             <tbody>
                                 <g:each in="${jobOrders}" var="job">
-                                    <tr data-status="${job.status}">
+                                    <tr data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}">
                                         <td>
                                             <div class="mono" style="font-weight: 700; color: var(--navy-900);">${job.jobNumber}</div>
                                             <div style="font-size: 11.5px; color: var(--slate-500);">
@@ -928,6 +1172,58 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
+<!-- Create Job Order Popup Modal -->
+<div class="job-modal-overlay ${showForm ? 'open' : ''}" id="createJobOrderPanel" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
+    <section class="info-card job-modal-dialog">
+        <div class="approval-card-header">
+            <h2 id="jobModalTitle"><i class="bi bi-file-earmark-plus-fill"></i> New Job Order Form</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="customerName">Customer Name <span class="req">*</span></label>
+                    <input type="text" id="customerName" name="customerName" class="form-control" placeholder="e.g. Karthik Raja" required/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="customerMobile">Customer Mobile <span class="req">*</span></label>
+                    <input type="tel" id="customerMobile" name="customerMobile" class="form-control" placeholder="10-digit mobile number" pattern="[0-9]{10}" maxlength="10" required/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="serviceName">Service Type <span class="req">*</span></label>
+                    <select id="serviceName" name="serviceName" class="form-control eos-enhance-select" required>
+                        <option value="" disabled selected>Select E-Sevai service</option>
+                        <g:each in="${serviceTypes}" var="svc">
+                            <option value="${svc}">${svc}</option>
+                        </g:each>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="feeAmount">Service Fee (₹)</label>
+                    <input type="number" id="feeAmount" name="feeAmount" class="form-control" step="0.01" min="0" value="60.00"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="priority">Priority</label>
+                    <select id="priority" name="priority" class="form-control eos-enhance-select">
+                        <option value="NORMAL" selected>Normal</option>
+                        <option value="URGENT">Urgent</option>
+                    </select>
+                </div>
+                <div class="form-group full-span">
+                    <label class="form-label" for="remarks">Remarks / Notes</label>
+                    <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional document checklist or customer notes..."></textarea>
+                </div>
+            </div>
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleJobOrderForm(false)">Cancel</button>
+                <button type="submit" class="btn-save-job">
+                    <i class="bi bi-check-circle-fill"></i> Submit Job Order
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <g:if test="${flash.message}">
     <div class="success-toast" id="successToast" role="status">
         <i class="bi bi-check-circle-fill"></i>
@@ -958,34 +1254,234 @@
         } else {
             panel.classList.toggle('open');
         }
-        if (panel.classList.contains('open')) {
+        var isOpen = panel.classList.contains('open');
+        closeAllEosSelects();
+        document.body.style.overflow = isOpen ? 'hidden' : '';
+        if (isOpen) {
             var firstInput = document.getElementById('customerName');
             if (firstInput) firstInput.focus();
         }
     }
 
-    var filterChips = document.querySelectorAll('#jobFilterBar .filter-chip');
+    var jobModalEl = document.getElementById('createJobOrderPanel');
+    if (jobModalEl) {
+        if (jobModalEl.classList.contains('open')) {
+            document.body.style.overflow = 'hidden';
+        }
+        jobModalEl.addEventListener('click', function(e) {
+            if (e.target === jobModalEl) {
+                toggleJobOrderForm(false);
+            }
+        });
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            if (closeAllEosSelects()) return;
+            var panel = document.getElementById('createJobOrderPanel');
+            if (panel && panel.classList.contains('open')) {
+                toggleJobOrderForm(false);
+            }
+        }
+    });
+
+    var eosSelectInstances = [];
+    function closeAllEosSelects(exceptWrap) {
+        var closedAny = false;
+        for (var i = 0; i < eosSelectInstances.length; i++) {
+            var inst = eosSelectInstances[i];
+            if (inst !== exceptWrap && inst.classList.contains('open')) {
+                inst.classList.remove('open');
+                var btn = inst.querySelector('.eos-select-trigger');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+                closedAny = true;
+            }
+        }
+        return closedAny;
+    }
+
+    function initEosSelect(selectEl) {
+        if (!selectEl || selectEl.dataset.eosEnhanced) return;
+        selectEl.dataset.eosEnhanced = 'true';
+
+        var wrap = document.createElement('div');
+        wrap.className = 'eos-select';
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        wrap.appendChild(selectEl);
+        selectEl.classList.add('eos-native-select');
+
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'eos-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        var labelSpan = document.createElement('span');
+        labelSpan.className = 'eos-select-label';
+        var textSpan = document.createElement('span');
+        textSpan.className = 'eos-select-text';
+        labelSpan.appendChild(textSpan);
+
+        var caret = document.createElement('i');
+        caret.className = 'bi bi-chevron-down eos-select-caret';
+
+        trigger.appendChild(labelSpan);
+        trigger.appendChild(caret);
+
+        var menu = document.createElement('div');
+        menu.className = 'eos-select-menu';
+        menu.setAttribute('role', 'listbox');
+
+        function renderOptions() {
+            menu.innerHTML = '';
+            var selectedOpt = selectEl.options[selectEl.selectedIndex];
+            for (var i = 0; i < selectEl.options.length; i++) {
+                var opt = selectEl.options[i];
+                if (opt.disabled && !opt.value) continue;
+
+                (function(optionEl) {
+                    var itemBtn = document.createElement('button');
+                    itemBtn.type = 'button';
+                    itemBtn.className = 'eos-select-option' + (optionEl.selected ? ' is-selected' : '');
+                    itemBtn.setAttribute('role', 'option');
+                    itemBtn.setAttribute('aria-selected', optionEl.selected ? 'true' : 'false');
+                    itemBtn.dataset.value = optionEl.value;
+
+                    var optText = document.createElement('span');
+                    optText.textContent = optionEl.textContent;
+                    var checkIcon = document.createElement('i');
+                    checkIcon.className = 'bi bi-check2';
+
+                    itemBtn.appendChild(optText);
+                    itemBtn.appendChild(checkIcon);
+
+                    itemBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        selectEl.value = optionEl.value;
+                        wrap.classList.remove('is-invalid');
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        closeAllEosSelects();
+                    });
+                    menu.appendChild(itemBtn);
+                })(opt);
+            }
+            if (selectedOpt) {
+                textSpan.textContent = selectedOpt.textContent;
+                trigger.classList.toggle('is-placeholder', !!selectedOpt.disabled && !selectedOpt.value);
+            }
+        }
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (typeof window.closeNotifMenu === 'function') window.closeNotifMenu();
+            if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
+            var willOpen = !wrap.classList.contains('open');
+            closeAllEosSelects(wrap);
+            if (willOpen) {
+                menu.style.left = '0';
+                menu.style.right = 'auto';
+                var rect = menu.getBoundingClientRect();
+                if (rect.right > window.innerWidth - 14) {
+                    menu.style.left = 'auto';
+                    menu.style.right = '0';
+                }
+            }
+            wrap.classList.toggle('open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        selectEl.addEventListener('change', renderOptions);
+        selectEl.addEventListener('invalid', function() {
+            wrap.classList.add('is-invalid');
+        });
+
+        wrap.appendChild(trigger);
+        wrap.appendChild(menu);
+        eosSelectInstances.push(wrap);
+        renderOptions();
+    }
+
+    var enhanceTargets = document.querySelectorAll('.eos-enhance-select');
+    for (var s = 0; s < enhanceTargets.length; s++) {
+        initEosSelect(enhanceTargets[s]);
+    }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.eos-select')) {
+            closeAllEosSelects();
+        }
+    });
+
+    var statusSelect = document.getElementById('jobStatusFilter');
+    var searchInput = document.getElementById('jobSearchFilter');
+    var prioritySelect = document.getElementById('jobPriorityFilter');
+    var serviceSelect = document.getElementById('jobServiceFilter');
+    var clearFiltersBtn = document.getElementById('clearJobFiltersBtn');
+    var jobCountBadge = document.getElementById('jobCountBadge');
     var jobRows = document.querySelectorAll('#jobOrdersTable tbody tr');
     var jobsTableWrap = document.getElementById('jobsTableWrap');
     var jobFilteredEmptyState = document.getElementById('jobFilteredEmptyState');
-    for (var f = 0; f < filterChips.length; f++) {
-        filterChips[f].addEventListener('click', function() {
-            for (var k = 0; k < filterChips.length; k++) {
-                filterChips[k].classList.remove('active');
+
+    function applyJobFilters() {
+        var status = statusSelect ? statusSelect.value : 'ALL';
+        var priority = prioritySelect ? prioritySelect.value : 'ALL';
+        var service = serviceSelect ? serviceSelect.value : 'ALL';
+        var query = searchInput ? searchInput.value.trim().toLowerCase() : '';
+        var isFiltered = status !== 'ALL' || priority !== 'ALL' || service !== 'ALL' || query.length > 0;
+
+        if (clearFiltersBtn) {
+            clearFiltersBtn.disabled = !isFiltered;
+        }
+
+        var visibleCount = 0;
+        for (var r = 0; r < jobRows.length; r++) {
+            var row = jobRows[r];
+            var rowStatus = row.getAttribute('data-status') || '';
+            var rowPriority = row.getAttribute('data-priority') || '';
+            var rowService = row.getAttribute('data-service') || '';
+            var rowText = (row.textContent || '').toLowerCase();
+
+            var matchesStatus = (status === 'ALL' || rowStatus === status);
+            var matchesPriority = (priority === 'ALL' || rowPriority === priority);
+            var matchesService = (service === 'ALL' || rowService === service);
+            var matchesSearch = (!query || rowText.indexOf(query) !== -1);
+
+            var showRow = matchesStatus && matchesPriority && matchesService && matchesSearch;
+            row.style.display = showRow ? '' : 'none';
+            if (showRow) visibleCount++;
+        }
+
+        if (jobCountBadge) {
+            jobCountBadge.textContent = isFiltered
+                ? (visibleCount + ' of ' + jobRows.length)
+                : (jobRows.length + ' Total');
+        }
+        if (jobsTableWrap && jobFilteredEmptyState) {
+            jobsTableWrap.style.display = visibleCount > 0 ? '' : 'none';
+            jobFilteredEmptyState.style.display = visibleCount > 0 ? 'none' : '';
+        }
+    }
+
+    if (statusSelect) statusSelect.addEventListener('change', applyJobFilters);
+    if (prioritySelect) prioritySelect.addEventListener('change', applyJobFilters);
+    if (serviceSelect) serviceSelect.addEventListener('change', applyJobFilters);
+    if (searchInput) searchInput.addEventListener('input', applyJobFilters);
+    if (clearFiltersBtn) {
+        clearFiltersBtn.addEventListener('click', function() {
+            if (statusSelect) {
+                statusSelect.value = 'ALL';
+                statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
-            this.classList.add('active');
-            var status = this.getAttribute('data-status');
-            var visibleCount = 0;
-            for (var r = 0; r < jobRows.length; r++) {
-                var rowStatus = jobRows[r].getAttribute('data-status');
-                var showRow = (status === 'ALL' || rowStatus === status);
-                jobRows[r].style.display = showRow ? '' : 'none';
-                if (showRow) visibleCount++;
+            if (prioritySelect) {
+                prioritySelect.value = 'ALL';
+                prioritySelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
-            if (jobsTableWrap && jobFilteredEmptyState) {
-                jobsTableWrap.style.display = visibleCount > 0 ? '' : 'none';
-                jobFilteredEmptyState.style.display = visibleCount > 0 ? 'none' : '';
+            if (serviceSelect) {
+                serviceSelect.value = 'ALL';
+                serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
+            if (searchInput) searchInput.value = '';
+            applyJobFilters();
         });
     }
 
@@ -1022,6 +1518,7 @@
     function toggleProfileMenu(e) {
         if (e) e.stopPropagation();
         if (typeof closeNotifMenu === 'function') closeNotifMenu();
+        closeAllEosSelects();
         var btn = document.getElementById('profileMenuBtn');
         var menu = document.getElementById('profileDropdown');
         if (!btn || !menu) return;

@@ -480,13 +480,14 @@
             background: #ffffff;
             border: 1px solid var(--slate-200);
             border-radius: 14px;
-            overflow: hidden;
+            overflow: visible;
             box-shadow: var(--shadow-card);
         }
         .info-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
             color: #ffffff;
             padding: 12px 18px;
+            border-radius: 13px 13px 0 0;
         }
         .info-card-header h2 {
             margin: 0;
@@ -574,10 +575,12 @@
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
             color: #ffffff;
             padding: 12px 18px;
+            border-radius: 13px 13px 0 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            flex-wrap: wrap;
         }
         .approval-card-header h2 {
             margin: 0;
@@ -592,10 +595,11 @@
             color: #ffffff;
             font-size: 11.5px;
             font-weight: 700;
-            padding: 3px 10px;
+            padding: 4px 10px;
             border-radius: 999px;
+            white-space: nowrap;
         }
-        .table-wrap { width: 100%; overflow-x: auto; }
+        .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 13px 13px; }
         .approval-table {
             width: 100%;
             border-collapse: collapse;
@@ -653,25 +657,108 @@
             filter: brightness(0.95);
             transform: translateY(-1px);
         }
-        .filter-bar {
-            display: flex;
+        .hdr-filter-bar {
+            display: inline-flex;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             flex-wrap: wrap;
         }
-        .filter-chip {
-            border: 1px solid rgba(255, 255, 255, 0.25);
-            background: rgba(255, 255, 255, 0.1);
-            color: #dbeafe;
-            padding: 4px 11px;
-            border-radius: 999px;
-            font-size: 11.5px;
-            font-weight: 700;
-            cursor: pointer;
-            transition: all 0.2s;
+        .eos-select {
+            position: relative;
+            width: auto;
         }
-        .filter-chip:hover { background: rgba(255, 255, 255, 0.2); color: #ffffff; }
-        .filter-chip.active { background: #ffffff; color: var(--navy-900); border-color: #ffffff; }
+        .eos-native-select {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            pointer-events: none;
+            margin: 0;
+        }
+        .eos-select-trigger {
+            width: auto;
+            height: 32px;
+            padding: 0 11px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 7px;
+            cursor: pointer;
+            text-align: left;
+            outline: none;
+            transition: border-color 0.22s ease, background-color 0.22s ease;
+        }
+        .eos-select-trigger:hover,
+        .eos-select.open .eos-select-trigger,
+        .eos-select-trigger:focus-visible {
+            background: rgba(255, 255, 255, 0.24);
+            border-color: rgba(255, 255, 255, 0.72);
+        }
+        .eos-select-caret {
+            font-size: 11px;
+            color: #ffffff;
+            flex-shrink: 0;
+            transition: transform 0.24s var(--ease-fluid);
+        }
+        .eos-select.open .eos-select-caret { transform: rotate(180deg); }
+        .eos-select-menu {
+            position: absolute;
+            top: calc(100% + 6px);
+            left: 0;
+            min-width: 100%;
+            width: max-content;
+            max-width: min(240px, calc(100vw - 32px));
+            background: #ffffff;
+            border: 1px solid #cbd9ee;
+            border-radius: 14px;
+            box-shadow: 0 20px 44px -12px rgba(11, 46, 107, 0.22), 0 4px 12px -2px rgba(11, 46, 107, 0.06);
+            padding: 5px;
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+            transform: translateY(-4px) scale(0.97);
+            transform-origin: top center;
+            transition: opacity 0.2s var(--ease-fluid), transform 0.26s var(--ease-fluid), visibility 0.26s;
+            will-change: transform, opacity;
+            z-index: 220;
+        }
+        .eos-select.open .eos-select-menu {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+        .eos-select-option {
+            width: 100%;
+            border: none;
+            background: transparent;
+            color: var(--text-dark);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            padding: 7px 10px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            white-space: nowrap;
+            cursor: pointer;
+            text-align: left;
+            transition: background 0.16s ease, color 0.16s ease;
+        }
+        .eos-select-option:hover { background: var(--sky-bg); color: var(--navy-900); }
+        .eos-select-option.is-selected { background: #e8f1ff; color: var(--blue-600); font-weight: 700; }
+        .eos-select-option i { font-size: 14px; opacity: 0; flex-shrink: 0; }
+        .eos-select-option.is-selected i { opacity: 1; }
         .confirm-backdrop {
             position: fixed;
             inset: 0;
@@ -986,13 +1073,13 @@
             <section class="info-card">
                 <div class="approval-card-header">
                     <h2><i class="bi bi-shop-window"></i> E-Sevai Shop Approval Requests</h2>
-                    <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-                        <div class="filter-bar" id="shopFilterBar">
-                            <button type="button" class="filter-chip active" data-status="ALL">All</button>
-                            <button type="button" class="filter-chip" data-status="PENDING">Pending</button>
-                            <button type="button" class="filter-chip" data-status="APPROVED">Approved</button>
-                            <button type="button" class="filter-chip" data-status="REJECTED">Rejected</button>
-                        </div>
+                    <div class="hdr-filter-bar">
+                        <select id="shopStatusFilter" class="eos-enhance-select" aria-label="Filter approval requests by status">
+                            <option value="ALL" selected>All Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="APPROVED">Approved</option>
+                            <option value="REJECTED">Rejected</option>
+                        </select>
                         <span class="pending-count-badge">${pendingShops?.size() ?: 0} Pending</span>
                     </div>
                 </div>
@@ -1125,17 +1212,115 @@
         }
     }
 
-    var filterChips = document.querySelectorAll('#shopFilterBar .filter-chip');
+    var eosSelectInstances = [];
+    function closeAllEosSelects(exceptWrap) {
+        for (var i = 0; i < eosSelectInstances.length; i++) {
+            var inst = eosSelectInstances[i];
+            if (inst !== exceptWrap && inst.classList.contains('open')) {
+                inst.classList.remove('open');
+                var btn = inst.querySelector('.eos-select-trigger');
+                if (btn) btn.setAttribute('aria-expanded', 'false');
+            }
+        }
+    }
+
+    function initEosSelect(selectEl) {
+        if (!selectEl || selectEl.dataset.eosEnhanced) return;
+        selectEl.dataset.eosEnhanced = 'true';
+
+        var wrap = document.createElement('div');
+        wrap.className = 'eos-select';
+        selectEl.parentNode.insertBefore(wrap, selectEl);
+        wrap.appendChild(selectEl);
+        selectEl.classList.add('eos-native-select');
+
+        var trigger = document.createElement('button');
+        trigger.type = 'button';
+        trigger.className = 'eos-select-trigger';
+        trigger.setAttribute('aria-haspopup', 'listbox');
+        trigger.setAttribute('aria-expanded', 'false');
+
+        var textSpan = document.createElement('span');
+        textSpan.className = 'eos-select-text';
+        var caret = document.createElement('i');
+        caret.className = 'bi bi-chevron-down eos-select-caret';
+
+        trigger.appendChild(textSpan);
+        trigger.appendChild(caret);
+
+        var menu = document.createElement('div');
+        menu.className = 'eos-select-menu';
+        menu.setAttribute('role', 'listbox');
+
+        function renderOptions() {
+            menu.innerHTML = '';
+            var selectedOpt = selectEl.options[selectEl.selectedIndex];
+            for (var i = 0; i < selectEl.options.length; i++) {
+                var opt = selectEl.options[i];
+                (function(optionEl) {
+                    var itemBtn = document.createElement('button');
+                    itemBtn.type = 'button';
+                    itemBtn.className = 'eos-select-option' + (optionEl.selected ? ' is-selected' : '');
+                    itemBtn.setAttribute('role', 'option');
+                    itemBtn.setAttribute('aria-selected', optionEl.selected ? 'true' : 'false');
+
+                    var optText = document.createElement('span');
+                    optText.textContent = optionEl.textContent;
+                    var checkIcon = document.createElement('i');
+                    checkIcon.className = 'bi bi-check2';
+
+                    itemBtn.appendChild(optText);
+                    itemBtn.appendChild(checkIcon);
+
+                    itemBtn.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        selectEl.value = optionEl.value;
+                        selectEl.dispatchEvent(new Event('change', { bubbles: true }));
+                        closeAllEosSelects();
+                    });
+                    menu.appendChild(itemBtn);
+                })(opt);
+            }
+            if (selectedOpt) {
+                textSpan.textContent = selectedOpt.textContent;
+            }
+        }
+
+        trigger.addEventListener('click', function(e) {
+            e.stopPropagation();
+            if (typeof window.closeNotifMenu === 'function') window.closeNotifMenu();
+            if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
+            var willOpen = !wrap.classList.contains('open');
+            closeAllEosSelects(wrap);
+            if (willOpen) {
+                menu.style.left = '0';
+                menu.style.right = 'auto';
+                var rect = menu.getBoundingClientRect();
+                if (rect.right > window.innerWidth - 14) {
+                    menu.style.left = 'auto';
+                    menu.style.right = '0';
+                }
+            }
+            wrap.classList.toggle('open', willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+
+        selectEl.addEventListener('change', renderOptions);
+        wrap.appendChild(trigger);
+        wrap.appendChild(menu);
+        eosSelectInstances.push(wrap);
+        renderOptions();
+    }
+
+    var shopStatusSelect = document.getElementById('shopStatusFilter');
+    if (shopStatusSelect) initEosSelect(shopStatusSelect);
+
     var shopRows = document.querySelectorAll('#shopsApprovalTable tbody tr');
     var shopsTableWrap = document.getElementById('shopsTableWrap');
     var filteredEmptyState = document.getElementById('filteredEmptyState');
-    for (var f = 0; f < filterChips.length; f++) {
-        filterChips[f].addEventListener('click', function() {
-            for (var k = 0; k < filterChips.length; k++) {
-                filterChips[k].classList.remove('active');
-            }
-            this.classList.add('active');
-            var status = this.getAttribute('data-status');
+    if (shopStatusSelect) {
+        shopStatusSelect.addEventListener('change', function() {
+            var status = this.value;
             var visibleCount = 0;
             for (var r = 0; r < shopRows.length; r++) {
                 var rowStatus = shopRows[r].getAttribute('data-status');
@@ -1149,6 +1334,17 @@
             }
         });
     }
+
+    document.addEventListener('click', function(e) {
+        if (!e.target.closest('.eos-select')) {
+            closeAllEosSelects();
+        }
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeAllEosSelects();
+        }
+    });
 
     function openDeleteModal(actionUrl, shopName) {
         var modal = document.getElementById('deleteConfirmModal');
@@ -1196,6 +1392,7 @@
     function toggleProfileMenu(e) {
         if (e) e.stopPropagation();
         if (typeof closeNotifMenu === 'function') closeNotifMenu();
+        closeAllEosSelects();
         var btn = document.getElementById('profileMenuBtn');
         var menu = document.getElementById('profileDropdown');
         if (!btn || !menu) return;

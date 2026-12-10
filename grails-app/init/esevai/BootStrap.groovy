@@ -1,5 +1,6 @@
 package esevai
 
+import com.esevai.BusinessTypeService
 import com.esevai.Role
 import com.esevai.User
 import com.esevai.UserRole
@@ -8,6 +9,7 @@ import com.esevai.UserService
 class BootStrap {
 
     UserService userService
+    BusinessTypeService businessTypeService
 
     def init = { servletContext ->
         User.withTransaction {
@@ -34,6 +36,9 @@ class BootStrap {
                 admin.save(flush: true)
                 UserRole.create(admin, adminRole, true)
             }
+
+            // 3. Seed Default Business Type Configurations if empty
+            businessTypeService.ensureSeeded()
 
             println "\n" + "=" * 70
             println "[E-SEVAI PORTAL] BootStrap Seed Completed Successfully"

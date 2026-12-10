@@ -14,6 +14,7 @@ class UrlMappings {
         "/dashboard"(controller: 'home', action: 'dashboard')
         "/profile"(controller: 'home', action: 'profile')
         "/job-orders"(controller: 'jobOrder', action: 'index')
+        "/configuration"(controller: 'configuration', action: 'index')
         "/login"(controller: 'auth', action: 'login')
         "/logout"(controller: 'auth', action: 'logout')
         "/register"(controller: 'user', action: 'register')

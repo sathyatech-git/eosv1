@@ -632,6 +632,9 @@
             <li class="sidebar-item">
                 <a href="javascript:void(0)" onclick="showPreviewToast('Applications')"><i class="bi bi-file-earmark-text"></i> Applications</a>
             </li>
+            <li class="sidebar-item">
+                <a href="${createLink(controller: 'configuration', action: 'index')}"><i class="bi bi-sliders"></i> Configuration</a>
+            </li>
         </ul>
     </aside>
 

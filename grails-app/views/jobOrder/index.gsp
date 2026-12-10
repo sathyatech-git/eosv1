@@ -394,26 +394,6 @@
         }
         .flash-close:hover { opacity: 1; }
 
-        /* Top Page Action Bar */
-        .page-top-bar {
-            background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
-            border-radius: 16px;
-            padding: 22px 26px;
-            color: #ffffff;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 16px;
-            flex-wrap: wrap;
-            box-shadow: 0 12px 28px -12px rgba(11, 46, 107, 0.48);
-        }
-        .page-top-bar h1 {
-            margin: 0 0 4px 0;
-            font-size: 22px;
-            font-weight: 800;
-            letter-spacing: -0.02em;
-        }
-        .page-top-bar p { margin: 0; font-size: 13.5px; color: #dbeafe; }
         .title-with-back { display: flex; align-items: center; gap: 12px; }
         .top-actions-wrap { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 
@@ -471,6 +451,46 @@
             display: flex;
             align-items: center;
             gap: 8px;
+        }
+        .jobs-unified-header {
+            background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
+            color: #ffffff;
+            padding: 18px 22px 15px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+        .jobs-header-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+        .jobs-unified-header h1 {
+            margin: 0;
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .jobs-header-filters {
+            padding-top: 12px;
+            border-top: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .jobs-header-filters .hdr-filter-bar {
+            width: 100%;
+            gap: 9px;
+        }
+        .jobs-header-filters .hdr-search-wrap {
+            flex: 1 1 240px;
+            max-width: 340px;
+        }
+        .jobs-header-filters .hdr-search-input {
+            width: 100%;
+        }
+        .jobs-header-filters .count-badge {
+            margin-left: auto;
         }
 
         /* Create Job Order Popup Modal */
@@ -1309,6 +1329,7 @@
             .sidebar { top: 60px; }
             .job-modal-overlay { padding: 12px; }
             .form-body { padding: 16px; }
+            .jobs-unified-header { padding: 15px 16px 14px; }
         }
         @media (max-width: 560px) {
             .form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1321,7 +1342,8 @@
                 transform-origin: calc(100% - 19px) 19px;
             }
             .profile-dropdown-header-btn { min-height: 40px; padding: 5px 10px 5px 5px; }
-            .hdr-search-wrap { flex: 1 1 100%; }
+            .jobs-header-filters .hdr-search-wrap { flex: 1 1 100%; max-width: 100%; }
+            .jobs-header-filters .count-badge { margin-left: 0; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -1406,6 +1428,9 @@
             <li class="sidebar-item">
                 <a href="javascript:void(0)" onclick="showPreviewToast('Applications')"><i class="bi bi-file-earmark-text"></i> Applications</a>
             </li>
+            <li class="sidebar-item">
+                <a href="${createLink(controller: 'configuration', action: 'index')}"><i class="bi bi-sliders"></i> Configuration</a>
+            </li>
         </ul>
     </aside>
 
@@ -1417,71 +1442,51 @@
             </div>
         </g:if>
 
-        <!-- Top of the page: Back arrow + Job Listing title + Create Job Order button -->
-        <section class="page-top-bar">
-            <div class="title-with-back">
-                <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </button>
-                <div>
-                    <h1>Job Orders Listing</h1>
-                    <p>
-                        <g:if test="${shop}">
-                            ${shop.shopName} &bull; Center Code: <span class="mono">${shop.shopCode}</span>
-                        </g:if>
-                        <g:else>
-                            All E-Sevai Center Job Orders
-                        </g:else>
-                    </p>
-                </div>
-            </div>
-            <div class="top-actions-wrap">
-                <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
-                    <i class="bi bi-plus-circle-fill"></i> Create Job Order
-                </button>
-            </div>
-        </section>
-
-        <!-- Job Listing Table -->
+        <!-- Job Listing Card with Combined Header Bar -->
         <section class="info-card">
-            <div class="approval-card-header">
-                <h2><i class="bi bi-list-task"></i> Job Orders</h2>
-                <div class="hdr-filter-bar" aria-label="Filter job orders">
-                    <div class="hdr-search-wrap" id="jobSearchWrap">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..." autocomplete="off" aria-autocomplete="list" aria-controls="jobSearchSuggestions" aria-expanded="false"/>
-                        <button type="button" id="jobSearchClearBtn" class="hdr-search-clear" aria-label="Clear search">&times;</button>
-                        <div class="hdr-search-suggest-menu" id="jobSearchSuggestions" role="listbox"></div>
+            <div class="jobs-unified-header">
+                <div class="jobs-header-top">
+                    <div class="title-with-back">
+                        <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
+                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <polyline points="15 18 9 12 15 6"></polyline>
+                            </svg>
+                        </button>
+                        <div>
+                            <h1>Job Orders</h1>
+                        </div>
                     </div>
-                    <select id="jobBusinessFilter" class="eos-enhance-select" aria-label="Filter by business type">
-                        <option value="ALL" selected>All Types</option>
-                        <g:each in="${businessTypes}" var="entry">
-                            <option value="${entry.key}">${entry.value.label}</option>
-                        </g:each>
-                    </select>
-                    <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
-                        <option value="ALL" selected>All Status</option>
-                        <option value="PENDING">Pending</option>
-                        <option value="IN_PROGRESS">In Progress</option>
-                        <option value="COMPLETED">Completed</option>
-                    </select>
-                    <select id="jobPriorityFilter" class="eos-enhance-select" aria-label="Filter by priority">
-                        <option value="ALL" selected>All Priorities</option>
-                        <option value="NORMAL">Normal</option>
-                        <option value="URGENT">Urgent</option>
-                    </select>
-                    <select id="jobServiceFilter" class="eos-enhance-select" aria-label="Filter by service type">
-                        <option value="ALL" selected>All Services</option>
-                        <g:each in="${serviceTypes}" var="svc">
-                            <option value="${svc}">${svc}</option>
-                        </g:each>
-                    </select>
-                    <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
-                        <i class="bi bi-arrow-counterclockwise"></i> Reset
-                    </button>
-                    <span class="count-badge" id="jobCountBadge">${jobOrders?.size() ?: 0} Total</span>
+                    <div class="top-actions-wrap">
+                        <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
+                            <i class="bi bi-plus-circle-fill"></i> Create Job Order
+                        </button>
+                    </div>
+                </div>
+                <div class="jobs-header-filters">
+                    <div class="hdr-filter-bar" aria-label="Filter job orders">
+                        <div class="hdr-search-wrap" id="jobSearchWrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..." autocomplete="off" aria-autocomplete="list" aria-controls="jobSearchSuggestions" aria-expanded="false"/>
+                            <button type="button" id="jobSearchClearBtn" class="hdr-search-clear" aria-label="Clear search">&times;</button>
+                            <div class="hdr-search-suggest-menu" id="jobSearchSuggestions" role="listbox"></div>
+                        </div>
+                        <select id="jobBusinessFilter" class="eos-enhance-select" aria-label="Filter by business type">
+                            <option value="ALL" selected>All Types</option>
+                            <g:each in="${businessTypes}" var="entry">
+                                <option value="${entry.key}">${entry.value.label}</option>
+                            </g:each>
+                        </select>
+                        <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
+                            <option value="ALL" selected>All Status</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                        </select>
+                        <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </button>
+                        <span class="count-badge" id="jobCountBadge">${jobOrders?.size() ?: 0} Total</span>
+                    </div>
                 </div>
             </div>
 
@@ -1592,7 +1597,21 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobOrderForm(false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="createJobOrderForm">
-            <input type="hidden" id="businessTypeInput" name="businessType" value="PHOTOCOPY"/>
+            <g:if test="${!businessTypes}">
+                <div class="empty-state" style="padding: 28px 16px;">
+                    <div style="font-size: 28px; color: var(--slate-400); margin-bottom: 8px;"><i class="bi bi-sliders"></i></div>
+                    <div style="font-weight: 700; color: var(--navy-900); font-size: 15px; margin-bottom: 4px;">No business type added</div>
+                    <div style="font-size: 13px; color: var(--slate-500); margin-bottom: 16px;">Please configure at least one business type in Configuration before creating a job order.</div>
+                    <a href="${createLink(controller: 'configuration', action: 'index')}" class="btn-save-job" style="display: inline-flex;">
+                        <i class="bi bi-sliders"></i> Go to Configuration
+                    </a>
+                </div>
+                <div class="form-footer-actions">
+                    <button type="button" class="btn-cancel" onclick="toggleJobOrderForm(false)">Close</button>
+                </div>
+            </g:if>
+            <g:else>
+            <input type="hidden" id="businessTypeInput" name="businessType" value="${defaultBusinessType ?: ''}"/>
             <div class="biz-type-section">
                 <div class="biz-type-top">
                     <span class="form-label">Business Type <span class="req">*</span></span>
@@ -1684,6 +1703,7 @@
                     <i class="bi bi-check-circle-fill"></i> Submit Job Order
                 </button>
             </div>
+            </g:else>
         </form>
     </section>
 </div>
@@ -1751,11 +1771,17 @@
         if (jobModalEl.classList.contains('open')) {
             jobModalEl.style.display = 'flex';
             document.body.style.overflow = 'hidden';
+            if (window.history && typeof window.history.replaceState === 'function' && window.location.search.indexOf('showForm=true') !== -1) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
             if (typeof requestAnimationFrame === 'function') {
                 requestAnimationFrame(function() {
                     if (typeof updateBizCarouselArrows === 'function') updateBizCarouselArrows();
                 });
             }
+            setTimeout(function() {
+                if (typeof updateBizCarouselArrows === 'function') updateBizCarouselArrows();
+            }, 120);
         }
         jobModalEl.addEventListener('click', function(e) {
             if (e.target === jobModalEl) {
@@ -2048,8 +2074,10 @@
     }
 
     window.selectBusinessType = function(bizKey) {
-        var cfg = BUSINESS_CONFIG[bizKey] || BUSINESS_CONFIG['PHOTOCOPY'];
+        var firstKey = Object.keys(BUSINESS_CONFIG)[0] || '';
+        var cfg = BUSINESS_CONFIG[bizKey] || BUSINESS_CONFIG[firstKey];
         if (!cfg) return;
+        if (!BUSINESS_CONFIG[bizKey]) bizKey = firstKey;
 
         var bizInput = document.getElementById('businessTypeInput');
         if (bizInput) bizInput.value = bizKey;
@@ -2180,7 +2208,7 @@
     for (var s = 0; s < enhanceTargets.length; s++) {
         initEosSelect(enhanceTargets[s]);
     }
-    selectBusinessType('PHOTOCOPY');
+    selectBusinessType('${defaultBusinessType ?: ""}');
 
     var bizCarousel = document.getElementById('businessTypeSelector');
     var bizPrevBtn = document.getElementById('bizPrevBtn');
@@ -2287,8 +2315,6 @@
     var searchInput = document.getElementById('jobSearchFilter');
     var jobSearchClearBtn = document.getElementById('jobSearchClearBtn');
     var jobSearchSuggestions = document.getElementById('jobSearchSuggestions');
-    var prioritySelect = document.getElementById('jobPriorityFilter');
-    var serviceSelect = document.getElementById('jobServiceFilter');
     var clearFiltersBtn = document.getElementById('clearJobFiltersBtn');
     var jobCountBadge = document.getElementById('jobCountBadge');
     var jobRows = document.querySelectorAll('#jobOrdersTable tbody tr');
@@ -2338,8 +2364,6 @@
     function collectJobSearchRecommendations(q) {
         var bizType = businessSelect ? businessSelect.value : 'ALL';
         var statusFilter = statusSelect ? statusSelect.value : 'ALL';
-        var priorityFilter = prioritySelect ? prioritySelect.value : 'ALL';
-        var serviceFilter = serviceSelect ? serviceSelect.value : 'ALL';
 
         var map = {};
         for (var r = 0; r < jobRows.length; r++) {
@@ -2349,11 +2373,8 @@
             if (statusFilter !== 'ALL' && rowStatus !== statusFilter) continue;
 
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
-            var rowPriority = row.getAttribute('data-priority') || '';
             var rowService = row.getAttribute('data-service') || '';
             if (bizType !== 'ALL' && rowBiz !== bizType) continue;
-            if (priorityFilter !== 'ALL' && rowPriority !== priorityFilter) continue;
-            if (serviceFilter !== 'ALL' && rowService !== serviceFilter) continue;
 
             var jobNo = row.getAttribute('data-job-number') || '';
             var customer = row.getAttribute('data-customer') || '';
@@ -2543,11 +2564,9 @@
     function applyJobFilters() {
         var bizType = businessSelect ? businessSelect.value : 'ALL';
         var status = statusSelect ? statusSelect.value : 'ALL';
-        var priority = prioritySelect ? prioritySelect.value : 'ALL';
-        var service = serviceSelect ? serviceSelect.value : 'ALL';
         var rawQuery = searchInput ? searchInput.value : '';
         var query = rawQuery.trim().toLowerCase();
-        var isFiltered = bizType !== 'ALL' || status !== 'ALL' || priority !== 'ALL' || service !== 'ALL' || query.length > 0;
+        var isFiltered = bizType !== 'ALL' || status !== 'ALL' || query.length > 0;
 
         if (jobSearchClearBtn) {
             jobSearchClearBtn.classList.toggle('show', rawQuery.length > 0);
@@ -2561,17 +2580,13 @@
             var row = jobRows[r];
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
             var rowStatus = row.getAttribute('data-status') || '';
-            var rowPriority = row.getAttribute('data-priority') || '';
-            var rowService = row.getAttribute('data-service') || '';
             var rowText = (row.textContent || '').toLowerCase();
 
             var matchesBiz = (bizType === 'ALL' || rowBiz === bizType);
             var matchesStatus = (status === 'ALL' || rowStatus === status);
-            var matchesPriority = (priority === 'ALL' || rowPriority === priority);
-            var matchesService = (service === 'ALL' || rowService === service);
             var matchesSearch = (!query || rowText.indexOf(query) !== -1);
 
-            var showRow = matchesBiz && matchesStatus && matchesPriority && matchesService && matchesSearch;
+            var showRow = matchesBiz && matchesStatus && matchesSearch;
             row.style.display = showRow ? '' : 'none';
             if (showRow) visibleCount++;
         }
@@ -2596,8 +2611,6 @@
 
     if (businessSelect) businessSelect.addEventListener('change', handleDropdownFilterChange);
     if (statusSelect) statusSelect.addEventListener('change', handleDropdownFilterChange);
-    if (prioritySelect) prioritySelect.addEventListener('change', handleDropdownFilterChange);
-    if (serviceSelect) serviceSelect.addEventListener('change', handleDropdownFilterChange);
     if (searchInput) {
         searchInput.addEventListener('input', function() {
             applyJobFilters();
@@ -2661,14 +2674,6 @@
             if (statusSelect) {
                 statusSelect.value = 'ALL';
                 statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (prioritySelect) {
-                prioritySelect.value = 'ALL';
-                prioritySelect.dispatchEvent(new Event('change', { bubbles: true }));
-            }
-            if (serviceSelect) {
-                serviceSelect.value = 'ALL';
-                serviceSelect.dispatchEvent(new Event('change', { bubbles: true }));
             }
             if (searchInput) searchInput.value = '';
             closeJobSearchSuggestions();

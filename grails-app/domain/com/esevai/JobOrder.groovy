@@ -29,13 +29,7 @@ class JobOrder implements Serializable {
 
     static constraints = {
         jobNumber blank: false, unique: true
-        businessType nullable: true, inList: [
-            'PHOTOCOPY', 'PRINTOUT', 'MONEY_TRANSFER', 'CERTIFICATES',
-            'LAMINATION', 'PHOTOS', 'BOOK_BINDING', 'CLAIMS',
-            'IDENTITY_CARD', 'PRINTING_JOBS', 'DOCUMENT_PREPARING',
-            'BILL_PAYMENTS', 'ONLINE_SERVICES', 'TICKET_BOOKING',
-            'E_SEVAI', 'XEROX_PRINT', 'SCAN_DTP', 'ONLINE_APPLICATION'
-        ]
+        businessType nullable: true, blank: false, maxSize: 60
         customerName nullable: true, blank: true, maxSize: 150
         customerMobile nullable: true, blank: true, maxSize: 20
         serviceName blank: false, maxSize: 180

@@ -5,255 +5,7 @@ import org.hibernate.FetchMode
 
 class JobOrderController {
 
-    private static final Map<String, Map> BUSINESS_TYPES = [
-        PHOTOCOPY: [
-            label: 'Photocopy',
-            subLabel: 'Xerox, Scanning',
-            searchAlias: 'xerox',
-            icon: 'bi-files',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['A4', 'A3', 'A2', 'A1', 'A0', 'Legal', 'Letter', 'A5'],
-            defaultPaperSize: 'A4',
-            printSides: ['Single Side', 'Double Side'],
-            defaultPrintSide: 'Single Side',
-            colorModes: ['Black & White', 'Color'],
-            defaultColorMode: 'Black & White',
-            defaultFee: 2.00,
-            services: [
-                [name: 'Black & White Xerox', price: 2.00],
-                [name: 'Color Xerox', price: 10.00],
-                [name: 'Jumbo / Plan Xerox (A2 / A1 / A0)', price: 40.00],
-                [name: 'Document Scanning (PDF)', price: 15.00],
-                [name: 'Scan & Print Copy', price: 20.00]
-            ]
-        ],
-        PRINTOUT: [
-            label: 'Printout',
-            subLabel: 'Copies & Price',
-            icon: 'bi-printer-fill',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['A4', 'A3', 'A2', 'A1', 'A0', 'Legal', 'Letter', 'A5'],
-            defaultPaperSize: 'A4',
-            printSides: ['Single Side', 'Double Side'],
-            defaultPrintSide: 'Single Side',
-            colorModes: ['Black & White', 'Color'],
-            defaultColorMode: 'Black & White',
-            defaultFee: 5.00,
-            services: [
-                [name: 'Laser Printout (B&W)', price: 5.00],
-                [name: 'Color Printout', price: 15.00],
-                [name: 'Duplex / Back-to-Back Printout', price: 8.00],
-                [name: 'Legal / Bond Paper Printout', price: 15.00]
-            ]
-        ],
-        MONEY_TRANSFER: [
-            label: 'Money Transfer',
-            subLabel: 'Name & Mobile',
-            searchText: 'money transfer dmt imps aeps',
-            icon: 'bi-cash-coin',
-            requiresCustomer: true,
-            showCustomerOptional: false,
-            usesQuantity: false,
-            defaultFee: 20.00,
-            services: [
-                [name: 'Domestic Money Transfer (IMPS / NEFT)', price: 20.00],
-                [name: 'AEPS Cash Withdrawal', price: 10.00],
-                [name: 'Micro-ATM Cash Service', price: 15.00],
-                [name: 'Bank Balance / Mini Statement', price: 5.00]
-            ]
-        ],
-        CERTIFICATES: [
-            label: 'Certificates',
-            subLabel: 'Name & Mobile',
-            searchText: 'certificates community income nativity birth death',
-            icon: 'bi-award-fill',
-            requiresCustomer: true,
-            showCustomerOptional: false,
-            usesQuantity: false,
-            defaultFee: 60.00,
-            services: [
-                [name: 'Community Certificate', price: 60.00],
-                [name: 'Income Certificate', price: 60.00],
-                [name: 'Nativity Certificate', price: 60.00],
-                [name: 'First Graduate Certificate', price: 60.00],
-                [name: 'Residence Certificate', price: 60.00],
-                [name: 'OBC / Caste Certificate', price: 60.00],
-                [name: 'Birth / Death Certificate', price: 60.00]
-            ]
-        ],
-        LAMINATION: [
-            label: 'Lamination',
-            subLabel: 'Copies & Price',
-            icon: 'bi-layers-fill',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['A4', 'ID Card', 'Legal', 'A3', 'A2', 'A1', 'A5'],
-            defaultPaperSize: 'A4',
-            defaultFee: 30.00,
-            services: [
-                [name: 'A4 Pouch Lamination', price: 30.00],
-                [name: 'ID / Aadhaar Card Lamination', price: 20.00],
-                [name: 'Legal Size Lamination', price: 40.00],
-                [name: 'Heavy Gloss Lamination', price: 50.00]
-            ]
-        ],
-        PHOTOS: [
-            label: 'Photos',
-            subLabel: 'Copies & Price',
-            icon: 'bi-camera-fill',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['Passport Size', 'Stamp Size', '4x6', '5x7', 'A4 Photo Sheet'],
-            defaultPaperSize: 'Passport Size',
-            defaultFee: 40.00,
-            services: [
-                [name: 'Passport Size Photos (8 Nos)', price: 40.00],
-                [name: 'Stamp Size Photos', price: 40.00],
-                [name: '4x6 Glossy Photo Print', price: 30.00],
-                [name: 'Photo Resize / Softcopy', price: 20.00]
-            ]
-        ],
-        BOOK_BINDING: [
-            label: 'Book Binding',
-            subLabel: 'Copies & Price',
-            icon: 'bi-book-fill',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['A4', 'A3', 'A5', 'Legal', 'Letter'],
-            defaultPaperSize: 'A4',
-            defaultFee: 40.00,
-            services: [
-                [name: 'Spiral Binding', price: 40.00],
-                [name: 'Soft Cover Book Binding', price: 60.00],
-                [name: 'Hard Cover / Project Binding', price: 150.00],
-                [name: 'Wiro Binding', price: 70.00]
-            ]
-        ],
-        CLAIMS: [
-            label: 'Claims',
-            subLabel: 'Name & Mobile',
-            searchText: 'claims epfo pf insurance welfare subsidy',
-            icon: 'bi-shield-check',
-            requiresCustomer: true,
-            showCustomerOptional: false,
-            usesQuantity: false,
-            defaultFee: 100.00,
-            services: [
-                [name: 'EPFO / PF Withdrawal Claim', price: 100.00],
-                [name: 'Insurance Claim Filing', price: 150.00],
-                [name: 'Scholarship / Welfare Claim', price: 80.00],
-                [name: 'Subsidy / Compensation Claim', price: 100.00]
-            ]
-        ],
-        IDENTITY_CARD: [
-            label: 'Identity Card',
-            subLabel: 'Name & Mobile',
-            searchText: 'identity card id aadhaar pan voter pvc',
-            icon: 'bi-person-badge-fill',
-            requiresCustomer: true,
-            showCustomerOptional: false,
-            usesQuantity: false,
-            defaultFee: 50.00,
-            services: [
-                [name: 'PVC Aadhaar / Smart ID Print', price: 50.00],
-                [name: 'PAN Card Application / Correction', price: 107.00],
-                [name: 'Voter ID Registration / Update', price: 50.00],
-                [name: 'Smart Ration / DL Card Print', price: 60.00]
-            ]
-        ],
-        PRINTING_JOBS: [
-            label: 'Printing Jobs',
-            subLabel: 'Copies & Price',
-            icon: 'bi-file-earmark-richtext-fill',
-            requiresCustomer: false,
-            showCustomerOptional: false,
-            usesQuantity: true,
-            paperSizes: ['A4', 'A3', 'A2', 'A1', 'A0', 'Legal', 'Custom / Card'],
-            defaultPaperSize: 'A4',
-            printSides: ['Single Side', 'Double Side'],
-            defaultPrintSide: 'Single Side',
-            colorModes: ['Color', 'Black & White'],
-            defaultColorMode: 'Color',
-            defaultFee: 100.00,
-            services: [
-                [name: 'Visiting Cards Print', price: 100.00],
-                [name: 'Pamphlet / Flyer Printing', price: 250.00],
-                [name: 'Invitation / Notice Printing', price: 200.00],
-                [name: 'Custom Bulk Print Job', price: 150.00]
-            ]
-        ],
-        DOCUMENT_PREPARING: [
-            label: 'Document Preparing',
-            subLabel: 'Quick Work',
-            searchText: 'document preparing typing resume dtp affidavit drafting',
-            icon: 'bi-file-earmark-word-fill',
-            requiresCustomer: false,
-            showCustomerOptional: true,
-            usesQuantity: false,
-            defaultFee: 50.00,
-            services: [
-                [name: 'Resume / Bio-Data Preparation', price: 50.00],
-                [name: 'Affidavit / Agreement Typing', price: 100.00],
-                [name: 'Application / Letter Drafting', price: 50.00],
-                [name: 'PDF Merge / Format Preparation', price: 40.00]
-            ]
-        ],
-        BILL_PAYMENTS: [
-            label: 'Bill Payments',
-            subLabel: 'Quick Billing',
-            searchText: 'bill payments eb electricity gas water recharge fastag',
-            icon: 'bi-receipt',
-            requiresCustomer: false,
-            showCustomerOptional: true,
-            usesQuantity: false,
-            defaultFee: 20.00,
-            services: [
-                [name: 'EB / Electricity Bill Payment', price: 20.00],
-                [name: 'Gas / Water Tax Payment', price: 20.00],
-                [name: 'Mobile / DTH / Broadband Recharge', price: 10.00],
-                [name: 'FASTag / EMI Payment', price: 20.00]
-            ]
-        ],
-        ONLINE_SERVICES: [
-            label: 'Online Services',
-            subLabel: 'Quick Work',
-            searchText: 'online services portal patta exam passport ration',
-            icon: 'bi-globe2',
-            requiresCustomer: false,
-            showCustomerOptional: true,
-            usesQuantity: false,
-            defaultFee: 60.00,
-            services: [
-                [name: 'Patta / Chitta / EC Extract', price: 60.00],
-                [name: 'Exam / College Application', price: 100.00],
-                [name: 'Passport Seva Online Apply', price: 150.00],
-                [name: 'Other Online Portal Service', price: 60.00]
-            ]
-        ],
-        TICKET_BOOKING: [
-            label: 'Ticket Booking',
-            subLabel: 'Quick Booking',
-            searchText: 'ticket booking train bus flight travel',
-            icon: 'bi-ticket-perforated-fill',
-            requiresCustomer: false,
-            showCustomerOptional: true,
-            usesQuantity: false,
-            defaultFee: 50.00,
-            services: [
-                [name: 'Train Ticket Booking (IRCTC)', price: 50.00],
-                [name: 'Bus Ticket Booking', price: 30.00],
-                [name: 'Flight Ticket Booking', price: 150.00],
-                [name: 'Temple / Event Ticket Booking', price: 40.00]
-            ]
-        ]
-    ]
+    BusinessTypeService businessTypeService
 
     private static final Map<String, String> LEGACY_BUSINESS_LABELS = [
         E_SEVAI: 'E-Sevai Service',
@@ -266,9 +18,15 @@ class JobOrderController {
         User user = resolveCurrentUser()
         if (!user) return
 
+        businessTypeService.ensureSeeded()
         boolean isAdmin = user.isAdmin()
         List<JobOrder> jobOrders = fetchJobOrdersForUser(user, isAdmin)
-        List<String> allServiceNames = BUSINESS_TYPES.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
+        Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
+        Map<String, String> allBusinessLabels = [:]
+        allBusinessLabels.putAll(LEGACY_BUSINESS_LABELS)
+        allBusinessLabels.putAll(businessTypeService.getAllLabelsMap())
+        List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
+        String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
 
         render(view: 'index', model: [
             user: user,
@@ -276,8 +34,9 @@ class JobOrderController {
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
             jobOrders: jobOrders,
-            businessTypes: BUSINESS_TYPES,
-            legacyBusinessLabels: LEGACY_BUSINESS_LABELS,
+            businessTypes: businessTypes,
+            defaultBusinessType: defaultBusinessType,
+            legacyBusinessLabels: allBusinessLabels,
             serviceTypes: allServiceNames,
             showForm: params.showForm == 'true',
             formData: params
@@ -289,11 +48,20 @@ class JobOrderController {
         User user = resolveCurrentUser()
         if (!user) return
 
-        String businessType = (params.businessType ?: 'PHOTOCOPY').trim().toUpperCase()
-        if (!BUSINESS_TYPES.containsKey(businessType)) {
-            businessType = 'PHOTOCOPY'
+        businessTypeService.ensureSeeded()
+        Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
+        if (businessTypes.isEmpty()) {
+            flash.error = 'No business type added. Please add a business type in Configuration.'
+            redirect(action: 'index', params: [showForm: 'true'])
+            return
         }
-        Map bizConfig = BUSINESS_TYPES[businessType]
+
+        String defaultKey = businessTypes.keySet().iterator().next()
+        String businessType = (params.businessType ?: defaultKey).trim().toUpperCase()
+        if (!businessTypes.containsKey(businessType)) {
+            businessType = defaultKey
+        }
+        Map bizConfig = businessTypes[businessType]
         boolean requiresCustomer = bizConfig.requiresCustomer as boolean
         boolean usesQuantity = bizConfig.usesQuantity as boolean
 

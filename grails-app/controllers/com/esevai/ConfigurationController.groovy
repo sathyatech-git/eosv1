@@ -70,21 +70,22 @@ class ConfigurationController {
         User user = resolveCurrentUser()
         if (!user) return
 
-        Map result = businessTypeService.addBusinessType(params)
+        Long editId = params.long('id')
+        Map result = editId ? businessTypeService.updateBusinessType(editId, params) : businessTypeService.addBusinessType(params)
         if (result.success) {
             BusinessTypeConfig cfg = result.config as BusinessTypeConfig
             new AuditLog(
                 user: user,
-                action: 'BUSINESS_TYPE_CONFIGURED',
+                action: editId ? 'BUSINESS_TYPE_UPDATED' : 'BUSINESS_TYPE_CONFIGURED',
                 entityName: 'BusinessTypeConfig',
                 entityId: cfg?.id,
-                details: "User [${user.username}] added business type [${cfg?.code}] (${cfg?.label})."
+                details: "User [${user.username}] ${editId ? 'updated' : 'added'} business type [${cfg?.code}] (${cfg?.label})."
             ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: cfg?.id])
         } else {
             flash.error = result.message
-            redirect(action: 'index')
+            redirect(action: 'index', params: editId ? [bizId: editId] : [:])
         }
     }
 
@@ -114,22 +115,26 @@ class ConfigurationController {
         User user = resolveCurrentUser()
         if (!user) return
 
-        Map result = businessTypeService.addJobName(params)
+        Long editId = params.long('id')
+        Map result = editId ? businessTypeService.updateJobName(editId, params) : businessTypeService.addJobName(params)
         if (result.success) {
             JobNameConfig jn = result.jobName as JobNameConfig
             BusinessTypeConfig bt = result.businessType as BusinessTypeConfig
             new AuditLog(
                 user: user,
-                action: 'JOB_NAME_CONFIGURED',
+                action: editId ? 'JOB_NAME_UPDATED' : 'JOB_NAME_CONFIGURED',
                 entityName: 'JobNameConfig',
                 entityId: jn?.id,
-                details: "User [${user.username}] added job name [${jn?.label}] under [${bt?.label}]."
+                details: "User [${user.username}] ${editId ? 'updated' : 'added'} job name [${jn?.label}] under [${bt?.label}]."
             ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: bt?.id, jobId: jn?.id])
         } else {
             flash.error = result.message
-            redirect(action: 'index', params: [bizId: params.businessTypeId])
+            Map redir = [:]
+            if (params.businessTypeId) redir.bizId = params.businessTypeId
+            if (editId) redir.jobId = editId
+            redirect(action: 'index', params: redir)
         }
     }
 
@@ -159,15 +164,16 @@ class ConfigurationController {
         User user = resolveCurrentUser()
         if (!user) return
 
-        Map result = businessTypeService.addJobField(params)
+        Long editId = params.long('id')
+        Map result = editId ? businessTypeService.updateJobField(editId, params) : businessTypeService.addJobField(params)
         if (result.success) {
             JobFieldConfig jf = result.field as JobFieldConfig
             new AuditLog(
                 user: user,
-                action: 'JOB_FIELD_CONFIGURED',
+                action: editId ? 'JOB_FIELD_UPDATED' : 'JOB_FIELD_CONFIGURED',
                 entityName: 'JobFieldConfig',
                 entityId: jf?.id,
-                details: "User [${user.username}] added input field [${jf?.fieldLabel}] (${jf?.fieldType})."
+                details: "User [${user.username}] ${editId ? 'updated' : 'added'} input field [${jf?.fieldLabel}] (${jf?.fieldType})."
             ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: result.businessTypeId, jobId: result.jobNameId])

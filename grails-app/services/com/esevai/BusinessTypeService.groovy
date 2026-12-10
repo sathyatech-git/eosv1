@@ -633,6 +633,69 @@ class BusinessTypeService {
         return [success: true, message: "Business type '${label}' added successfully.", config: target]
     }
 
+    Map updateBusinessType(Long id, Map params) {
+        BusinessTypeConfig target = id ? BusinessTypeConfig.get(id) : null
+        if (!target || !target.active) {
+            return [success: false, message: 'Business type not found.']
+        }
+
+        String label = params.label?.toString()?.trim()
+        if (!label) {
+            return [success: false, message: 'Please enter a business type name.']
+        }
+
+        String rawCode = buildCode(label, 60)
+        if (!rawCode) {
+            return [success: false, message: 'Business type name must contain letters or numbers.']
+        }
+
+        boolean duplicate = BusinessTypeConfig.findAllByActive(true).any { BusinessTypeConfig bt ->
+            bt.id != target.id && (bt.label?.equalsIgnoreCase(label) || bt.code == rawCode)
+        }
+        if (duplicate) {
+            return [success: false, message: "Business type '${label}' already exists."]
+        }
+
+        String customerMode = params.customerMode?.toString()?.trim()?.toUpperCase() ?: 'WALK_IN'
+        boolean requiresCustomer = (customerMode == 'REQUIRED')
+        boolean showCustomerOptional = (customerMode == 'OPTIONAL')
+        boolean usesQuantity = isTruthy(params.usesQuantity)
+
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, target.defaultFee ?: 20.00)
+        if (defaultFee == null) {
+            return [success: false, message: 'Please enter a valid default fee amount.']
+        }
+
+        String subLabel = params.subLabel?.toString()?.trim()
+        if (!subLabel) {
+            subLabel = usesQuantity ? 'Copies & Price' : (requiresCustomer ? 'Name & Mobile' : 'Quick Service')
+        }
+        String icon = params.icon?.toString()?.trim() ?: target.icon ?: 'bi-briefcase-fill'
+        String searchAlias = params.searchAlias?.toString()?.trim()?.toLowerCase() ?: target.searchAlias
+
+        List<String> paperSizes = splitCsv(params.paperSizesCsv?.toString())
+        List<String> printSides = isTruthy(params.includePrintSide) ? ['Single Side', 'Double Side'] : []
+        List<String> colorModes = isTruthy(params.includeColorMode) ? ['Black & White', 'Color'] : []
+
+        target.label = label
+        target.subLabel = subLabel
+        target.searchAlias = searchAlias
+        target.icon = icon
+        target.requiresCustomer = requiresCustomer
+        target.showCustomerOptional = showCustomerOptional
+        target.usesQuantity = usesQuantity
+        target.defaultFee = defaultFee
+        target.paperSizesCsv = paperSizes ? paperSizes.join(',') : null
+        target.defaultPaperSize = paperSizes ? paperSizes[0] : null
+        target.printSidesCsv = printSides ? printSides.join(',') : null
+        target.defaultPrintSide = printSides ? printSides[0] : null
+        target.colorModesCsv = colorModes ? colorModes.join(',') : null
+        target.defaultColorMode = colorModes ? colorModes[0] : null
+        target.save(flush: true, failOnError: true)
+
+        return [success: true, message: "Business type '${label}' updated successfully.", config: target]
+    }
+
     Map removeBusinessType(Long id) {
         BusinessTypeConfig config = id ? BusinessTypeConfig.get(id) : null
         if (!config || !config.active) {
@@ -704,6 +767,50 @@ class BusinessTypeService {
         }
 
         return [success: true, message: "Job Name '${label}' added under ${biz.label}.", jobName: jn, businessType: biz]
+    }
+
+    Map updateJobName(Long id, Map params) {
+        JobNameConfig jn = id ? JobNameConfig.get(id) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Job Name not found.']
+        }
+
+        Long bizId = parseLongId(params.businessTypeId)
+        BusinessTypeConfig biz = bizId ? BusinessTypeConfig.get(bizId) : null
+        if (!biz || !biz.active) {
+            return [success: false, message: 'Please select an active Business Type first.']
+        }
+
+        String label = params.label?.toString()?.trim()
+        if (!label) {
+            return [success: false, message: 'Please enter a Job Name.']
+        }
+
+        String code = buildCode(label, 80)
+        if (!code) {
+            return [success: false, message: 'Job Name must contain letters or numbers.']
+        }
+
+        JobNameConfig duplicate = JobNameConfig.findByBusinessTypeAndCodeAndActive(biz, code, true)
+        if (duplicate && duplicate.id != jn.id) {
+            return [success: false, message: "Job Name '${label}' already exists under ${biz.label}."]
+        }
+
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+        if (defaultFee == null) {
+            return [success: false, message: 'Please enter a valid default fee amount.']
+        }
+
+        String description = params.description != null ? params.description.toString().trim() : (jn.description ?: '')
+
+        jn.businessType = biz
+        jn.code = code
+        jn.label = label
+        jn.description = description
+        jn.defaultFee = defaultFee
+        jn.save(flush: true, failOnError: true)
+
+        return [success: true, message: "Job Name '${label}' updated under ${biz.label}.", jobName: jn, businessType: biz]
     }
 
     Map removeJobName(Long id) {
@@ -780,6 +887,44 @@ class BusinessTypeService {
             field: field,
             jobNameId: jn.id,
             businessTypeId: jn.businessType?.id
+        ]
+    }
+
+    Map updateJobField(Long id, Map params) {
+        JobFieldConfig field = id ? JobFieldConfig.get(id) : null
+        if (!field || !field.active) {
+            return [success: false, message: 'Input field not found.']
+        }
+
+        String fieldLabel = params.fieldLabel?.toString()?.trim()
+        if (!fieldLabel) {
+            return [success: false, message: 'Please enter a field label.']
+        }
+
+        String fieldType = (params.fieldType ?: 'TEXT').toString().trim().toUpperCase()
+        if (!['TEXT', 'NUMBER', 'TEL', 'DATE', 'SELECT', 'TEXTAREA'].contains(fieldType)) {
+            fieldType = 'TEXT'
+        }
+
+        String optionsCsv = splitCsv(params.optionsCsv?.toString()).join(',')
+        if (fieldType == 'SELECT' && !optionsCsv) {
+            return [success: false, message: 'Please provide comma-separated dropdown options for Select field type.']
+        }
+
+        field.fieldLabel = fieldLabel
+        field.fieldType = fieldType
+        field.placeholder = params.placeholder?.toString()?.trim() ?: null
+        field.optionsCsv = fieldType == 'SELECT' ? optionsCsv : null
+        field.defaultValue = params.defaultValue?.toString()?.trim() ?: null
+        field.required = isTruthy(params.required)
+        field.save(flush: true, failOnError: true)
+
+        return [
+            success: true,
+            message: "Field '${fieldLabel}' updated.",
+            field: field,
+            jobNameId: field.jobName?.id,
+            businessTypeId: field.jobName?.businessType?.id
         ]
     }
 

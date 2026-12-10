@@ -512,19 +512,28 @@
             white-space: nowrap;
             flex-shrink: 0;
         }
+        .btn-icon-edit,
         .btn-icon-del {
             width: 28px;
             height: 28px;
             border-radius: 7px;
-            border: 1px solid #fecaca;
-            background: #fef2f2;
-            color: #dc2626;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 12.5px;
             cursor: pointer;
             flex-shrink: 0;
+        }
+        .btn-icon-edit {
+            border: 1px solid #bfdbfe;
+            background: #eff6ff;
+            color: #1d4ed8;
+        }
+        .btn-icon-edit:hover { filter: brightness(0.95); }
+        .btn-icon-del {
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
         }
         .btn-icon-del:hover { filter: brightness(0.94); }
 
@@ -831,25 +840,36 @@
             gap: 6px;
         }
 
-        .success-toast {
+        .success-toast,
+        .error-toast {
             position: fixed;
             top: 82px;
             right: 24px;
-            background: #ecfdf5;
-            border: 1px solid #6ee7b7;
-            color: #065f46;
             padding: 12px 16px;
             border-radius: 12px;
             font-size: 13.5px;
             font-weight: 600;
-            box-shadow: 0 14px 30px -8px rgba(6, 95, 70, 0.28);
             display: flex;
             align-items: center;
             gap: 10px;
             z-index: 250;
             max-width: 420px;
+            transition: opacity 0.25s ease, transform 0.25s ease;
         }
-        .success-toast.hide { opacity: 0; transform: translateY(-10px); pointer-events: none; transition: all 0.25s; }
+        .success-toast {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+            box-shadow: 0 14px 30px -8px rgba(6, 95, 70, 0.28);
+        }
+        .error-toast {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            box-shadow: 0 14px 30px -8px rgba(153, 27, 27, 0.26);
+        }
+        .success-toast.hide,
+        .error-toast.hide { opacity: 0; transform: translateY(-10px); pointer-events: none; }
         .toast-close { background: none; border: none; color: inherit; font-size: 18px; cursor: pointer; }
         .preview-toast {
             position: fixed;
@@ -995,13 +1015,6 @@
     </aside>
 
     <main class="main-canvas">
-        <g:if test="${flash.error}">
-            <div class="flash-banner">
-                <span><i class="bi bi-exclamation-triangle-fill"></i> ${flash.error}</span>
-                <button type="button" class="flash-close" onclick="this.parentElement.remove()" aria-label="Dismiss">&times;</button>
-            </div>
-        </g:if>
-
         <section class="cfg-unified-header">
             <div class="title-with-back">
                 <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
@@ -1016,7 +1029,6 @@
             <div class="cfg-flow-crumbs">
                 <span class="cfg-step-pill"><i class="bi bi-1-circle-fill"></i> ${businessTypes?.size() ?: 0} Business Types</span>
                 <span class="cfg-step-pill"><i class="bi bi-2-circle-fill"></i> ${jobNames?.size() ?: 0} Job Names</span>
-                <span class="cfg-step-pill"><i class="bi bi-3-circle-fill"></i> ${jobFields?.size() ?: 0} Input Fields</span>
             </div>
         </section>
 
@@ -1029,7 +1041,7 @@
                         <h2><i class="bi bi-briefcase-fill"></i> 1. Business Types</h2>
                         <div class="master-panel-sub">Select a business type to configure job names</div>
                     </div>
-                    <button type="button" class="btn-panel-add" onclick="toggleCfgModal('addBizModal', true, 'bizLabel')">
+                    <button type="button" class="btn-panel-add" onclick="openCreateBizModal()">
                         <i class="bi bi-plus-lg"></i> Add
                     </button>
                 </div>
@@ -1051,6 +1063,20 @@
                                     </span>
                                     <span class="mini-count-pill">${jobNameCounts[bt.id] ?: 0} jobs</span>
                                 </a>
+                                <button type="button" class="btn-icon-edit" title="Edit ${bt.label}"
+                                        data-id="${bt.id}"
+                                        data-label="${bt.label}"
+                                        data-sub-label="${bt.subLabel ?: ''}"
+                                        data-icon="${bt.icon ?: 'bi-briefcase-fill'}"
+                                        data-customer-mode="${bt.requiresCustomer ? 'REQUIRED' : (bt.showCustomerOptional ? 'OPTIONAL' : 'WALK_IN')}"
+                                        data-default-fee="${bt.defaultFee ?: 0}"
+                                        data-paper-sizes="${bt.paperSizesCsv ?: ''}"
+                                        data-uses-quantity="${bt.usesQuantity == true}"
+                                        data-include-print-side="${bt.printSidesCsv ? 'true' : 'false'}"
+                                        data-include-color-mode="${bt.colorModesCsv ? 'true' : 'false'}"
+                                        onclick="openEditBizModal(this)">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
                                 <button type="button" class="btn-icon-del" title="Remove ${bt.label}"
                                         onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'delete', id: bt.id)}', 'Business Type', '${bt.label?.encodeAsJavaScript()}')">
                                     <i class="bi bi-trash3"></i>
@@ -1071,7 +1097,7 @@
                         <h2><i class="bi bi-card-checklist"></i> 2. Job Names</h2>
                         <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'No business type selected'}</div>
                     </div>
-                    <button type="button" class="btn-panel-add" ${selectedBiz ? '' : 'disabled'} onclick="toggleCfgModal('addJobModal', true, 'jobNameLabel')">
+                    <button type="button" class="btn-panel-add" ${businessTypes ? '' : 'disabled'} onclick="openCreateJobModal()">
                         <i class="bi bi-plus-lg"></i> Add
                     </button>
                 </div>
@@ -1093,6 +1119,15 @@
                                     </span>
                                     <span class="mini-count-pill">${fieldCounts[jn.id] ?: 0} fields</span>
                                 </a>
+                                <button type="button" class="btn-icon-edit" title="Edit ${jn.label}"
+                                        data-id="${jn.id}"
+                                        data-biz-id="${selectedBiz?.id ?: ''}"
+                                        data-label="${jn.label}"
+                                        data-default-fee="${jn.defaultFee ?: 0}"
+                                        data-description="${jn.description ?: ''}"
+                                        onclick="openEditJobModal(this)">
+                                    <i class="bi bi-pencil-square"></i>
+                                </button>
                                 <button type="button" class="btn-icon-del" title="Remove ${jn.label}"
                                         onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteJobName', id: jn.id)}', 'Job Name', '${jn.label?.encodeAsJavaScript()}')">
                                     <i class="bi bi-trash3"></i>
@@ -1116,7 +1151,7 @@
                         <h2><i class="bi bi-input-cursor-text"></i> 3. Input Fields</h2>
                         <div class="master-panel-sub">${selectedJob ? selectedJob.label : 'No job name selected'}</div>
                     </div>
-                    <button type="button" class="btn-panel-add" ${selectedJob ? '' : 'disabled'} onclick="toggleCfgModal('addFieldModal', true, 'fieldLabelInput')">
+                    <button type="button" class="btn-panel-add" ${selectedJob ? '' : 'disabled'} onclick="openCreateFieldModal()">
                         <i class="bi bi-plus-lg"></i> Add Field
                     </button>
                 </div>
@@ -1160,10 +1195,23 @@
                                             </div>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="btn-icon-del" title="Remove ${jf.fieldLabel}"
-                                                    onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteField', id: jf.id)}', 'Input Field', '${jf.fieldLabel?.encodeAsJavaScript()}')">
-                                                <i class="bi bi-trash3"></i>
-                                            </button>
+                                            <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
+                                                <button type="button" class="btn-icon-edit" title="Edit ${jf.fieldLabel}"
+                                                        data-id="${jf.id}"
+                                                        data-label="${jf.fieldLabel}"
+                                                        data-type="${jf.fieldType}"
+                                                        data-options="${jf.optionsCsv ?: ''}"
+                                                        data-default-value="${jf.defaultValue ?: ''}"
+                                                        data-placeholder="${jf.placeholder ?: ''}"
+                                                        data-required="${jf.required == true}"
+                                                        onclick="openEditFieldModal(this)">
+                                                    <i class="bi bi-pencil-square"></i>
+                                                </button>
+                                                <button type="button" class="btn-icon-del" title="Remove ${jf.fieldLabel}"
+                                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteField', id: jf.id)}', 'Input Field', '${jf.fieldLabel?.encodeAsJavaScript()}')">
+                                                    <i class="bi bi-trash3"></i>
+                                                </button>
+                                            </div>
                                         </td>
                                     </tr>
                                 </g:each>
@@ -1194,6 +1242,7 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addBizModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="addBizForm">
+            <input type="hidden" id="bizEditId" name="id" value=""/>
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label" for="bizLabel">Business Type Name <span class="req">*</span></label>
@@ -1231,24 +1280,24 @@
                     <label class="form-label">Starter Field Template Options</label>
                     <div class="check-grid">
                         <label class="check-item">
-                            <input type="checkbox" name="usesQuantity" value="true"/> Copies / Qty &amp; Price
+                            <input type="checkbox" id="bizUsesQuantity" name="usesQuantity" value="true"/> Copies / Qty &amp; Price
                         </label>
                         <label class="check-item">
-                            <input type="checkbox" name="includePrintSide" value="true"/> Print Side (Single / Double)
+                            <input type="checkbox" id="bizIncludePrintSide" name="includePrintSide" value="true"/> Print Side (Single / Double)
                         </label>
                         <label class="check-item">
-                            <input type="checkbox" name="includeColorMode" value="true"/> Color Mode (B&amp;W / Color)
+                            <input type="checkbox" id="bizIncludeColorMode" name="includeColorMode" value="true"/> Color Mode (B&amp;W / Color)
                         </label>
                     </div>
                 </div>
-                <div class="form-group full-span">
+                <div class="form-group full-span" id="bizInitialJobsGroup">
                     <label class="form-label" for="servicesCsv">Initial Job Names (Optional, comma-separated)</label>
                     <input type="text" id="servicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Local Parcel, Speed Post, Document Courier"/>
                 </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addBizModal', false)">Cancel</button>
-                <button type="submit" class="btn-save-cfg">
+                <button type="submit" id="bizSubmitBtn" class="btn-save-cfg">
                     <i class="bi bi-check-circle-fill"></i> Save Business Type
                 </button>
             </div>
@@ -1256,7 +1305,7 @@
     </section>
 </div>
 
-<!-- Modal 2: Add Job Name -->
+<!-- Modal 2: Add / Edit Job Name -->
 <div class="cfg-modal-overlay" id="addJobModal" role="dialog" aria-modal="true" aria-labelledby="addJobTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 540px;">
         <div class="approval-card-header">
@@ -1264,11 +1313,15 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addJobModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveJobName')}" method="POST" class="form-body" id="addJobForm">
-            <input type="hidden" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
+            <input type="hidden" id="jobEditId" name="id" value=""/>
             <div class="form-grid">
                 <div class="form-group full-span">
-                    <label class="form-label">Business Type</label>
-                    <input type="text" class="form-control" value="${selectedBiz?.label ?: ''}" readonly style="background: #eef4fc; font-weight: 700;"/>
+                    <label class="form-label" for="jobBizTypeSelect">Business Type <span class="req">*</span></label>
+                    <select id="jobBizTypeSelect" name="businessTypeId" class="form-control eos-enhance-select" required>
+                        <g:each in="${businessTypes}" var="bt">
+                            <option value="${bt.id}" data-icon="${bt.icon ?: 'bi-briefcase-fill'}" data-default-fee="${bt.defaultFee ?: 20.00}" ${selectedBiz?.id == bt.id ? 'selected' : ''}>${bt.label}</option>
+                        </g:each>
+                    </select>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="jobNameLabel">Job Name <span class="req">*</span></label>
@@ -1282,15 +1335,15 @@
                     <label class="form-label" for="jobDescription">Short Subtitle (Optional)</label>
                     <input type="text" id="jobDescription" name="description" class="form-control" placeholder="e.g. Blueprint / Jumbo copy" maxlength="160"/>
                 </div>
-                <div class="form-group full-span">
+                <div class="form-group full-span" id="jobAutoTemplateGroup">
                     <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
-                        <input type="checkbox" name="autoAddTemplateFields" value="true" checked/> Auto-add starter input fields from ${selectedBiz?.label ?: 'Business Type'}
+                        <input type="checkbox" id="jobAutoAddCheckbox" name="autoAddTemplateFields" value="true" checked/> <span id="jobAutoAddLabel">Auto-add starter input fields from ${selectedBiz?.label ?: 'Business Type'}</span>
                     </label>
                 </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addJobModal', false)">Cancel</button>
-                <button type="submit" class="btn-save-cfg">
+                <button type="submit" id="jobSubmitBtn" class="btn-save-cfg">
                     <i class="bi bi-check-circle-fill"></i> Save Job Name
                 </button>
             </div>
@@ -1298,7 +1351,7 @@
     </section>
 </div>
 
-<!-- Modal 3: Add Input Field -->
+<!-- Modal 3: Add / Edit Input Field -->
 <div class="cfg-modal-overlay" id="addFieldModal" role="dialog" aria-modal="true" aria-labelledby="addFieldTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 580px;">
         <div class="approval-card-header">
@@ -1306,13 +1359,10 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addFieldModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveField')}" method="POST" class="form-body" id="addFieldForm">
-            <input type="hidden" name="jobNameId" value="${selectedJob?.id ?: ''}"/>
-            <input type="hidden" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
+            <input type="hidden" id="fieldEditId" name="id" value=""/>
+            <input type="hidden" id="fieldJobNameId" name="jobNameId" value="${selectedJob?.id ?: ''}"/>
+            <input type="hidden" id="fieldBizId" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
             <div class="form-grid">
-                <div class="form-group full-span">
-                    <label class="form-label">Job Name</label>
-                    <input type="text" class="form-control" value="${selectedJob ? (selectedBiz?.label + ' → ' + selectedJob.label) : ''}" readonly style="background: #eef4fc; font-weight: 700;"/>
-                </div>
                 <div class="form-group">
                     <label class="form-label" for="fieldLabelInput">Field Label <span class="req">*</span></label>
                     <input type="text" id="fieldLabelInput" name="fieldLabel" class="form-control" placeholder="e.g. Sheet Size, Aadhaar No." required maxlength="100"/>
@@ -1339,13 +1389,13 @@
                 </div>
                 <div class="form-group full-span">
                     <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
-                        <input type="checkbox" name="required" value="true"/> Required field in Job Order form
+                        <input type="checkbox" id="fieldRequiredInput" name="required" value="true"/> Required field in Job Order form
                     </label>
                 </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addFieldModal', false)">Cancel</button>
-                <button type="submit" class="btn-save-cfg">
+                <button type="submit" id="fieldSubmitBtn" class="btn-save-cfg">
                     <i class="bi bi-check-circle-fill"></i> Save Input Field
                 </button>
             </div>
@@ -1374,6 +1424,13 @@
         <i class="bi bi-check-circle-fill"></i>
         <span>${flash.message}</span>
         <button type="button" class="toast-close" onclick="dismissSuccessToast()" aria-label="Dismiss">&times;</button>
+    </div>
+</g:if>
+<g:if test="${flash.error}">
+    <div class="error-toast" id="errorToast" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>${flash.error}</span>
+        <button type="button" class="toast-close" onclick="dismissErrorToast()" aria-label="Dismiss">&times;</button>
     </div>
 </g:if>
 
@@ -1564,6 +1621,152 @@
         initEosSelect(enhanceTargets[s]);
     }
 
+    function setEosSelectValue(selectId, value) {
+        var el = document.getElementById(selectId);
+        if (!el) return;
+        if (value !== undefined && value !== null && value !== '') {
+            el.value = value;
+        } else if (el.options.length > 0) {
+            el.selectedIndex = 0;
+        }
+        el.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    function openCreateBizModal() {
+        document.getElementById('bizEditId').value = '';
+        document.getElementById('bizLabel').value = '';
+        document.getElementById('bizSubLabel').value = '';
+        setEosSelectValue('bizIcon', 'bi-briefcase-fill');
+        setEosSelectValue('customerMode', 'WALK_IN');
+        document.getElementById('defaultFee').value = '50.00';
+        document.getElementById('paperSizesCsv').value = '';
+        document.getElementById('bizUsesQuantity').checked = false;
+        document.getElementById('bizIncludePrintSide').checked = false;
+        document.getElementById('bizIncludeColorMode').checked = false;
+        document.getElementById('servicesCsv').value = '';
+        var initJobs = document.getElementById('bizInitialJobsGroup');
+        if (initJobs) initJobs.style.display = '';
+        document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-briefcase-fill"></i> Add Business Type';
+        var btn = document.getElementById('bizSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Business Type';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addBizModal', true, 'bizLabel');
+    }
+
+    function openEditBizModal(btnEl) {
+        if (!btnEl) return;
+        document.getElementById('bizEditId').value = btnEl.dataset.id || '';
+        document.getElementById('bizLabel').value = btnEl.dataset.label || '';
+        document.getElementById('bizSubLabel').value = btnEl.dataset.subLabel || '';
+        setEosSelectValue('bizIcon', btnEl.dataset.icon || 'bi-briefcase-fill');
+        setEosSelectValue('customerMode', btnEl.dataset.customerMode || 'WALK_IN');
+        var feeNum = parseFloat(btnEl.dataset.defaultFee);
+        document.getElementById('defaultFee').value = isNaN(feeNum) ? '20.00' : feeNum.toFixed(2);
+        document.getElementById('paperSizesCsv').value = btnEl.dataset.paperSizes || '';
+        document.getElementById('bizUsesQuantity').checked = btnEl.dataset.usesQuantity === 'true';
+        document.getElementById('bizIncludePrintSide').checked = btnEl.dataset.includePrintSide === 'true';
+        document.getElementById('bizIncludeColorMode').checked = btnEl.dataset.includeColorMode === 'true';
+        document.getElementById('servicesCsv').value = '';
+        var initJobs = document.getElementById('bizInitialJobsGroup');
+        if (initJobs) initJobs.style.display = 'none';
+        document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Business Type';
+        var btn = document.getElementById('bizSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Business Type';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addBizModal', true, 'bizLabel');
+    }
+
+    var jobFeeManuallyEdited = false;
+    var jobDefaultFeeEl = document.getElementById('jobDefaultFee');
+    if (jobDefaultFeeEl) {
+        jobDefaultFeeEl.addEventListener('input', function() {
+            jobFeeManuallyEdited = true;
+        });
+    }
+    var jobBizSelectEl = document.getElementById('jobBizTypeSelect');
+    if (jobBizSelectEl) {
+        jobBizSelectEl.addEventListener('change', function() {
+            var opt = jobBizSelectEl.options[jobBizSelectEl.selectedIndex];
+            var autoLbl = document.getElementById('jobAutoAddLabel');
+            if (autoLbl && opt) {
+                autoLbl.textContent = 'Auto-add starter input fields from ' + opt.textContent.trim();
+            }
+            var editId = document.getElementById('jobEditId');
+            if (opt && (!editId || !editId.value) && !jobFeeManuallyEdited && jobDefaultFeeEl) {
+                var defFee = parseFloat(opt.getAttribute('data-default-fee'));
+                if (!isNaN(defFee)) jobDefaultFeeEl.value = defFee.toFixed(2);
+            }
+        });
+    }
+
+    function openCreateJobModal() {
+        document.getElementById('jobEditId').value = '';
+        jobFeeManuallyEdited = false;
+        setEosSelectValue('jobBizTypeSelect', '${selectedBiz?.id ?: ''}');
+        document.getElementById('jobNameLabel').value = '';
+        document.getElementById('jobDescription').value = '';
+        var autoGrp = document.getElementById('jobAutoTemplateGroup');
+        if (autoGrp) autoGrp.style.display = '';
+        var autoChk = document.getElementById('jobAutoAddCheckbox');
+        if (autoChk) autoChk.checked = true;
+        document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-card-checklist"></i> Add Job Name';
+        var btn = document.getElementById('jobSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Job Name';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addJobModal', true, 'jobNameLabel');
+    }
+
+    function openEditJobModal(btnEl) {
+        if (!btnEl) return;
+        document.getElementById('jobEditId').value = btnEl.dataset.id || '';
+        jobFeeManuallyEdited = true;
+        setEosSelectValue('jobBizTypeSelect', btnEl.dataset.bizId || '${selectedBiz?.id ?: ''}');
+        document.getElementById('jobNameLabel').value = btnEl.dataset.label || '';
+        var feeNum = parseFloat(btnEl.dataset.defaultFee);
+        document.getElementById('jobDefaultFee').value = isNaN(feeNum) ? '20.00' : feeNum.toFixed(2);
+        document.getElementById('jobDescription').value = btnEl.dataset.description || '';
+        var autoGrp = document.getElementById('jobAutoTemplateGroup');
+        if (autoGrp) autoGrp.style.display = 'none';
+        document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Job Name';
+        var btn = document.getElementById('jobSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Job Name';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addJobModal', true, 'jobNameLabel');
+    }
+
+    function openCreateFieldModal() {
+        document.getElementById('fieldEditId').value = '';
+        document.getElementById('fieldLabelInput').value = '';
+        setEosSelectValue('fieldTypeSelect', 'TEXT');
+        document.getElementById('fieldOptionsCsv').value = '';
+        document.getElementById('fieldDefaultValue').value = '';
+        document.getElementById('fieldPlaceholder').value = '';
+        document.getElementById('fieldRequiredInput').checked = false;
+        syncFieldOptionsVisibility();
+        document.getElementById('addFieldTitle').innerHTML = '<i class="bi bi-input-cursor-text"></i> Add Input Field';
+        var btn = document.getElementById('fieldSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Input Field';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addFieldModal', true, 'fieldLabelInput');
+    }
+
+    function openEditFieldModal(btnEl) {
+        if (!btnEl) return;
+        document.getElementById('fieldEditId').value = btnEl.dataset.id || '';
+        document.getElementById('fieldLabelInput').value = btnEl.dataset.label || '';
+        setEosSelectValue('fieldTypeSelect', btnEl.dataset.type || 'TEXT');
+        document.getElementById('fieldOptionsCsv').value = btnEl.dataset.options || '';
+        document.getElementById('fieldDefaultValue').value = btnEl.dataset.defaultValue || '';
+        document.getElementById('fieldPlaceholder').value = btnEl.dataset.placeholder || '';
+        document.getElementById('fieldRequiredInput').checked = btnEl.dataset.required === 'true';
+        syncFieldOptionsVisibility();
+        document.getElementById('addFieldTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Input Field';
+        var btn = document.getElementById('fieldSubmitBtn');
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Input Field';
+        btn.dataset.origHtml = btn.innerHTML;
+        toggleCfgModal('addFieldModal', true, 'fieldLabelInput');
+    }
+
     var fieldTypeSelectEl = document.getElementById('fieldTypeSelect');
     var fieldOptionsGroupEl = document.getElementById('fieldOptionsGroup');
     var fieldOptionsCsvEl = document.getElementById('fieldOptionsCsv');
@@ -1635,6 +1838,13 @@
     }
     if (document.getElementById('successToast')) {
         setTimeout(dismissSuccessToast, 3500);
+    }
+    function dismissErrorToast() {
+        var el = document.getElementById('errorToast');
+        if (el) el.classList.add('hide');
+    }
+    if (document.getElementById('errorToast')) {
+        setTimeout(dismissErrorToast, 4500);
     }
 
     function toggleProfileMenu(e) {

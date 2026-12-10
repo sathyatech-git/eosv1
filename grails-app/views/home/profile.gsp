@@ -483,27 +483,37 @@
             transform: translateY(0) scale(1);
         }
 
-        .success-toast {
+        .success-toast,
+        .error-toast {
             position: fixed;
             top: 82px;
             right: 24px;
-            background: #ecfdf5;
-            border: 1px solid #6ee7b7;
-            color: #065f46;
             padding: 12px 16px;
             border-radius: 12px;
             font-size: 13.5px;
             font-weight: 600;
-            box-shadow: 0 14px 30px -8px rgba(6, 95, 70, 0.28);
             display: flex;
             align-items: center;
             gap: 10px;
-            z-index: 110;
+            z-index: 250;
             max-width: 420px;
             animation: profileFadeUp 0.32s var(--ease-fluid);
             transition: opacity 0.28s var(--ease-fluid), transform 0.28s var(--ease-fluid);
         }
-        .success-toast.hide { opacity: 0; transform: translateY(-10px) scale(0.96); pointer-events: none; }
+        .success-toast {
+            background: #ecfdf5;
+            border: 1px solid #6ee7b7;
+            color: #065f46;
+            box-shadow: 0 14px 30px -8px rgba(6, 95, 70, 0.28);
+        }
+        .error-toast {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            box-shadow: 0 14px 30px -8px rgba(153, 27, 27, 0.26);
+        }
+        .success-toast.hide,
+        .error-toast.hide { opacity: 0; transform: translateY(-10px) scale(0.96); pointer-events: none; }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
                 animation-duration: 0.01ms !important;
@@ -772,6 +782,13 @@
         <button type="button" class="toast-close" onclick="dismissSuccessToast()" aria-label="Dismiss">&times;</button>
     </div>
 </g:if>
+<g:if test="${flash.error}">
+    <div class="error-toast" id="errorToast" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span>${flash.error}</span>
+        <button type="button" class="toast-close" onclick="dismissErrorToast()" aria-label="Dismiss">&times;</button>
+    </div>
+</g:if>
 
 <div class="preview-toast" id="previewToast">
     <i class="bi bi-info-circle-fill" style="color: #60a5fa;"></i>
@@ -815,6 +832,14 @@
     var successToastEl = document.getElementById('successToast');
     if (successToastEl) {
         setTimeout(dismissSuccessToast, 3500);
+    }
+    function dismissErrorToast() {
+        var el = document.getElementById('errorToast');
+        if (el) el.classList.add('hide');
+    }
+    var errorToastEl = document.getElementById('errorToast');
+    if (errorToastEl) {
+        setTimeout(dismissErrorToast, 4500);
     }
 
     function toggleProfileMenu(e) {

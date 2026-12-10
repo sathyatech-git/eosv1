@@ -27,13 +27,26 @@ class ConfigurationController {
         [value: 'bi-bank', label: 'Banking / CSC']
     ]
 
-    def index() {
+    private static final List<Map> FIELD_TYPE_OPTIONS = [
+        [value: 'TEXT', label: 'Text Input'],
+        [value: 'NUMBER', label: 'Number'],
+        [value: 'TEL', label: 'Mobile Number (10 digits)'],
+        [value: 'DATE', label: 'Date Picker'],
+        [value: 'SELECT', label: 'Dropdown Select'],
+        [value: 'TEXTAREA', label: 'Multi-line Notes']
+    ]
+
+    def index(Long bizId, Long jobId) {
         User user = resolveCurrentUser()
         if (!user) return
 
         businessTypeService.ensureSeeded()
         boolean isAdmin = user.isAdmin()
         List<BusinessTypeConfig> businessTypes = businessTypeService.listActiveConfigs()
+        BusinessTypeConfig selectedBiz = (bizId ? businessTypes.find { it.id == bizId } : null) ?: (businessTypes ? businessTypes[0] : null)
+        List<JobNameConfig> jobNames = selectedBiz ? businessTypeService.listJobNamesForBusinessType(selectedBiz.id) : []
+        JobNameConfig selectedJob = (jobId ? jobNames.find { it.id == jobId } : null) ?: (jobNames ? jobNames[0] : null)
+        List<JobFieldConfig> jobFields = selectedJob ? businessTypeService.listFieldsForJobName(selectedJob.id) : []
 
         render(view: 'index', model: [
             user: user,
@@ -41,7 +54,14 @@ class ConfigurationController {
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
             businessTypes: businessTypes,
-            iconOptions: ICON_OPTIONS
+            selectedBiz: selectedBiz,
+            jobNames: jobNames,
+            selectedJob: selectedJob,
+            jobFields: jobFields,
+            jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
+            fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
+            iconOptions: ICON_OPTIONS,
+            fieldTypeOptions: FIELD_TYPE_OPTIONS
         ])
     }
 
@@ -61,10 +81,11 @@ class ConfigurationController {
                 details: "User [${user.username}] added business type [${cfg?.code}] (${cfg?.label})."
             ).save(flush: true)
             flash.message = result.message
+            redirect(action: 'index', params: [bizId: cfg?.id])
         } else {
             flash.error = result.message
+            redirect(action: 'index')
         }
-        redirect(action: 'index')
     }
 
     @Transactional
@@ -86,6 +107,98 @@ class ConfigurationController {
             flash.error = result.message
         }
         redirect(action: 'index')
+    }
+
+    @Transactional
+    def saveJobName() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.addJobName(params)
+        if (result.success) {
+            JobNameConfig jn = result.jobName as JobNameConfig
+            BusinessTypeConfig bt = result.businessType as BusinessTypeConfig
+            new AuditLog(
+                user: user,
+                action: 'JOB_NAME_CONFIGURED',
+                entityName: 'JobNameConfig',
+                entityId: jn?.id,
+                details: "User [${user.username}] added job name [${jn?.label}] under [${bt?.label}]."
+            ).save(flush: true)
+            flash.message = result.message
+            redirect(action: 'index', params: [bizId: bt?.id, jobId: jn?.id])
+        } else {
+            flash.error = result.message
+            redirect(action: 'index', params: [bizId: params.businessTypeId])
+        }
+    }
+
+    @Transactional
+    def deleteJobName(Long id) {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.removeJobName(id)
+        if (result.success) {
+            new AuditLog(
+                user: user,
+                action: 'JOB_NAME_REMOVED',
+                entityName: 'JobNameConfig',
+                entityId: id,
+                details: "User [${user.username}] removed job name id [${id}]. ${result.message}"
+            ).save(flush: true)
+            flash.message = result.message
+        } else {
+            flash.error = result.message
+        }
+        redirect(action: 'index', params: result.businessTypeId ? [bizId: result.businessTypeId] : [:])
+    }
+
+    @Transactional
+    def saveField() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.addJobField(params)
+        if (result.success) {
+            JobFieldConfig jf = result.field as JobFieldConfig
+            new AuditLog(
+                user: user,
+                action: 'JOB_FIELD_CONFIGURED',
+                entityName: 'JobFieldConfig',
+                entityId: jf?.id,
+                details: "User [${user.username}] added input field [${jf?.fieldLabel}] (${jf?.fieldType})."
+            ).save(flush: true)
+            flash.message = result.message
+            redirect(action: 'index', params: [bizId: result.businessTypeId, jobId: result.jobNameId])
+        } else {
+            flash.error = result.message
+            redirect(action: 'index', params: [bizId: params.businessTypeId, jobId: params.jobNameId])
+        }
+    }
+
+    @Transactional
+    def deleteField(Long id) {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.removeJobField(id)
+        if (result.success) {
+            new AuditLog(
+                user: user,
+                action: 'JOB_FIELD_REMOVED',
+                entityName: 'JobFieldConfig',
+                entityId: id,
+                details: "User [${user.username}] removed input field id [${id}]. ${result.message}"
+            ).save(flush: true)
+            flash.message = result.message
+        } else {
+            flash.error = result.message
+        }
+        Map redir = [:]
+        if (result.businessTypeId) redir.bizId = result.businessTypeId
+        if (result.jobNameId) redir.jobId = result.jobNameId
+        redirect(action: 'index', params: redir)
     }
 
     private User resolveCurrentUser() {

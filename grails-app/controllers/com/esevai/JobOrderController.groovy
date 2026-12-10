@@ -1,5 +1,6 @@
 package com.esevai
 
+import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import org.hibernate.FetchMode
 
@@ -71,56 +72,100 @@ class JobOrderController {
         String priority = (params.priority ?: 'NORMAL').trim().toUpperCase()
         String remarks = params.remarks?.trim()
 
-        if (!serviceName) {
-            flash.error = 'Please select a service or work item.'
+        List<Map> jobNameEntries = (bizConfig.jobNames ?: []) as List<Map>
+        if (jobNameEntries.isEmpty()) {
+            flash.error = "No job name added for ${bizConfig.label}. Please add a job name in Configuration."
             redirect(action: 'index', params: [showForm: 'true'])
             return
         }
 
-        if (requiresCustomer && (!customerName || !customerMobile)) {
-            flash.error = "Customer name and mobile number are required for ${bizConfig.label} orders."
+        Long jobNameId = null
+        try {
+            if (params.jobNameId?.toString()?.trim()) {
+                jobNameId = Long.parseLong(params.jobNameId.toString().trim())
+            }
+        } catch (NumberFormatException ignored) {}
+
+        Map selectedJobCfg = (jobNameId ? jobNameEntries.find { (it.id as Long) == jobNameId } : null) ?:
+            (serviceName ? jobNameEntries.find { it.name == serviceName } : null)
+
+        if (!selectedJobCfg) {
+            flash.error = 'Please select a Job Name.'
             redirect(action: 'index', params: [showForm: 'true'])
             return
         }
 
+        serviceName = selectedJobCfg.name as String
+        List<Map> configuredFields = (selectedJobCfg.fields ?: []) as List<Map>
+
+        String paperSize = params.paperSize?.toString()?.trim()
+        String printSide = params.printSide?.toString()?.trim()
+        String colorMode = params.colorMode?.toString()?.trim()
         Integer quantity = null
         BigDecimal unitPrice = null
-        BigDecimal feeAmount = 0.00
+        List<Map> extraCustomValues = []
 
-        if (usesQuantity) {
-            try {
-                quantity = params.quantity?.toString()?.trim() ? Integer.parseInt(params.quantity.toString().trim()) : 1
-                if (quantity < 1) quantity = 1
-            } catch (NumberFormatException ignored) {
-                flash.error = 'Please enter a valid number of copies / quantity.'
+        for (Map fld : configuredFields) {
+            String fKey = fld.fieldKey as String
+            String fLabel = fld.fieldLabel as String
+            String fType = fld.fieldType as String
+            boolean fReq = fld.required as boolean
+            String rawVal = params["dynField_${fKey}"]?.toString()?.trim()
+
+            if (fReq && !rawVal) {
+                flash.error = "${fLabel} is required for ${serviceName}."
                 redirect(action: 'index', params: [showForm: 'true'])
                 return
             }
 
-            if (params.unitPrice?.toString()?.trim()) {
-                try {
-                    unitPrice = new BigDecimal(params.unitPrice.toString().trim())
-                    if (unitPrice < 0) unitPrice = 0.00
-                } catch (NumberFormatException ignored) {
-                    flash.error = 'Please enter a valid price per copy.'
-                    redirect(action: 'index', params: [showForm: 'true'])
-                    return
+            if (fKey == 'customer_name' && rawVal) {
+                customerName = rawVal
+            } else if (fKey == 'customer_mobile' && rawVal) {
+                customerMobile = rawVal
+            } else if (fKey == 'paper_size' && rawVal) {
+                paperSize = rawVal
+            } else if (fKey == 'print_side' && rawVal) {
+                printSide = rawVal
+            } else if (fKey == 'color_mode' && rawVal) {
+                colorMode = rawVal
+            } else if (fKey == 'quantity') {
+                if (rawVal) {
+                    try {
+                        quantity = Integer.parseInt(rawVal)
+                        if (quantity < 1) quantity = 1
+                    } catch (NumberFormatException ignored) {
+                        flash.error = "Please enter a valid numeric value for ${fLabel}."
+                        redirect(action: 'index', params: [showForm: 'true'])
+                        return
+                    }
                 }
-            } else {
-                unitPrice = 0.00
+            } else if (fKey == 'unit_price') {
+                if (rawVal) {
+                    try {
+                        unitPrice = new BigDecimal(rawVal)
+                        if (unitPrice < 0) unitPrice = 0.00
+                    } catch (NumberFormatException ignored) {
+                        flash.error = "Please enter a valid numeric value for ${fLabel}."
+                        redirect(action: 'index', params: [showForm: 'true'])
+                        return
+                    }
+                }
+            } else if (rawVal) {
+                if (fType == 'NUMBER') {
+                    try {
+                        new BigDecimal(rawVal)
+                    } catch (NumberFormatException ignored) {
+                        flash.error = "Please enter a valid number for ${fLabel}."
+                        redirect(action: 'index', params: [showForm: 'true'])
+                        return
+                    }
+                }
+                extraCustomValues << [key: fKey, label: fLabel, value: rawVal]
             }
+        }
 
-            if (params.feeAmount?.toString()?.trim()) {
-                try {
-                    feeAmount = new BigDecimal(params.feeAmount.toString().trim())
-                    if (feeAmount < 0) feeAmount = 0.00
-                } catch (NumberFormatException ignored) {
-                    feeAmount = unitPrice * quantity
-                }
-            } else {
-                feeAmount = unitPrice * quantity
-            }
-        } else if (params.feeAmount?.toString()?.trim()) {
+        BigDecimal feeAmount = 0.00
+        if (params.feeAmount?.toString()?.trim()) {
             try {
                 feeAmount = new BigDecimal(params.feeAmount.toString().trim())
                 if (feeAmount < 0) feeAmount = 0.00
@@ -129,6 +174,10 @@ class JobOrderController {
                 redirect(action: 'index', params: [showForm: 'true'])
                 return
             }
+        } else if (quantity != null && unitPrice != null) {
+            feeAmount = unitPrice * quantity
+        } else {
+            feeAmount = (selectedJobCfg.price != null ? (selectedJobCfg.price as BigDecimal) : (bizConfig.defaultFee as BigDecimal ?: 0.00))
         }
 
         if (!['NORMAL', 'URGENT'].contains(priority)) {
@@ -138,18 +187,6 @@ class JobOrderController {
         String resolvedCustomerName = customerName ?: 'Walk-in Customer'
         String resolvedCustomerMobile = customerMobile ?: null
 
-        List<String> allowedPaperSizes = (bizConfig.paperSizes ?: []) as List<String>
-        List<String> allowedPrintSides = (bizConfig.printSides ?: []) as List<String>
-        List<String> allowedColorModes = (bizConfig.colorModes ?: []) as List<String>
-
-        String paperSize = params.paperSize?.toString()?.trim()
-        String printSide = params.printSide?.toString()?.trim()
-        String colorMode = params.colorMode?.toString()?.trim()
-
-        String resolvedPaperSize = allowedPaperSizes ? (allowedPaperSizes.contains(paperSize) ? paperSize : (bizConfig.defaultPaperSize as String)) : null
-        String resolvedPrintSide = allowedPrintSides ? (allowedPrintSides.contains(printSide) ? printSide : (bizConfig.defaultPrintSide as String)) : null
-        String resolvedColorMode = allowedColorModes ? (allowedColorModes.contains(colorMode) ? colorMode : (bizConfig.defaultColorMode as String)) : null
-
         String jobNumber = generateUniqueJobNumber()
         JobOrder jobOrder = new JobOrder(
             jobNumber: jobNumber,
@@ -157,21 +194,22 @@ class JobOrderController {
             customerName: resolvedCustomerName,
             customerMobile: resolvedCustomerMobile,
             serviceName: serviceName,
-            paperSize: resolvedPaperSize,
-            printSide: resolvedPrintSide,
-            colorMode: resolvedColorMode,
+            paperSize: paperSize ?: null,
+            printSide: printSide ?: null,
+            colorMode: colorMode ?: null,
             quantity: quantity,
             unitPrice: unitPrice,
             feeAmount: feeAmount,
             priority: priority,
             status: 'PENDING',
             remarks: remarks ?: null,
+            customFieldsJson: extraCustomValues ? (extraCustomValues as JSON).toString() : null,
             shop: user.shop,
             createdBy: user
         )
         jobOrder.save(flush: true, failOnError: true)
 
-        String specSummary = [resolvedPaperSize, resolvedPrintSide, resolvedColorMode].findAll { it }.join(', ')
+        String specSummary = [paperSize, printSide, colorMode].findAll { it }.join(', ')
         String specSuffix = specSummary ? " [${specSummary}]" : ''
         new AuditLog(
             user: user,

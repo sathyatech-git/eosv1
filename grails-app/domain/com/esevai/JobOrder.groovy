@@ -4,6 +4,7 @@ class JobOrder implements Serializable {
 
     static mapping = {
         table 'job_order'
+        customFieldsJson sqlType: 'text'
     }
 
     String jobNumber
@@ -20,6 +21,7 @@ class JobOrder implements Serializable {
     String priority = 'NORMAL' // 'NORMAL', 'URGENT'
     String status = 'PENDING'  // 'PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'
     String remarks
+    String customFieldsJson
 
     ESevaiShop shop
     User createdBy
@@ -42,6 +44,7 @@ class JobOrder implements Serializable {
         priority inList: ['NORMAL', 'URGENT']
         status inList: ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
         remarks nullable: true, maxSize: 500
+        customFieldsJson nullable: true, blank: true
         shop nullable: true
         createdBy nullable: false
     }

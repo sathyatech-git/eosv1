@@ -264,36 +264,187 @@ class BusinessTypeService {
     ]
 
     private static volatile boolean initialSeedChecked = false
+    private static volatile boolean initialJobSeedChecked = false
 
     void ensureSeeded() {
-        if (initialSeedChecked) return
+        if (initialSeedChecked && initialJobSeedChecked) return
         synchronized (BusinessTypeService) {
-            if (initialSeedChecked) return
-            if (BusinessTypeConfig.count() == 0) {
-                DEFAULT_CONFIGS.eachWithIndex { Map item, int idx ->
-                    new BusinessTypeConfig(
-                        code: item.code as String,
-                        label: item.label as String,
-                        subLabel: item.subLabel as String,
-                        searchAlias: item.searchAlias as String,
-                        icon: item.icon as String,
-                        requiresCustomer: item.requiresCustomer as boolean,
-                        showCustomerOptional: item.showCustomerOptional as boolean,
-                        usesQuantity: item.usesQuantity as boolean,
-                        defaultFee: (item.defaultFee ?: 0.00) as BigDecimal,
-                        paperSizesCsv: item.paperSizes ? (item.paperSizes as List).join(',') : null,
-                        defaultPaperSize: item.defaultPaperSize as String,
-                        printSidesCsv: item.printSides ? (item.printSides as List).join(',') : null,
-                        defaultPrintSide: item.defaultPrintSide as String,
-                        colorModesCsv: item.colorModes ? (item.colorModes as List).join(',') : null,
-                        defaultColorMode: item.defaultColorMode as String,
-                        servicesJson: (item.services as JSON).toString(),
-                        displayOrder: idx + 1,
-                        active: true
-                    ).save(flush: true, failOnError: true)
+            if (!initialSeedChecked) {
+                if (BusinessTypeConfig.count() == 0) {
+                    DEFAULT_CONFIGS.eachWithIndex { Map item, int idx ->
+                        new BusinessTypeConfig(
+                            code: item.code as String,
+                            label: item.label as String,
+                            subLabel: item.subLabel as String,
+                            searchAlias: item.searchAlias as String,
+                            icon: item.icon as String,
+                            requiresCustomer: item.requiresCustomer as boolean,
+                            showCustomerOptional: item.showCustomerOptional as boolean,
+                            usesQuantity: item.usesQuantity as boolean,
+                            defaultFee: (item.defaultFee ?: 0.00) as BigDecimal,
+                            paperSizesCsv: item.paperSizes ? (item.paperSizes as List).join(',') : null,
+                            defaultPaperSize: item.defaultPaperSize as String,
+                            printSidesCsv: item.printSides ? (item.printSides as List).join(',') : null,
+                            defaultPrintSide: item.defaultPrintSide as String,
+                            colorModesCsv: item.colorModes ? (item.colorModes as List).join(',') : null,
+                            defaultColorMode: item.defaultColorMode as String,
+                            servicesJson: (item.services as JSON).toString(),
+                            displayOrder: idx + 1,
+                            active: true
+                        ).save(flush: true, failOnError: true)
+                    }
                 }
+                initialSeedChecked = true
             }
-            initialSeedChecked = true
+            if (!initialJobSeedChecked) {
+                if (JobNameConfig.count() == 0) {
+                    BusinessTypeConfig.list(sort: 'displayOrder', order: 'asc').each { BusinessTypeConfig cfg ->
+                        List<Map> services = parseServices(cfg.servicesJson, cfg.label, cfg.defaultFee)
+                        seedJobNamesForConfig(cfg, services)
+                    }
+                }
+                initialJobSeedChecked = true
+            }
+        }
+    }
+
+    private void seedJobNamesForConfig(BusinessTypeConfig cfg, List<Map> services) {
+        services.eachWithIndex { Map svc, int idx ->
+            String svcName = (svc.name ?: cfg.label) as String
+            BigDecimal svcPrice = svc.price != null ? (svc.price as BigDecimal) : (cfg.defaultFee ?: 0.00)
+            String jCode = buildCode(svcName, 80)
+            JobNameConfig jn = new JobNameConfig(
+                businessType: cfg,
+                code: jCode,
+                label: svcName,
+                description: cfg.subLabel ?: '',
+                defaultFee: svcPrice,
+                displayOrder: idx + 1,
+                active: true
+            ).save(flush: true, failOnError: true)
+            seedTemplateFieldsForJobName(cfg, jn, svcPrice)
+        }
+    }
+
+    private void seedTemplateFieldsForJobName(BusinessTypeConfig cfg, JobNameConfig jn, BigDecimal unitPriceDefault) {
+        int order = 1
+        String svcLower = (jn.label ?: '').toLowerCase()
+
+        if (cfg.requiresCustomer || cfg.showCustomerOptional) {
+            boolean reqCust = cfg.requiresCustomer == true
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'customer_name',
+                fieldLabel: 'Customer Name',
+                fieldType: 'TEXT',
+                placeholder: 'e.g. Karthik Raja',
+                required: reqCust,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'customer_mobile',
+                fieldLabel: 'Customer Mobile',
+                fieldType: 'TEL',
+                placeholder: '10-digit mobile number',
+                required: reqCust,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        }
+
+        if (cfg.paperSizesCsv) {
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'paper_size',
+                fieldLabel: 'Sheet / Paper Size',
+                fieldType: 'SELECT',
+                optionsCsv: cfg.paperSizesCsv,
+                defaultValue: cfg.defaultPaperSize ?: splitCsv(cfg.paperSizesCsv)[0],
+                required: true,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        }
+
+        if (cfg.printSidesCsv) {
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'print_side',
+                fieldLabel: 'Print Side',
+                fieldType: 'SELECT',
+                optionsCsv: cfg.printSidesCsv,
+                defaultValue: cfg.defaultPrintSide ?: splitCsv(cfg.printSidesCsv)[0],
+                required: true,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        }
+
+        if (cfg.colorModesCsv) {
+            String defColor = cfg.defaultColorMode ?: splitCsv(cfg.colorModesCsv)[0]
+            if (svcLower.contains('color')) defColor = 'Color'
+            else if (svcLower.contains('black & white') || svcLower.contains('(b&w)')) defColor = 'Black & White'
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'color_mode',
+                fieldLabel: 'Color Mode',
+                fieldType: 'SELECT',
+                optionsCsv: cfg.colorModesCsv,
+                defaultValue: defColor,
+                required: true,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        }
+
+        if (cfg.usesQuantity) {
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'quantity',
+                fieldLabel: 'No. of Copies / Qty',
+                fieldType: 'NUMBER',
+                placeholder: '1',
+                defaultValue: '1',
+                required: true,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'unit_price',
+                fieldLabel: 'Price Per Copy (₹)',
+                fieldType: 'NUMBER',
+                placeholder: '0.00',
+                defaultValue: unitPriceDefault.setScale(2, BigDecimal.ROUND_HALF_UP).toPlainString(),
+                required: true,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        }
+
+        if (cfg.code == 'MONEY_TRANSFER') {
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'account_ref',
+                fieldLabel: 'Beneficiary / Account Ref',
+                fieldType: 'TEXT',
+                placeholder: 'Last 4 digits or reference ID',
+                required: false,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
+        } else if (cfg.code == 'TICKET_BOOKING') {
+            new JobFieldConfig(
+                jobName: jn,
+                fieldKey: 'travel_date',
+                fieldLabel: 'Travel / Event Date',
+                fieldType: 'DATE',
+                required: false,
+                displayOrder: order++,
+                active: true
+            ).save(flush: true, failOnError: true)
         }
     }
 
@@ -304,15 +455,88 @@ class BusinessTypeService {
     }
 
     @Transactional(readOnly = true)
+    List<JobNameConfig> listJobNamesForBusinessType(Long businessTypeId) {
+        if (!businessTypeId) return []
+        BusinessTypeConfig bt = BusinessTypeConfig.get(businessTypeId)
+        if (!bt || !bt.active) return []
+        JobNameConfig.findAllByBusinessTypeAndActive(bt, true, [sort: 'displayOrder', order: 'asc'])
+            .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+    }
+
+    @Transactional(readOnly = true)
+    List<JobFieldConfig> listFieldsForJobName(Long jobNameId) {
+        if (!jobNameId) return []
+        JobNameConfig jn = JobNameConfig.get(jobNameId)
+        if (!jn || !jn.active) return []
+        JobFieldConfig.findAllByJobNameAndActive(jn, true, [sort: 'displayOrder', order: 'asc'])
+            .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+    }
+
+    @Transactional(readOnly = true)
+    Map<Long, Integer> getJobNameCountsByBusinessType() {
+        Map<Long, Integer> counts = [:]
+        JobNameConfig.findAllByActive(true).each { JobNameConfig jn ->
+            Long btId = jn.businessType?.id
+            if (btId) counts[btId] = (counts[btId] ?: 0) + 1
+        }
+        return counts
+    }
+
+    @Transactional(readOnly = true)
+    Map<Long, Integer> getFieldCountsByJobName(Long businessTypeId) {
+        Map<Long, Integer> counts = [:]
+        if (!businessTypeId) return counts
+        List<JobNameConfig> jobNames = listJobNamesForBusinessType(businessTypeId)
+        if (!jobNames) return counts
+        JobFieldConfig.findAllByJobNameInListAndActive(jobNames, true).each { JobFieldConfig jf ->
+            Long jnId = jf.jobName?.id
+            if (jnId) counts[jnId] = (counts[jnId] ?: 0) + 1
+        }
+        return counts
+    }
+
+    @Transactional(readOnly = true)
     Map<String, Map> getActiveBusinessTypesMap() {
         Map<String, Map> result = new LinkedHashMap<>()
-        listActiveConfigs().each { BusinessTypeConfig cfg ->
-            List<String> paperSizes = splitCsv(cfg.paperSizesCsv)
-            List<String> printSides = splitCsv(cfg.printSidesCsv)
-            List<String> colorModes = splitCsv(cfg.colorModesCsv)
-            List<Map> services = parseServices(cfg.servicesJson, cfg.label, cfg.defaultFee)
+        List<BusinessTypeConfig> configs = listActiveConfigs()
+        if (!configs) return result
 
-            Map entry = [
+        List<JobNameConfig> allJobNames = JobNameConfig.findAllByBusinessTypeInListAndActive(configs, true)
+            .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+        Map<Long, List<JobNameConfig>> jobNamesByBizId = allJobNames.groupBy { it.businessType?.id }
+
+        List<JobFieldConfig> allFields = allJobNames
+            ? JobFieldConfig.findAllByJobNameInListAndActive(allJobNames, true)
+                .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+            : []
+        Map<Long, List<JobFieldConfig>> fieldsByJobId = allFields.groupBy { it.jobName?.id }
+
+        configs.each { BusinessTypeConfig cfg ->
+            List<JobNameConfig> btJobs = jobNamesByBizId[cfg.id] ?: []
+            List<Map> jobNameEntries = btJobs.collect { JobNameConfig jn ->
+                List<JobFieldConfig> jFields = fieldsByJobId[jn.id] ?: []
+                [
+                    id: jn.id,
+                    code: jn.code,
+                    name: jn.label,
+                    description: jn.description ?: '',
+                    price: jn.defaultFee ?: cfg.defaultFee ?: 0.00,
+                    fields: jFields.collect { JobFieldConfig jf ->
+                        [
+                            id: jf.id,
+                            fieldKey: jf.fieldKey,
+                            fieldLabel: jf.fieldLabel,
+                            fieldType: jf.fieldType,
+                            placeholder: jf.placeholder ?: '',
+                            options: splitCsv(jf.optionsCsv),
+                            defaultValue: jf.defaultValue ?: '',
+                            required: jf.required == true
+                        ]
+                    }
+                ]
+            }
+
+            result[cfg.code] = [
                 id: cfg.id,
                 label: cfg.label,
                 subLabel: cfg.subLabel ?: '',
@@ -322,21 +546,9 @@ class BusinessTypeService {
                 showCustomerOptional: cfg.showCustomerOptional == true,
                 usesQuantity: cfg.usesQuantity == true,
                 defaultFee: cfg.defaultFee ?: 0.00,
-                services: services
+                jobNames: jobNameEntries,
+                services: jobNameEntries.collect { [name: it.name, price: it.price] }
             ]
-            if (paperSizes) {
-                entry.paperSizes = paperSizes
-                entry.defaultPaperSize = cfg.defaultPaperSize ?: paperSizes[0]
-            }
-            if (printSides) {
-                entry.printSides = printSides
-                entry.defaultPrintSide = cfg.defaultPrintSide ?: printSides[0]
-            }
-            if (colorModes) {
-                entry.colorModes = colorModes
-                entry.defaultColorMode = cfg.defaultColorMode ?: colorModes[0]
-            }
-            result[cfg.code] = entry
         }
         return result
     }
@@ -356,12 +568,9 @@ class BusinessTypeService {
             return [success: false, message: 'Please enter a business type name.']
         }
 
-        String rawCode = label.toUpperCase().replaceAll(/[^A-Z0-9]+/, '_').replaceAll(/^_+|_+$/, '')
+        String rawCode = buildCode(label, 60)
         if (!rawCode) {
             return [success: false, message: 'Business type name must contain letters or numbers.']
-        }
-        if (rawCode.length() > 60) {
-            rawCode = rawCode.substring(0, 60)
         }
 
         BusinessTypeConfig existing = BusinessTypeConfig.findByCode(rawCode)
@@ -372,16 +581,11 @@ class BusinessTypeService {
         String customerMode = params.customerMode?.toString()?.trim()?.toUpperCase() ?: 'WALK_IN'
         boolean requiresCustomer = (customerMode == 'REQUIRED')
         boolean showCustomerOptional = (customerMode == 'OPTIONAL')
-        boolean usesQuantity = ['true', 'on', '1', 'yes'].contains(params.usesQuantity?.toString()?.trim()?.toLowerCase())
+        boolean usesQuantity = isTruthy(params.usesQuantity)
 
-        BigDecimal defaultFee = 20.00
-        if (params.defaultFee?.toString()?.trim()) {
-            try {
-                defaultFee = new BigDecimal(params.defaultFee.toString().trim())
-                if (defaultFee < 0) defaultFee = 0.00
-            } catch (NumberFormatException ignored) {
-                return [success: false, message: 'Please enter a valid default fee amount.']
-            }
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, 20.00)
+        if (defaultFee == null) {
+            return [success: false, message: 'Please enter a valid default fee amount.']
         }
 
         String subLabel = params.subLabel?.toString()?.trim()
@@ -392,15 +596,11 @@ class BusinessTypeService {
         String searchAlias = params.searchAlias?.toString()?.trim()?.toLowerCase() ?: null
 
         List<String> paperSizes = splitCsv(params.paperSizesCsv?.toString())
-        List<String> printSides = ['true', 'on', '1', 'yes'].contains(params.includePrintSide?.toString()?.trim()?.toLowerCase())
-            ? ['Single Side', 'Double Side'] : []
-        List<String> colorModes = ['true', 'on', '1', 'yes'].contains(params.includeColorMode?.toString()?.trim()?.toLowerCase())
-            ? ['Black & White', 'Color'] : []
+        List<String> printSides = isTruthy(params.includePrintSide) ? ['Single Side', 'Double Side'] : []
+        List<String> colorModes = isTruthy(params.includeColorMode) ? ['Black & White', 'Color'] : []
 
-        List<String> serviceNames = splitCsv(params.servicesCsv?.toString())
-        List<Map> services = serviceNames
-            ? serviceNames.collect { [name: it, price: defaultFee] }
-            : [[name: label, price: defaultFee]]
+        List<String> initialJobNames = splitCsv(params.servicesCsv?.toString())
+        List<Map> services = initialJobNames.collect { [name: it, price: defaultFee] }
 
         Integer maxOrder = BusinessTypeConfig.createCriteria().get {
             projections { max('displayOrder') }
@@ -421,10 +621,14 @@ class BusinessTypeService {
         target.defaultPrintSide = printSides ? printSides[0] : null
         target.colorModesCsv = colorModes ? colorModes.join(',') : null
         target.defaultColorMode = colorModes ? colorModes[0] : null
-        target.servicesJson = (services as JSON).toString()
+        target.servicesJson = services ? (services as JSON).toString() : null
         target.displayOrder = existing ? existing.displayOrder : (maxOrder + 1)
         target.active = true
         target.save(flush: true, failOnError: true)
+
+        if (initialJobNames) {
+            seedJobNamesForConfig(target, services)
+        }
 
         return [success: true, message: "Business type '${label}' added successfully.", config: target]
     }
@@ -437,19 +641,196 @@ class BusinessTypeService {
 
         String removedLabel = config.label
         long usedCount = JobOrder.countByBusinessType(config.code)
+        List<JobNameConfig> childJobs = JobNameConfig.findAllByBusinessType(config)
+
         if (usedCount > 0) {
+            childJobs.each { JobNameConfig jn ->
+                jn.active = false
+                jn.save(flush: true)
+            }
             config.active = false
             config.save(flush: true, failOnError: true)
         } else {
+            childJobs.each { JobNameConfig jn ->
+                JobFieldConfig.findAllByJobName(jn).each { it.delete(flush: true) }
+                jn.delete(flush: true)
+            }
             config.delete(flush: true)
         }
 
         return [success: true, message: "Business type '${removedLabel}' removed."]
     }
 
+    Map addJobName(Map params) {
+        Long bizId = parseLongId(params.businessTypeId)
+        BusinessTypeConfig biz = bizId ? BusinessTypeConfig.get(bizId) : null
+        if (!biz || !biz.active) {
+            return [success: false, message: 'Please select an active Business Type first.']
+        }
+
+        String label = params.label?.toString()?.trim()
+        if (!label) {
+            return [success: false, message: 'Please enter a Job Name.']
+        }
+
+        String code = buildCode(label, 80)
+        if (!code) {
+            return [success: false, message: 'Job Name must contain letters or numbers.']
+        }
+
+        JobNameConfig existing = JobNameConfig.findByBusinessTypeAndCode(biz, code)
+        if (existing && existing.active) {
+            return [success: false, message: "Job Name '${label}' already exists under ${biz.label}."]
+        }
+
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, biz.defaultFee ?: 20.00)
+        if (defaultFee == null) {
+            return [success: false, message: 'Please enter a valid default fee amount.']
+        }
+
+        Integer maxOrder = JobNameConfig.findAllByBusinessType(biz).collect { it.displayOrder ?: 0 }.max() ?: 0
+        String description = params.description?.toString()?.trim() ?: (biz.subLabel ?: '')
+
+        JobNameConfig jn = existing ?: new JobNameConfig(businessType: biz, code: code)
+        jn.label = label
+        jn.description = description
+        jn.defaultFee = defaultFee
+        jn.displayOrder = existing ? jn.displayOrder : (maxOrder + 1)
+        jn.active = true
+        jn.save(flush: true, failOnError: true)
+
+        if (!existing && isTruthy(params.autoAddTemplateFields)) {
+            seedTemplateFieldsForJobName(biz, jn, defaultFee)
+        }
+
+        return [success: true, message: "Job Name '${label}' added under ${biz.label}.", jobName: jn, businessType: biz]
+    }
+
+    Map removeJobName(Long id) {
+        JobNameConfig jn = id ? JobNameConfig.get(id) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Job Name not found.']
+        }
+
+        String label = jn.label
+        Long bizId = jn.businessType?.id
+        long usedCount = JobOrder.countByBusinessTypeAndServiceName(jn.businessType?.code, jn.label)
+        if (usedCount > 0) {
+            jn.active = false
+            jn.save(flush: true, failOnError: true)
+        } else {
+            JobFieldConfig.findAllByJobName(jn).each { it.delete(flush: true) }
+            jn.delete(flush: true)
+        }
+
+        return [success: true, message: "Job Name '${label}' removed.", businessTypeId: bizId]
+    }
+
+    Map addJobField(Map params) {
+        Long jobNameId = parseLongId(params.jobNameId)
+        JobNameConfig jn = jobNameId ? JobNameConfig.get(jobNameId) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Please select an active Job Name first.']
+        }
+
+        String fieldLabel = params.fieldLabel?.toString()?.trim()
+        if (!fieldLabel) {
+            return [success: false, message: 'Please enter a field label.']
+        }
+
+        String fieldType = (params.fieldType ?: 'TEXT').toString().trim().toUpperCase()
+        if (!['TEXT', 'NUMBER', 'TEL', 'DATE', 'SELECT', 'TEXTAREA'].contains(fieldType)) {
+            fieldType = 'TEXT'
+        }
+
+        String optionsCsv = splitCsv(params.optionsCsv?.toString()).join(',')
+        if (fieldType == 'SELECT' && !optionsCsv) {
+            return [success: false, message: 'Please provide comma-separated dropdown options for Select field type.']
+        }
+
+        String baseKey = buildCode(fieldLabel, 50).toLowerCase()
+        if (!baseKey) {
+            baseKey = 'field_' + System.currentTimeMillis().toString().takeRight(4)
+        }
+        String fieldKey = baseKey
+        int suffix = 2
+        while (JobFieldConfig.findByJobNameAndFieldKeyAndActive(jn, fieldKey, true)) {
+            fieldKey = "${baseKey}_${suffix}"
+            suffix++
+        }
+
+        Integer maxOrder = JobFieldConfig.findAllByJobName(jn).collect { it.displayOrder ?: 0 }.max() ?: 0
+
+        JobFieldConfig field = new JobFieldConfig(
+            jobName: jn,
+            fieldKey: fieldKey,
+            fieldLabel: fieldLabel,
+            fieldType: fieldType,
+            placeholder: params.placeholder?.toString()?.trim() ?: null,
+            optionsCsv: fieldType == 'SELECT' ? optionsCsv : null,
+            defaultValue: params.defaultValue?.toString()?.trim() ?: null,
+            required: isTruthy(params.required),
+            displayOrder: maxOrder + 1,
+            active: true
+        ).save(flush: true, failOnError: true)
+
+        return [
+            success: true,
+            message: "Field '${fieldLabel}' added to ${jn.label}.",
+            field: field,
+            jobNameId: jn.id,
+            businessTypeId: jn.businessType?.id
+        ]
+    }
+
+    Map removeJobField(Long id) {
+        JobFieldConfig jf = id ? JobFieldConfig.get(id) : null
+        if (!jf) {
+            return [success: false, message: 'Input field not found.']
+        }
+        String label = jf.fieldLabel
+        Long jobNameId = jf.jobName?.id
+        Long bizId = jf.jobName?.businessType?.id
+        jf.delete(flush: true)
+
+        return [
+            success: true,
+            message: "Input field '${label}' removed.",
+            jobNameId: jobNameId,
+            businessTypeId: bizId
+        ]
+    }
+
     static List<String> splitCsv(String csv) {
         if (!csv) return []
         return csv.split(',').collect { it.trim() }.findAll { it }.unique()
+    }
+
+    private static String buildCode(String label, int maxLen) {
+        String raw = (label ?: '').toUpperCase().replaceAll(/[^A-Z0-9]+/, '_').replaceAll(/^_+|_+$/, '')
+        return raw.length() > maxLen ? raw.substring(0, maxLen) : raw
+    }
+
+    private static boolean isTruthy(def val) {
+        ['true', 'on', '1', 'yes'].contains(val?.toString()?.trim()?.toLowerCase())
+    }
+
+    private static Long parseLongId(def val) {
+        try {
+            return val?.toString()?.trim() ? Long.parseLong(val.toString().trim()) : null
+        } catch (NumberFormatException ignored) {
+            return null
+        }
+    }
+
+    private static BigDecimal parseBigDecimalOrDefault(def val, BigDecimal fallback) {
+        if (!val?.toString()?.trim()) return fallback
+        try {
+            BigDecimal num = new BigDecimal(val.toString().trim())
+            return num < 0 ? 0.00 : num
+        } catch (NumberFormatException ignored) {
+            return null
+        }
     }
 
     private static List<Map> parseServices(String jsonText, String fallbackLabel, BigDecimal fallbackFee) {

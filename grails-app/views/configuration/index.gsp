@@ -256,10 +256,10 @@
         .main-canvas {
             flex: 1;
             min-width: 0;
-            padding: 24px 26px 32px;
+            padding: 22px 26px 32px;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 18px;
         }
         .flash-banner {
             padding: 12px 16px;
@@ -294,18 +294,14 @@
         .cfg-unified-header {
             background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
             color: #ffffff;
-            padding: 18px 22px 15px;
-            border-radius: 15px 15px 0 0;
-            display: flex;
-            flex-direction: column;
-            gap: 13px;
-        }
-        .cfg-header-top {
+            padding: 18px 22px;
+            border-radius: 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 14px;
             flex-wrap: wrap;
+            box-shadow: 0 12px 28px -12px rgba(11, 46, 107, 0.45);
         }
         .title-with-back { display: flex; align-items: center; gap: 12px; }
         .btn-back-dash {
@@ -326,126 +322,75 @@
             font-weight: 800;
             letter-spacing: -0.02em;
         }
-        .btn-add-biz {
-            background: #f97316;
-            color: #ffffff;
-            border: none;
-            padding: 10px 18px;
-            border-radius: 10px;
-            font-size: 13.5px;
-            font-weight: 700;
-            cursor: pointer;
-            display: inline-flex;
+        .cfg-flow-crumbs {
+            display: flex;
             align-items: center;
             gap: 8px;
-            box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
-            transition: filter 0.2s, transform 0.15s;
+            flex-wrap: wrap;
         }
-        .btn-add-biz:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .cfg-step-pill {
+            background: rgba(255, 255, 255, 0.15);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 11px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
 
-        .cfg-header-filters {
-            padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.16);
+        /* 3-Level Master Builder Grid */
+        .master-grid {
+            display: grid;
+            grid-template-columns: minmax(250px, 1fr) minmax(265px, 1.05fr) minmax(340px, 1.4fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .master-panel {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: 16px;
+            box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            overflow: hidden;
+        }
+        .master-panel-head {
+            background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
+            color: #ffffff;
+            padding: 12px 15px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            flex-wrap: wrap;
         }
-        .cfg-search-wrap {
-            position: relative;
+        .master-panel-title {
+            min-width: 0;
+        }
+        .master-panel-title h2 {
+            margin: 0;
+            font-size: 14.5px;
+            font-weight: 700;
             display: flex;
             align-items: center;
-            flex: 1 1 260px;
-            max-width: 360px;
+            gap: 7px;
         }
-        .cfg-search-wrap i.bi-search {
-            position: absolute;
-            left: 11px;
-            color: rgba(219, 234, 254, 0.85);
-            font-size: 12.5px;
-            pointer-events: none;
+        .master-panel-sub {
+            font-size: 11px;
+            color: #bfdbfe;
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
-        .cfg-search-input {
-            width: 100%;
-            height: 32px;
-            padding: 0 12px 0 30px;
-            border: 1px solid rgba(255, 255, 255, 0.28);
-            border-radius: 999px;
-            background: rgba(255, 255, 255, 0.14);
-            color: #ffffff;
-            font-family: inherit;
-            font-size: 12px;
-            font-weight: 500;
-            outline: none;
-        }
-        .cfg-search-input::placeholder { color: rgba(219, 234, 254, 0.78); }
-        .cfg-search-input:focus { background: rgba(255, 255, 255, 0.22); border-color: rgba(255, 255, 255, 0.65); }
-        .count-badge {
+        .btn-panel-add {
             background: #f97316;
             color: #ffffff;
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 4px 10px;
-            border-radius: 999px;
-            white-space: nowrap;
-        }
-
-        .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
-        .cfg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .cfg-table th {
-            text-align: left;
-            padding: 11px 14px;
-            background: #f8fafc;
-            color: var(--slate-600);
-            font-size: 11.5px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-            border-bottom: 1px solid var(--slate-200);
-            white-space: nowrap;
-        }
-        .cfg-table td {
-            padding: 12px 14px;
-            border-bottom: 1px solid var(--slate-100);
-            vertical-align: middle;
-        }
-        .cfg-table tbody tr:last-child td { border-bottom: none; }
-        .cfg-table tbody tr:hover { background: #f8fbff; }
-
-        .biz-name-cell { display: flex; align-items: center; gap: 10px; }
-        .biz-icon-box {
-            width: 34px;
-            height: 34px;
-            border-radius: 9px;
-            background: #e6f0ff;
-            color: var(--blue-600);
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 15px;
-            flex-shrink: 0;
-        }
-        .pill-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: 4px;
-            padding: 3px 9px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            background: #eef4fc;
-            color: var(--blue-600);
-            border: 1px solid #d5e4fa;
-            white-space: nowrap;
-        }
-        .pill-chip.req-cust { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
-        .pill-chip.qty { background: #ecfdf5; color: #15803d; border-color: #bbf7d0; }
-        .btn-remove-cfg {
-            border: 1px solid #fecaca;
-            background: #fef2f2;
-            color: #dc2626;
-            padding: 6px 12px;
+            border: none;
+            padding: 6px 11px;
             border-radius: 8px;
             font-size: 12px;
             font-weight: 700;
@@ -453,37 +398,201 @@
             display: inline-flex;
             align-items: center;
             gap: 5px;
+            white-space: nowrap;
+            flex-shrink: 0;
             transition: filter 0.15s;
         }
-        .btn-remove-cfg:hover { filter: brightness(0.95); }
+        .btn-panel-add:hover:not(:disabled) { filter: brightness(1.07); }
+        .btn-panel-add:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .panel-search-box {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--slate-100);
+            background: #f8fbff;
+        }
+        .panel-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .panel-search-wrap i {
+            position: absolute;
+            left: 10px;
+            color: var(--slate-400);
+            font-size: 12px;
+            pointer-events: none;
+        }
+        .panel-search-input {
+            width: 100%;
+            height: 32px;
+            padding: 0 10px 0 28px;
+            border: 1px solid var(--slate-200);
+            border-radius: 999px;
+            background: #ffffff;
+            color: var(--navy-900);
+            font-family: inherit;
+            font-size: 12px;
+            outline: none;
+        }
+        .panel-search-input:focus { border-color: var(--blue-600); }
+
+        .master-list {
+            padding: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            max-height: 540px;
+            overflow-y: auto;
+        }
+        .master-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 11px;
+            background: #ffffff;
+            padding: 8px 10px;
+            transition: border-color 0.18s, background-color 0.18s, box-shadow 0.18s;
+        }
+        .master-row:hover { border-color: #93b8f3; background: #f8fbff; }
+        .master-row.active {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            box-shadow: 0 6px 14px -8px rgba(18, 84, 196, 0.35);
+        }
+        .master-row-link {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            align-items: center;
+            gap: 9px;
+        }
+        .biz-icon-box {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            background: #e6f0ff;
+            color: var(--blue-600);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .master-row.active .biz-icon-box {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .master-row-meta { min-width: 0; flex: 1; }
+        .master-row-meta strong {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .master-row-meta span {
+            display: block;
+            font-size: 11px;
+            color: var(--slate-500);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .mini-count-pill {
+            font-size: 10.5px;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: #eef4fc;
+            color: var(--blue-600);
+            border: 1px solid #d5e4fa;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .btn-icon-del {
+            width: 28px;
+            height: 28px;
+            border-radius: 7px;
+            border: 1px solid #fecaca;
+            background: #fef2f2;
+            color: #dc2626;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .btn-icon-del:hover { filter: brightness(0.94); }
+
+        .fields-table-wrap { width: 100%; overflow-x: auto; }
+        .fields-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+        .fields-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: #f8fafc;
+            color: var(--slate-600);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--slate-200);
+        }
+        .fields-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--slate-100);
+            vertical-align: middle;
+        }
+        .fields-table tbody tr:last-child td { border-bottom: none; }
+        .pill-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 10.5px;
+            font-weight: 700;
+            background: #eef4fc;
+            color: var(--blue-600);
+            border: 1px solid #d5e4fa;
+            white-space: nowrap;
+        }
+        .pill-chip.req-pill { background: #fff7ed; color: #c2410c; border-color: #fed7aa; }
+        .pill-chip.opt-pill { background: #f1f5f9; color: var(--slate-600); border-color: #e2e8f0; }
 
         .empty-state {
             text-align: center;
-            padding: 32px 16px;
+            padding: 28px 14px;
             color: var(--slate-500);
-            font-size: 13.5px;
+            font-size: 13px;
         }
 
-        /* Add Business Type Modal */
+        /* Modals */
         .cfg-modal-overlay {
             position: fixed;
             inset: 0;
             background: rgba(7, 30, 73, 0.54);
             backdrop-filter: blur(4px);
             display: none;
-            align-items: flex-start;
+            align-items: center;
             justify-content: center;
-            padding: 20px;
+            padding: 12px;
             overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
             opacity: 0;
             pointer-events: none;
             transition: opacity 0.24s ease;
             z-index: 200;
         }
+        .cfg-modal-overlay::-webkit-scrollbar { display: none; }
         .cfg-modal-overlay.open { display: flex; opacity: 1; pointer-events: auto; }
         .cfg-modal-dialog {
             width: 100%;
-            max-width: 720px;
+            max-width: 680px;
             min-width: 0;
             margin: auto;
             border-radius: 18px;
@@ -492,6 +601,7 @@
             transform: translateY(14px) scale(0.97);
             transition: opacity 0.24s ease, transform 0.3s var(--ease-fluid);
         }
+        .cfg-modal-dialog .approval-card-header { padding: 11px 18px; }
         .cfg-modal-overlay.open .cfg-modal-dialog { opacity: 1; transform: translateY(0) scale(1); }
         .approval-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
@@ -511,26 +621,26 @@
             align-items: center;
             gap: 8px;
         }
-        .form-body { padding: 18px 22px 20px; width: 100%; min-width: 0; }
+        .form-body { padding: 14px 18px 16px; width: 100%; min-width: 0; }
         .form-grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 14px 16px;
+            gap: 10px 14px;
             width: 100%;
         }
-        .form-group { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+        .form-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
         .form-group.full-span { grid-column: 1 / -1; }
-        .form-label { font-size: 12.5px; font-weight: 700; color: var(--navy-900); }
+        .form-label { font-size: 12px; font-weight: 700; color: var(--navy-900); }
         .req { color: #dc2626; }
         .form-control {
             width: 100%;
             min-width: 0;
-            height: 40px;
-            padding: 0 12px;
+            height: 36px;
+            padding: 0 11px;
             border: 1.5px solid var(--slate-200);
             border-radius: 9px;
             font-family: inherit;
-            font-size: 13.5px;
+            font-size: 13px;
             color: var(--slate-900);
             background: #f8fafc;
             outline: none;
@@ -556,7 +666,7 @@
             cursor: pointer;
         }
         .form-footer-actions {
-            margin-top: 16px;
+            margin-top: 12px;
             display: flex;
             justify-content: flex-end;
             gap: 10px;
@@ -599,14 +709,14 @@
         .eos-native-select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; margin: 0; }
         .eos-select-trigger {
             width: 100%;
-            height: 40px;
-            padding: 0 12px;
+            height: 36px;
+            padding: 0 11px;
             border: 1.5px solid var(--slate-200);
             border-radius: 9px;
             background: #f8fafc;
             color: var(--navy-900);
             font-family: inherit;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 500;
             display: inline-flex;
             align-items: center;
@@ -624,12 +734,7 @@
             align-items: center;
             gap: 8px;
         }
-        .eos-opt-main {
-            display: inline-flex;
-            align-items: center;
-            gap: 9px;
-            min-width: 0;
-        }
+        .eos-opt-main { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
         .eos-opt-icon {
             width: 24px;
             height: 24px;
@@ -712,6 +817,19 @@
         .confirm-modal h3 { margin: 0 0 8px 0; font-size: 18px; font-weight: 800; color: var(--navy-900); }
         .confirm-modal p { margin: 0 0 18px 0; font-size: 13.5px; color: var(--slate-600); line-height: 1.5; }
         .confirm-actions { display: flex; justify-content: flex-end; gap: 10px; }
+        .btn-remove-confirm {
+            border: 1px solid #dc2626;
+            background: #dc2626;
+            color: #ffffff;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
 
         .success-toast {
             position: fixed;
@@ -767,6 +885,10 @@
             gap: 10px;
         }
 
+        @media (max-width: 1120px) {
+            .master-grid { grid-template-columns: 1fr 1fr; }
+            .master-panel.fields-panel { grid-column: 1 / -1; }
+        }
         @media (max-width: 900px) {
             .mobile-nav-toggle { display: inline-flex; }
             .sidebar {
@@ -784,8 +906,8 @@
             .top-header { padding: 6px 14px; min-height: 60px; }
             .brand-logo { height: 42px; }
             .sidebar { top: 60px; }
+            .master-grid { grid-template-columns: 1fr; }
             .form-grid { grid-template-columns: 1fr; }
-            .cfg-search-wrap { max-width: 100%; flex: 1 1 100%; }
         }
         @media (max-width: 560px) {
             .user-welcome-text, .profile-caret { display: none; }
@@ -880,93 +1002,167 @@
             </div>
         </g:if>
 
-        <section class="info-card">
-            <div class="cfg-unified-header">
-                <div class="cfg-header-top">
-                    <div class="title-with-back">
-                        <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="15 18 9 12 15 6"></polyline>
-                            </svg>
-                        </button>
-                        <div>
-                            <h1>Configuration</h1>
-                        </div>
+        <section class="cfg-unified-header">
+            <div class="title-with-back">
+                <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <div>
+                    <h1>Configuration Master</h1>
+                </div>
+            </div>
+            <div class="cfg-flow-crumbs">
+                <span class="cfg-step-pill"><i class="bi bi-1-circle-fill"></i> ${businessTypes?.size() ?: 0} Business Types</span>
+                <span class="cfg-step-pill"><i class="bi bi-2-circle-fill"></i> ${jobNames?.size() ?: 0} Job Names</span>
+                <span class="cfg-step-pill"><i class="bi bi-3-circle-fill"></i> ${jobFields?.size() ?: 0} Input Fields</span>
+            </div>
+        </section>
+
+        <!-- 3-Panel Dynamic Master Grid: Business Type -> Job Name -> Input Fields -->
+        <section class="master-grid">
+            <!-- Panel 1: Business Types -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-briefcase-fill"></i> 1. Business Types</h2>
+                        <div class="master-panel-sub">Select a business type to configure job names</div>
                     </div>
-                    <div>
-                        <button type="button" class="btn-add-biz" onclick="toggleAddBizModal(true)">
-                            <i class="bi bi-plus-circle-fill"></i> Add Business Type
-                        </button>
+                    <button type="button" class="btn-panel-add" onclick="toggleCfgModal('addBizModal', true, 'bizLabel')">
+                        <i class="bi bi-plus-lg"></i> Add
+                    </button>
+                </div>
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="bizListSearch" class="panel-search-input" placeholder="Search business types..."/>
                     </div>
                 </div>
-
-                <div class="cfg-header-filters">
-                    <div class="cfg-search-wrap">
-                        <i class="bi bi-search"></i>
-                        <input type="text" id="cfgSearchInput" class="cfg-search-input" placeholder="Search configured business types..."/>
-                    </div>
-                    <span class="count-badge" id="cfgCountBadge">${businessTypes?.size() ?: 0} Configured</span>
+                <div class="master-list" id="bizMasterList">
+                    <g:if test="${businessTypes}">
+                        <g:each in="${businessTypes}" var="bt">
+                            <div class="master-row ${selectedBiz?.id == bt.id ? 'active' : ''}" data-search="${bt.label?.toLowerCase()} ${bt.code?.toLowerCase()}">
+                                <a href="${createLink(controller: 'configuration', action: 'index', params: [bizId: bt.id])}" class="master-row-link">
+                                    <span class="biz-icon-box"><i class="bi ${bt.icon ?: 'bi-briefcase-fill'}"></i></span>
+                                    <span class="master-row-meta">
+                                        <strong>${bt.label}</strong>
+                                        <span>${bt.subLabel ?: bt.code}</span>
+                                    </span>
+                                    <span class="mini-count-pill">${jobNameCounts[bt.id] ?: 0} jobs</span>
+                                </a>
+                                <button type="button" class="btn-icon-del" title="Remove ${bt.label}"
+                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'delete', id: bt.id)}', 'Business Type', '${bt.label?.encodeAsJavaScript()}')">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </div>
+                        </g:each>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">No business type added yet. Click <strong>Add</strong> above.</div>
+                    </g:else>
                 </div>
             </div>
 
-            <div class="info-card-body" style="padding: 0;">
-                <g:if test="${businessTypes}">
-                    <div class="table-wrap" id="cfgTableWrap">
-                        <table class="cfg-table" id="cfgTable">
+            <!-- Panel 2: Job Names -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-card-checklist"></i> 2. Job Names</h2>
+                        <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'No business type selected'}</div>
+                    </div>
+                    <button type="button" class="btn-panel-add" ${selectedBiz ? '' : 'disabled'} onclick="toggleCfgModal('addJobModal', true, 'jobNameLabel')">
+                        <i class="bi bi-plus-lg"></i> Add
+                    </button>
+                </div>
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="jobListSearch" class="panel-search-input" placeholder="Search job names..."/>
+                    </div>
+                </div>
+                <div class="master-list" id="jobMasterList">
+                    <g:if test="${selectedBiz && jobNames}">
+                        <g:each in="${jobNames}" var="jn">
+                            <div class="master-row ${selectedJob?.id == jn.id ? 'active' : ''}" data-search="${jn.label?.toLowerCase()} ${jn.code?.toLowerCase()}">
+                                <a href="${createLink(controller: 'configuration', action: 'index', params: [bizId: selectedBiz.id, jobId: jn.id])}" class="master-row-link">
+                                    <span class="biz-icon-box"><i class="bi bi-file-earmark-text"></i></span>
+                                    <span class="master-row-meta">
+                                        <strong>${jn.label}</strong>
+                                        <span>&#8377;<g:formatNumber number="${jn.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                                    </span>
+                                    <span class="mini-count-pill">${fieldCounts[jn.id] ?: 0} fields</span>
+                                </a>
+                                <button type="button" class="btn-icon-del" title="Remove ${jn.label}"
+                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteJobName', id: jn.id)}', 'Job Name', '${jn.label?.encodeAsJavaScript()}')">
+                                    <i class="bi bi-trash3"></i>
+                                </button>
+                            </div>
+                        </g:each>
+                    </g:if>
+                    <g:elseif test="${selectedBiz}">
+                        <div class="empty-state">No job name added for <strong>${selectedBiz.label}</strong>. Click <strong>Add</strong> above.</div>
+                    </g:elseif>
+                    <g:else>
+                        <div class="empty-state">Select or add a Business Type first.</div>
+                    </g:else>
+                </div>
+            </div>
+
+            <!-- Panel 3: Dynamic Input Fields for Selected Job Name -->
+            <div class="master-panel fields-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-input-cursor-text"></i> 3. Input Fields</h2>
+                        <div class="master-panel-sub">${selectedJob ? selectedJob.label : 'No job name selected'}</div>
+                    </div>
+                    <button type="button" class="btn-panel-add" ${selectedJob ? '' : 'disabled'} onclick="toggleCfgModal('addFieldModal', true, 'fieldLabelInput')">
+                        <i class="bi bi-plus-lg"></i> Add Field
+                    </button>
+                </div>
+                <g:if test="${selectedJob && jobFields}">
+                    <div class="fields-table-wrap">
+                        <table class="fields-table">
                             <thead>
                                 <tr>
-                                    <th>Business Type</th>
-                                    <th>Customer Details</th>
-                                    <th>Copy &amp; Sheet Options</th>
-                                    <th>Default Fee (&#8377;)</th>
+                                    <th>#</th>
+                                    <th>Field Label</th>
+                                    <th>Type</th>
+                                    <th>Rule / Options</th>
                                     <th style="text-align: right;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <g:each in="${businessTypes}" var="cfg">
+                                <g:each in="${jobFields}" var="jf" status="idx">
                                     <tr>
+                                        <td class="mono" style="color: var(--slate-500); font-weight: 700;">${idx + 1}</td>
                                         <td>
-                                            <div class="biz-name-cell">
-                                                <span class="biz-icon-box"><i class="bi ${cfg.icon ?: 'bi-briefcase-fill'}"></i></span>
+                                            <div style="font-weight: 700; color: var(--navy-900);">${jf.fieldLabel}</div>
+                                            <div class="mono" style="font-size: 11px; color: var(--slate-500);">${jf.fieldKey}</div>
+                                        </td>
+                                        <td><span class="pill-chip">${jf.fieldType}</span></td>
+                                        <td>
+                                            <div style="display: flex; flex-direction: column; gap: 3px;">
                                                 <div>
-                                                    <div style="font-weight: 700; color: var(--navy-900);">${cfg.label}</div>
-                                                    <div style="font-size: 11.5px; color: var(--slate-500);">
-                                                        ${cfg.subLabel ?: 'Service'} &bull; <span class="mono">${cfg.code}</span>
-                                                    </div>
+                                                    <g:if test="${jf.required}">
+                                                        <span class="pill-chip req-pill">Required</span>
+                                                    </g:if>
+                                                    <g:else>
+                                                        <span class="pill-chip opt-pill">Optional</span>
+                                                    </g:else>
                                                 </div>
+                                                <g:if test="${jf.optionsCsv}">
+                                                    <div style="font-size: 11px; color: var(--slate-600);">Options: ${jf.optionsCsv.replace(',', ', ')}</div>
+                                                </g:if>
+                                                <g:elseif test="${jf.defaultValue}">
+                                                    <div style="font-size: 11px; color: var(--slate-500);">Default: ${jf.defaultValue}</div>
+                                                </g:elseif>
                                             </div>
-                                        </td>
-                                        <td>
-                                            <g:if test="${cfg.requiresCustomer}">
-                                                <span class="pill-chip req-cust">Required</span>
-                                            </g:if>
-                                            <g:elseif test="${cfg.showCustomerOptional}">
-                                                <span class="pill-chip">Optional</span>
-                                            </g:elseif>
-                                            <g:else>
-                                                <span class="pill-chip">Walk-in</span>
-                                            </g:else>
-                                        </td>
-                                        <td>
-                                            <div style="display: flex; flex-wrap: wrap; gap: 5px;">
-                                                <g:if test="${cfg.usesQuantity}">
-                                                    <span class="pill-chip qty">Copies &times; Price</span>
-                                                </g:if>
-                                                <g:if test="${cfg.paperSizesCsv}">
-                                                    <span class="pill-chip">${cfg.paperSizesCsv.replace(',', ', ')}</span>
-                                                </g:if>
-                                                <g:if test="${!cfg.usesQuantity && !cfg.paperSizesCsv}">
-                                                    <span style="color: var(--slate-500); font-size: 12px;">Standard Fee</span>
-                                                </g:if>
-                                            </div>
-                                        </td>
-                                        <td class="mono" style="font-weight: 600;">
-                                            <g:formatNumber number="${cfg.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
                                         </td>
                                         <td style="text-align: right;">
-                                            <button type="button" class="btn-remove-cfg"
-                                                    onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'delete', id: cfg.id)}', '${cfg.label?.encodeAsJavaScript()}')">
-                                                <i class="bi bi-trash3"></i> Remove
+                                            <button type="button" class="btn-icon-del" title="Remove ${jf.fieldLabel}"
+                                                    onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteField', id: jf.id)}', 'Input Field', '${jf.fieldLabel?.encodeAsJavaScript()}')">
+                                                <i class="bi bi-trash3"></i>
                                             </button>
                                         </td>
                                     </tr>
@@ -974,10 +1170,12 @@
                             </tbody>
                         </table>
                     </div>
-                    <div class="empty-state" id="cfgEmptyFiltered" style="display: none;">No matching business types found</div>
                 </g:if>
+                <g:elseif test="${selectedJob}">
+                    <div class="empty-state">No input fields configured for <strong>${selectedJob.label}</strong> yet. Click <strong>Add Field</strong> above.</div>
+                </g:elseif>
                 <g:else>
-                    <div class="empty-state">No business types configured yet. Click <strong>Add Business Type</strong> to create one.</div>
+                    <div class="empty-state">Select or add a Job Name to configure its input fields.</div>
                 </g:else>
             </div>
         </section>
@@ -988,12 +1186,12 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
-<!-- Add Business Type Modal -->
+<!-- Modal 1: Add Business Type -->
 <div class="cfg-modal-overlay" id="addBizModal" role="dialog" aria-modal="true" aria-labelledby="addBizTitle">
     <section class="info-card cfg-modal-dialog">
         <div class="approval-card-header">
-            <h2 id="addBizTitle"><i class="bi bi-sliders"></i> Add Business Type</h2>
-            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleAddBizModal(false)" aria-label="Close">&times;</button>
+            <h2 id="addBizTitle"><i class="bi bi-briefcase-fill"></i> Add Business Type</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addBizModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="addBizForm">
             <div class="form-grid">
@@ -1014,7 +1212,7 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="customerMode">Customer Details Mode</label>
+                    <label class="form-label" for="customerMode">Default Customer Mode</label>
                     <select id="customerMode" name="customerMode" class="form-control eos-enhance-select">
                         <option value="WALK_IN" selected>Walk-in (No Customer Details)</option>
                         <option value="OPTIONAL">Optional Name &amp; Mobile</option>
@@ -1022,18 +1220,18 @@
                     </select>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="defaultFee">Default Fee / Price (&#8377;) <span class="req">*</span></label>
+                    <label class="form-label" for="defaultFee">Default Fee (&#8377;) <span class="req">*</span></label>
                     <input type="number" id="defaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="50.00" required/>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="paperSizesCsv">Sheet / Paper Sizes (Optional)</label>
+                    <label class="form-label" for="paperSizesCsv">Default Sheet Sizes (Optional)</label>
                     <input type="text" id="paperSizesCsv" name="paperSizesCsv" class="form-control" placeholder="e.g. A4, A3, A2, A1, Legal"/>
                 </div>
                 <div class="form-group full-span">
-                    <label class="form-label">Work &amp; Sheet Options</label>
+                    <label class="form-label">Starter Field Template Options</label>
                     <div class="check-grid">
                         <label class="check-item">
-                            <input type="checkbox" name="usesQuantity" value="true"/> Uses Copies / Quantity &amp; Price Per Copy
+                            <input type="checkbox" name="usesQuantity" value="true"/> Copies / Qty &amp; Price
                         </label>
                         <label class="check-item">
                             <input type="checkbox" name="includePrintSide" value="true"/> Print Side (Single / Double)
@@ -1044,14 +1242,111 @@
                     </div>
                 </div>
                 <div class="form-group full-span">
-                    <label class="form-label" for="servicesCsv">Service / Work Items (Optional, comma-separated)</label>
-                    <input type="text" id="servicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Standard Service, Express Service (defaults to Business Type Name if blank)"/>
+                    <label class="form-label" for="servicesCsv">Initial Job Names (Optional, comma-separated)</label>
+                    <input type="text" id="servicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Local Parcel, Speed Post, Document Courier"/>
                 </div>
             </div>
             <div class="form-footer-actions">
-                <button type="button" class="btn-cancel" onclick="toggleAddBizModal(false)">Cancel</button>
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('addBizModal', false)">Cancel</button>
                 <button type="submit" class="btn-save-cfg">
                     <i class="bi bi-check-circle-fill"></i> Save Business Type
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Modal 2: Add Job Name -->
+<div class="cfg-modal-overlay" id="addJobModal" role="dialog" aria-modal="true" aria-labelledby="addJobTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 540px;">
+        <div class="approval-card-header">
+            <h2 id="addJobTitle"><i class="bi bi-card-checklist"></i> Add Job Name</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addJobModal', false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveJobName')}" method="POST" class="form-body" id="addJobForm">
+            <input type="hidden" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
+            <div class="form-grid">
+                <div class="form-group full-span">
+                    <label class="form-label">Business Type</label>
+                    <input type="text" class="form-control" value="${selectedBiz?.label ?: ''}" readonly style="background: #eef4fc; font-weight: 700;"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="jobNameLabel">Job Name <span class="req">*</span></label>
+                    <input type="text" id="jobNameLabel" name="label" class="form-control" placeholder="e.g. A1 Plan Xerox, PAN Update" required maxlength="120"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="jobDefaultFee">Default Fee (&#8377;) <span class="req">*</span></label>
+                    <input type="number" id="jobDefaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="${selectedBiz?.defaultFee ?: 20.00}" required/>
+                </div>
+                <div class="form-group full-span">
+                    <label class="form-label" for="jobDescription">Short Subtitle (Optional)</label>
+                    <input type="text" id="jobDescription" name="description" class="form-control" placeholder="e.g. Blueprint / Jumbo copy" maxlength="160"/>
+                </div>
+                <div class="form-group full-span">
+                    <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
+                        <input type="checkbox" name="autoAddTemplateFields" value="true" checked/> Auto-add starter input fields from ${selectedBiz?.label ?: 'Business Type'}
+                    </label>
+                </div>
+            </div>
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('addJobModal', false)">Cancel</button>
+                <button type="submit" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save Job Name
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Modal 3: Add Input Field -->
+<div class="cfg-modal-overlay" id="addFieldModal" role="dialog" aria-modal="true" aria-labelledby="addFieldTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 580px;">
+        <div class="approval-card-header">
+            <h2 id="addFieldTitle"><i class="bi bi-input-cursor-text"></i> Add Input Field</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addFieldModal', false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveField')}" method="POST" class="form-body" id="addFieldForm">
+            <input type="hidden" name="jobNameId" value="${selectedJob?.id ?: ''}"/>
+            <input type="hidden" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
+            <div class="form-grid">
+                <div class="form-group full-span">
+                    <label class="form-label">Job Name</label>
+                    <input type="text" class="form-control" value="${selectedJob ? (selectedBiz?.label + ' → ' + selectedJob.label) : ''}" readonly style="background: #eef4fc; font-weight: 700;"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fieldLabelInput">Field Label <span class="req">*</span></label>
+                    <input type="text" id="fieldLabelInput" name="fieldLabel" class="form-control" placeholder="e.g. Sheet Size, Aadhaar No." required maxlength="100"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fieldTypeSelect">Input Type <span class="req">*</span></label>
+                    <select id="fieldTypeSelect" name="fieldType" class="form-control eos-enhance-select">
+                        <g:each in="${fieldTypeOptions}" var="opt">
+                            <option value="${opt.value}">${opt.label}</option>
+                        </g:each>
+                    </select>
+                </div>
+                <div class="form-group full-span" id="fieldOptionsGroup" style="display: none;">
+                    <label class="form-label" for="fieldOptionsCsv">Dropdown Options (comma-separated) <span class="req">*</span></label>
+                    <input type="text" id="fieldOptionsCsv" name="optionsCsv" class="form-control" placeholder="e.g. A4, A3, A2, A1, A0, Legal" maxlength="500"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fieldDefaultValue">Default Value (Optional)</label>
+                    <input type="text" id="fieldDefaultValue" name="defaultValue" class="form-control" placeholder="e.g. A4 or 1" maxlength="160"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="fieldPlaceholder">Placeholder (Optional)</label>
+                    <input type="text" id="fieldPlaceholder" name="placeholder" class="form-control" placeholder="Hint text shown inside input" maxlength="160"/>
+                </div>
+                <div class="form-group full-span">
+                    <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
+                        <input type="checkbox" name="required" value="true"/> Required field in Job Order form
+                    </label>
+                </div>
+            </div>
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('addFieldModal', false)">Cancel</button>
+                <button type="submit" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save Input Field
                 </button>
             </div>
         </form>
@@ -1061,12 +1356,12 @@
 <!-- Remove Confirmation Modal -->
 <div class="confirm-backdrop" id="removeConfigModal" role="dialog" aria-modal="true" aria-labelledby="removeModalTitle">
     <div class="confirm-modal">
-        <h3 id="removeModalTitle"><i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Remove Business Type?</h3>
-        <p id="removeModalMessage">Are you sure you want to remove this business type from Job Order creation?</p>
+        <h3 id="removeModalTitle"><i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Confirm Removal</h3>
+        <p id="removeModalMessage">Are you sure you want to remove this item?</p>
         <div class="confirm-actions">
             <button type="button" class="btn-cancel" onclick="closeRemoveModal()">Cancel</button>
             <form id="removeConfigForm" method="POST" style="margin: 0;">
-                <button type="submit" class="btn-remove-cfg" style="background: #dc2626; color: #ffffff; border-color: #dc2626; padding: 8px 16px;">
+                <button type="submit" class="btn-remove-confirm">
                     <i class="bi bi-trash3"></i> Yes, Remove
                 </button>
             </form>
@@ -1096,45 +1391,53 @@
         }
     }
 
-    var addBizModalTimer = null;
-    function toggleAddBizModal(open) {
-        var modal = document.getElementById('addBizModal');
+    var cfgModalTimers = {};
+    function toggleCfgModal(modalId, open, focusId) {
+        var modal = document.getElementById(modalId);
         if (!modal) return;
         var willOpen = (typeof open === 'boolean') ? open : !modal.classList.contains('open');
         closeAllEosSelects();
-        if (addBizModalTimer) {
-            clearTimeout(addBizModalTimer);
-            addBizModalTimer = null;
+        if (cfgModalTimers[modalId]) {
+            clearTimeout(cfgModalTimers[modalId]);
+            cfgModalTimers[modalId] = null;
         }
         if (willOpen) {
             modal.style.display = 'flex';
             modal.offsetHeight;
             modal.classList.add('open');
+            document.documentElement.style.overflow = 'hidden';
             document.body.style.overflow = 'hidden';
-            var inp = document.getElementById('bizLabel');
-            if (inp) inp.focus();
+            if (focusId) {
+                var inp = document.getElementById(focusId);
+                if (inp) inp.focus();
+            }
         } else {
             modal.classList.remove('open');
+            document.documentElement.style.overflow = '';
             document.body.style.overflow = '';
-            addBizModalTimer = setTimeout(function() {
+            cfgModalTimers[modalId] = setTimeout(function() {
                 if (!modal.classList.contains('open')) modal.style.display = '';
             }, 260);
         }
     }
 
-    var addBizModalEl = document.getElementById('addBizModal');
-    if (addBizModalEl) {
-        addBizModalEl.addEventListener('click', function(e) {
-            if (e.target === addBizModalEl) toggleAddBizModal(false);
-        });
-    }
+    ['addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('click', function(e) {
+                if (e.target === el) toggleCfgModal(id, false);
+            });
+        }
+    });
 
-    function openRemoveModal(actionUrl, label) {
+    function openRemoveModal(actionUrl, kindLabel, itemLabel) {
         var modal = document.getElementById('removeConfigModal');
         var form = document.getElementById('removeConfigForm');
+        var title = document.getElementById('removeModalTitle');
         var msg = document.getElementById('removeModalMessage');
         if (form) form.action = actionUrl;
-        if (msg) msg.textContent = 'Remove "' + (label || 'this business type') + '" from available Job Order business types?';
+        if (title) title.innerHTML = '<i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Remove ' + kindLabel + '?';
+        if (msg) msg.textContent = 'Remove "' + (itemLabel || kindLabel) + '" from Master Configuration?';
         if (modal) modal.classList.add('show');
     }
 
@@ -1261,6 +1564,36 @@
         initEosSelect(enhanceTargets[s]);
     }
 
+    var fieldTypeSelectEl = document.getElementById('fieldTypeSelect');
+    var fieldOptionsGroupEl = document.getElementById('fieldOptionsGroup');
+    var fieldOptionsCsvEl = document.getElementById('fieldOptionsCsv');
+    function syncFieldOptionsVisibility() {
+        if (!fieldTypeSelectEl || !fieldOptionsGroupEl) return;
+        var isSelect = fieldTypeSelectEl.value === 'SELECT';
+        fieldOptionsGroupEl.style.display = isSelect ? '' : 'none';
+        if (fieldOptionsCsvEl) fieldOptionsCsvEl.required = isSelect;
+    }
+    if (fieldTypeSelectEl) {
+        fieldTypeSelectEl.addEventListener('change', syncFieldOptionsVisibility);
+        syncFieldOptionsVisibility();
+    }
+
+    function wirePanelSearch(inputId, listId) {
+        var inp = document.getElementById(inputId);
+        var list = document.getElementById(listId);
+        if (!inp || !list) return;
+        inp.addEventListener('input', function() {
+            var q = inp.value.trim().toLowerCase();
+            var rows = list.querySelectorAll('.master-row');
+            for (var i = 0; i < rows.length; i++) {
+                var txt = rows[i].getAttribute('data-search') || rows[i].textContent.toLowerCase();
+                rows[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+            }
+        });
+    }
+    wirePanelSearch('bizListSearch', 'bizMasterList');
+    wirePanelSearch('jobListSearch', 'jobMasterList');
+
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.eos-select')) closeAllEosSelects();
         var wrap = document.getElementById('profileMenuWrap');
@@ -1271,34 +1604,11 @@
         if (e.key === 'Escape') {
             if (closeAllEosSelects()) return;
             closeRemoveModal();
-            toggleAddBizModal(false);
+            toggleCfgModal('addBizModal', false);
+            toggleCfgModal('addJobModal', false);
+            toggleCfgModal('addFieldModal', false);
         }
     });
-
-    var cfgSearchInput = document.getElementById('cfgSearchInput');
-    var cfgRows = document.querySelectorAll('#cfgTable tbody tr');
-    var cfgTableWrap = document.getElementById('cfgTableWrap');
-    var cfgEmptyFiltered = document.getElementById('cfgEmptyFiltered');
-    var cfgCountBadge = document.getElementById('cfgCountBadge');
-    if (cfgSearchInput) {
-        cfgSearchInput.addEventListener('input', function() {
-            var q = cfgSearchInput.value.trim().toLowerCase();
-            var visible = 0;
-            for (var i = 0; i < cfgRows.length; i++) {
-                var txt = (cfgRows[i].textContent || '').toLowerCase();
-                var show = !q || txt.indexOf(q) !== -1;
-                cfgRows[i].style.display = show ? '' : 'none';
-                if (show) visible++;
-            }
-            if (cfgCountBadge) {
-                cfgCountBadge.textContent = q ? (visible + ' of ' + cfgRows.length) : (cfgRows.length + ' Configured');
-            }
-            if (cfgTableWrap && cfgEmptyFiltered) {
-                cfgTableWrap.style.display = visible > 0 ? '' : 'none';
-                cfgEmptyFiltered.style.display = visible > 0 ? 'none' : '';
-            }
-        });
-    }
 
     var sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
     var appSidebar = document.getElementById('appSidebar');

@@ -7,6 +7,8 @@ class BusinessTypeConfig implements Serializable {
         servicesJson sqlType: 'text'
     }
 
+    static hasMany = [jobNames: JobNameConfig]
+
     String code
     String label
     String subLabel

@@ -138,11 +138,11 @@
 
         .reg-main {
             width: 63%;
-            padding: 22px 30px;
+            padding: 26px 30px;
             background: #ffffff;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
         }
 
         .top-row {
@@ -176,8 +176,9 @@
             border-radius: 999px;
         }
 
-        /* Section Switcher: Customer Registration / Agent Registration */
+        /* Section Switcher: Agent Registration / Customer Registration */
         .section-switcher {
+            position: relative;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
@@ -187,7 +188,26 @@
             border-radius: 14px;
             margin-bottom: 14px;
         }
+        .section-slider {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: calc((100% - 20px) / 2);
+            height: calc(100% - 10px);
+            background: #ffffff;
+            border: 1.5px solid #cfe0f7;
+            border-radius: 10px;
+            box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .section-switcher.is-customer .section-slider {
+            transform: translateX(calc(100% + 10px));
+        }
         .section-tab {
+            position: relative;
+            z-index: 1;
             border: 1.5px solid transparent;
             background: transparent;
             border-radius: 10px;
@@ -197,18 +217,15 @@
             gap: 10px;
             text-align: left;
             cursor: pointer;
-            transition: all 0.22s var(--ease-fluid);
+            transition: color 0.18s ease, background-color 0.18s ease;
             color: var(--slate-600);
         }
-        .section-tab:hover {
-            background: rgba(255, 255, 255, 0.7);
+        .section-tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.55);
             color: var(--navy-900);
         }
         .section-tab.active {
-            background: #ffffff;
-            border-color: #cfe0f7;
             color: var(--navy-900);
-            box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
         }
         .section-tab-icon {
             width: 32px;
@@ -240,16 +257,16 @@
             margin-top: 2px;
         }
 
+        .section-stage {
+            width: 100%;
+            min-height: 420px;
+        }
         .reg-section {
             display: none;
-            animation: sectionFade 0.3s var(--ease-fluid);
+            width: 100%;
         }
         .reg-section.active {
             display: block;
-        }
-        @keyframes sectionFade {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .reg-title { font-size: 21px; font-weight: 800; margin: 0 0 2px 0; color: var(--navy-900); }
@@ -385,21 +402,6 @@
             from { opacity: 0; transform: translateY(-10px); }
             to { opacity: 1; transform: translateY(0); }
         }
-        .reg-remember-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin: 4px 0 10px;
-            font-size: 12.5px;
-            color: var(--slate-600);
-        }
-        .reg-remember-row label {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            cursor: pointer;
-            font-weight: 500;
-        }
         .btn-register-submit {
             width: 100%;
             height: 42px;
@@ -419,6 +421,21 @@
             transition: all 0.2s;
         }
         .btn-register-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-register-submit:disabled,
+        .btn-register-submit.is-submitting {
+            opacity: 0.78;
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: none;
+            box-shadow: none;
+        }
+        @keyframes btnSpin {
+            to { transform: rotate(360deg); }
+        }
+        .btn-spin {
+            display: inline-block;
+            animation: btnSpin 0.7s linear infinite;
+        }
 
         .card-bottom-link {
             text-align: center;
@@ -437,6 +454,13 @@
             .reg-sidebar, .reg-main { width: 100%; }
             .reg-main { padding: 24px 20px; }
             .input-grid-2, .section-switcher { grid-template-columns: 1fr; }
+            .section-stage { min-height: 0; }
+            .section-slider { display: none; }
+            .section-tab.active {
+                background: #ffffff;
+                border-color: #cfe0f7;
+                box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
+            }
         }
     </style>
 </head>
@@ -492,7 +516,8 @@
         </div>
 
         <!-- Two Registration Sections Switcher (Agent first, Customer next) -->
-        <div class="section-switcher" role="tablist" aria-label="Registration Sections">
+        <div class="section-switcher ${activeSection == 'customer' ? 'is-customer' : ''}" id="regSectionSwitcher" role="tablist" aria-label="Registration Sections">
+            <span class="section-slider" aria-hidden="true"></span>
             <button type="button"
                     class="section-tab ${activeSection != 'customer' ? 'active' : ''}"
                     id="tabAgentRegister"
@@ -520,8 +545,9 @@
             </button>
         </div>
 
+        <div class="section-stage">
         <!-- Section 1: Agent Registration -->
-        <section id="agentRegisterSection" class="reg-section ${activeSection != 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabAgentRegister">
+        <section id="agentRegisterSection" class="reg-section ${activeSection != 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabAgentRegister" aria-hidden="${activeSection != 'customer' ? 'false' : 'true'}">
             <h2 class="reg-title">Agent Registration</h2>
             <p class="reg-subtitle">Enter your center &amp; agent details to submit for Admin approval</p>
 
@@ -596,13 +622,7 @@
                     </div>
                 </div>
 
-                <div class="reg-remember-row">
-                    <label>
-                        <input type="checkbox" id="agentRegRememberMe" name="rememberMe" value="true"/> Remember me
-                    </label>
-                </div>
-
-                <button type="submit" class="btn-register-submit">
+                <button type="submit" class="btn-register-submit" style="margin-top: 8px;">
                     Submit Agent Registration <i class="bi bi-arrow-right"></i>
                 </button>
 
@@ -613,7 +633,7 @@
         </section>
 
         <!-- Section 2: Customer Registration -->
-        <section id="customerRegisterSection" class="reg-section ${activeSection == 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabCustomerRegister">
+        <section id="customerRegisterSection" class="reg-section ${activeSection == 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabCustomerRegister" aria-hidden="${activeSection == 'customer' ? 'false' : 'true'}">
             <h2 class="reg-title">Customer Registration</h2>
             <p class="reg-subtitle">Create your personal EOS customer account for immediate portal access</p>
 
@@ -673,13 +693,7 @@
                     </div>
                 </div>
 
-                <div class="reg-remember-row">
-                    <label>
-                        <input type="checkbox" id="custRegRememberMe" name="rememberMe" value="true"/> Remember me
-                    </label>
-                </div>
-
-                <button type="submit" class="btn-register-submit">
+                <button type="submit" class="btn-register-submit" style="margin-top: 8px;">
                     Create Customer Account <i class="bi bi-arrow-right"></i>
                 </button>
 
@@ -688,6 +702,7 @@
                 </div>
             </form>
         </section>
+        </div>
     </div>
 </div>
 
@@ -736,27 +751,33 @@ function togglePassword(inputId, iconId) {
 
 function switchRegisterSection(type) {
     var isAgent = type === 'agent';
+    var switcher = document.getElementById('regSectionSwitcher');
     var custTab = document.getElementById('tabCustomerRegister');
     var agentTab = document.getElementById('tabAgentRegister');
     var custSec = document.getElementById('customerRegisterSection');
     var agentSec = document.getElementById('agentRegisterSection');
     var pill = document.getElementById('regOnboardingPill');
 
+    if (!custSec || !agentSec) return;
+    var incomingSec = isAgent ? agentSec : custSec;
+    if (incomingSec.classList.contains('active')) return;
+
+    if (switcher) {
+        switcher.classList.toggle('is-customer', !isAgent);
+    }
     if (custTab && agentTab) {
         custTab.classList.toggle('active', !isAgent);
         custTab.setAttribute('aria-selected', !isAgent ? 'true' : 'false');
         agentTab.classList.toggle('active', isAgent);
         agentTab.setAttribute('aria-selected', isAgent ? 'true' : 'false');
     }
-    if (custSec && agentSec) {
-        custSec.classList.toggle('active', !isAgent);
-        agentSec.classList.toggle('active', isAgent);
-    }
+    custSec.classList.toggle('active', !isAgent);
+    custSec.setAttribute('aria-hidden', isAgent ? 'true' : 'false');
+    agentSec.classList.toggle('active', isAgent);
+    agentSec.setAttribute('aria-hidden', isAgent ? 'false' : 'true');
     if (pill) {
         pill.textContent = isAgent ? 'Agent Onboarding' : 'Customer Onboarding';
     }
-    var focusTarget = document.getElementById(isAgent ? 'regShopName' : 'custFullName');
-    if (focusTarget) focusTarget.focus();
 }
 
 function wireRegisterValidation(formId, rules, pwId, confirmId, confirmRuleIndex) {
@@ -799,6 +820,10 @@ function wireRegisterValidation(formId, rules, pwId, confirmId, confirmRuleIndex
     });
 
     form.addEventListener('submit', function(e) {
+        if (form.dataset.submitting === 'true') {
+            e.preventDefault();
+            return;
+        }
         form.dataset.submitted = 'true';
         var firstBad = null;
         rules.forEach(function(rule) {
@@ -809,6 +834,15 @@ function wireRegisterValidation(formId, rules, pwId, confirmId, confirmRuleIndex
         if (firstBad) {
             e.preventDefault();
             firstBad.focus();
+            return;
+        }
+        form.dataset.submitting = 'true';
+        var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitBtn) {
+            if (!submitBtn.dataset.origHtml) submitBtn.dataset.origHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-submitting');
+            submitBtn.innerHTML = '<i class="bi bi-arrow-repeat btn-spin"></i> Submitting...';
         }
     });
 
@@ -860,64 +894,19 @@ var agentRules = [
 
 wireRegisterValidation('agentRegisterForm', agentRules, 'regPassword', 'regConfirmPassword', 5);
 
-(function setupRememberMeRegister() {
-    var configs = [
-        {
-            formId: 'agentRegisterForm',
-            checkId: 'agentRegRememberMe',
-            storageKey: 'eos_remember_reg_agent',
-            loginKey: 'eos_remember_login_agent',
-            emailId: 'regEmail',
-            fields: ['regShopName', 'regLicenseNumber', 'regFullName', 'regMobile', 'regEmail']
-        },
-        {
-            formId: 'customerRegisterForm',
-            checkId: 'custRegRememberMe',
-            storageKey: 'eos_remember_reg_customer',
-            loginKey: 'eos_remember_login_customer',
-            emailId: 'custEmail',
-            fields: ['custFullName', 'custMobile', 'custEmail']
+window.addEventListener('pageshow', function() {
+    ['agentRegisterForm', 'customerRegisterForm'].forEach(function(id) {
+        var f = document.getElementById(id);
+        if (!f) return;
+        f.dataset.submitting = '';
+        var btn = f.querySelector('button[type="submit"], input[type="submit"]');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-submitting');
+            if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
         }
-    ];
-
-    configs.forEach(function(cfg) {
-        var form = document.getElementById(cfg.formId);
-        var chk = document.getElementById(cfg.checkId);
-        if (!form || !chk) return;
-
-        try {
-            var raw = localStorage.getItem(cfg.storageKey);
-            if (raw) {
-                var saved = JSON.parse(raw);
-                chk.checked = true;
-                cfg.fields.forEach(function(id) {
-                    var el = document.getElementById(id);
-                    if (el && saved[id] && !el.value) el.value = saved[id];
-                });
-            }
-        } catch (ignored) {}
-
-        form.addEventListener('submit', function(e) {
-            if (e.defaultPrevented) return;
-            try {
-                if (chk.checked) {
-                    var payload = {};
-                    cfg.fields.forEach(function(id) {
-                        var el = document.getElementById(id);
-                        if (el) payload[id] = el.value.trim();
-                    });
-                    localStorage.setItem(cfg.storageKey, JSON.stringify(payload));
-                    var emailEl = document.getElementById(cfg.emailId);
-                    if (emailEl && emailEl.value.trim()) {
-                        localStorage.setItem(cfg.loginKey, emailEl.value.trim().toLowerCase());
-                    }
-                } else {
-                    localStorage.removeItem(cfg.storageKey);
-                }
-            } catch (ignored) {}
-        });
     });
-})();
+});
 </script>
 
 </body>

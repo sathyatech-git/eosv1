@@ -1,12 +1,6 @@
 package com.esevai
 
-import jakarta.servlet.http.Cookie
-import java.net.URLEncoder
-import java.nio.charset.StandardCharsets
-
 class UserController {
-
-    private static final int REMEMBER_MAX_AGE = 30 * 24 * 60 * 60
 
     UserService userService
     EmailService emailService
@@ -68,7 +62,6 @@ class UserController {
     def saveRegistration() {
         String accountType = params.accountType?.toString()?.trim()?.toUpperCase() ?: 'AGENT'
         String sectionParam = (accountType == 'CUSTOMER') ? 'customer' : 'agent'
-        boolean rememberMe = ['true', 'on', '1', 'yes'].contains(params.rememberMe?.toString()?.trim()?.toLowerCase())
 
         if (params.confirmPassword != null && params.password != params.confirmPassword) {
             flash.error = 'Password and Confirm Password do not match.'
@@ -81,23 +74,6 @@ class UserController {
             : userService.registerShopOwner(params)
 
         if (result.success) {
-            String email = params.email?.trim()?.toLowerCase()
-            if (rememberMe && email) {
-                Cookie idCookie = new Cookie("eos_remember_id_${sectionParam}", URLEncoder.encode(email, StandardCharsets.UTF_8))
-                idCookie.path = '/'
-                idCookie.maxAge = REMEMBER_MAX_AGE
-                response.addCookie(idCookie)
-
-                Cookie typeCookie = new Cookie('eos_remember_type', sectionParam)
-                typeCookie.path = '/'
-                typeCookie.maxAge = REMEMBER_MAX_AGE
-                response.addCookie(typeCookie)
-            } else {
-                Cookie clearId = new Cookie("eos_remember_id_${sectionParam}", '')
-                clearId.path = '/'
-                clearId.maxAge = 0
-                response.addCookie(clearId)
-            }
             flash.message = result.message
             redirect(controller: 'auth', action: 'login', params: [type: sectionParam])
         } else {

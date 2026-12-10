@@ -140,7 +140,7 @@
             padding: 32px 38px;
             display: flex;
             flex-direction: column;
-            justify-content: center;
+            justify-content: flex-start;
             background: #ffffff;
         }
         .top-row {
@@ -174,8 +174,9 @@
             border-radius: 999px;
         }
 
-        /* Section Switcher: Customer Login / Agent Login */
+        /* Section Switcher: Agent Login / Customer Login */
         .section-switcher {
+            position: relative;
             display: grid;
             grid-template-columns: 1fr 1fr;
             gap: 10px;
@@ -185,7 +186,26 @@
             border-radius: 14px;
             margin-bottom: 20px;
         }
+        .section-slider {
+            position: absolute;
+            top: 5px;
+            left: 5px;
+            width: calc((100% - 20px) / 2);
+            height: calc(100% - 10px);
+            background: #ffffff;
+            border: 1.5px solid #cfe0f7;
+            border-radius: 10px;
+            box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
+            transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .section-switcher.is-customer .section-slider {
+            transform: translateX(calc(100% + 10px));
+        }
         .section-tab {
+            position: relative;
+            z-index: 1;
             border: 1.5px solid transparent;
             background: transparent;
             border-radius: 10px;
@@ -195,18 +215,15 @@
             gap: 10px;
             text-align: left;
             cursor: pointer;
-            transition: all 0.22s var(--ease-fluid);
+            transition: color 0.18s ease, background-color 0.18s ease;
             color: var(--slate-600);
         }
-        .section-tab:hover {
-            background: rgba(255, 255, 255, 0.7);
+        .section-tab:not(.active):hover {
+            background: rgba(255, 255, 255, 0.55);
             color: var(--navy-900);
         }
         .section-tab.active {
-            background: #ffffff;
-            border-color: #cfe0f7;
             color: var(--navy-900);
-            box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
         }
         .section-tab-icon {
             width: 34px;
@@ -238,16 +255,15 @@
             margin-top: 2px;
         }
 
+        .section-stage {
+            width: 100%;
+        }
         .auth-section {
             display: none;
-            animation: sectionFade 0.3s var(--ease-fluid);
+            width: 100%;
         }
         .auth-section.active {
             display: block;
-        }
-        @keyframes sectionFade {
-            from { opacity: 0; transform: translateY(8px); }
-            to { opacity: 1; transform: translateY(0); }
         }
 
         .brand-header { margin-bottom: 18px; }
@@ -381,7 +397,7 @@
 
         .options-row {
             display: flex;
-            justify-content: space-between;
+            justify-content: flex-start;
             align-items: center;
             font-size: 13px;
             margin-bottom: 20px;
@@ -408,6 +424,21 @@
             transition: all 0.2s;
         }
         .btn-submit:hover { filter: brightness(1.06); transform: translateY(-1px); }
+        .btn-submit:disabled,
+        .btn-submit.is-submitting {
+            opacity: 0.78;
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: none;
+            box-shadow: none;
+        }
+        @keyframes btnSpin {
+            to { transform: rotate(360deg); }
+        }
+        .btn-spin {
+            display: inline-block;
+            animation: btnSpin 0.7s linear infinite;
+        }
 
         .bottom-link {
             text-align: center;
@@ -425,6 +456,12 @@
             .auth-aside { display: none; }
             .login-main { padding: 28px 22px; }
             .section-switcher { grid-template-columns: 1fr; }
+            .section-slider { display: none; }
+            .section-tab.active {
+                background: #ffffff;
+                border-color: #cfe0f7;
+                box-shadow: 0 6px 16px -6px rgba(11, 46, 107, 0.18);
+            }
         }
     </style>
 </head>
@@ -473,7 +510,8 @@
         </div>
 
         <!-- Two Login Sections Switcher (Agent first, Customer next) -->
-        <div class="section-switcher" role="tablist" aria-label="Login Sections">
+        <div class="section-switcher ${activeSection == 'customer' ? 'is-customer' : ''}" id="loginSectionSwitcher" role="tablist" aria-label="Login Sections">
+            <span class="section-slider" aria-hidden="true"></span>
             <button type="button"
                     class="section-tab ${activeSection != 'customer' ? 'active' : ''}"
                     id="tabAgentLogin"
@@ -501,8 +539,9 @@
             </button>
         </div>
 
+        <div class="section-stage">
         <!-- Section 1: Agent Login -->
-        <section id="agentLoginSection" class="auth-section ${activeSection != 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabAgentLogin">
+        <section id="agentLoginSection" class="auth-section ${activeSection != 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabAgentLogin" aria-hidden="${activeSection != 'customer' ? 'false' : 'true'}">
             <div class="brand-header">
                 <h1>Agent Login</h1>
                 <p>Enter your agent or center credentials to open your workspace</p>
@@ -544,7 +583,6 @@
                     <label style="display: flex; align-items: center; gap: 7px; cursor: pointer;">
                         <input type="checkbox" id="agentRememberMe" name="rememberMe" value="true" ${rememberAgentChecked ? 'checked="checked"' : ''}/> Remember me
                     </label>
-                    <a href="${createLink(uri: '/')}">Portal Home</a>
                 </div>
 
                 <button type="submit" class="btn-submit">
@@ -558,7 +596,7 @@
         </section>
 
         <!-- Section 2: Customer Login -->
-        <section id="customerLoginSection" class="auth-section ${activeSection == 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabCustomerLogin">
+        <section id="customerLoginSection" class="auth-section ${activeSection == 'customer' ? 'active' : ''}" role="tabpanel" aria-labelledby="tabCustomerLogin" aria-hidden="${activeSection == 'customer' ? 'false' : 'true'}">
             <div class="brand-header">
                 <h1>Customer Login</h1>
                 <p>Enter your customer credentials to access your EOS dashboard</p>
@@ -596,7 +634,6 @@
                     <label style="display: flex; align-items: center; gap: 7px; cursor: pointer;">
                         <input type="checkbox" id="custRememberMe" name="rememberMe" value="true" ${rememberCustomerChecked ? 'checked="checked"' : ''}/> Remember me
                     </label>
-                    <a href="${createLink(uri: '/')}">Portal Home</a>
                 </div>
 
                 <button type="submit" class="btn-submit">
@@ -608,6 +645,7 @@
                 </div>
             </form>
         </section>
+        </div>
     </main>
 </div>
 
@@ -656,27 +694,33 @@ function togglePassword(inputId, iconId) {
 
 function switchLoginSection(type) {
     var isAgent = type === 'agent';
+    var switcher = document.getElementById('loginSectionSwitcher');
     var custTab = document.getElementById('tabCustomerLogin');
     var agentTab = document.getElementById('tabAgentLogin');
     var custSec = document.getElementById('customerLoginSection');
     var agentSec = document.getElementById('agentLoginSection');
     var pill = document.getElementById('loginPortalPill');
 
+    if (!custSec || !agentSec) return;
+    var incomingSec = isAgent ? agentSec : custSec;
+    if (incomingSec.classList.contains('active')) return;
+
+    if (switcher) {
+        switcher.classList.toggle('is-customer', !isAgent);
+    }
     if (custTab && agentTab) {
         custTab.classList.toggle('active', !isAgent);
         custTab.setAttribute('aria-selected', !isAgent ? 'true' : 'false');
         agentTab.classList.toggle('active', isAgent);
         agentTab.setAttribute('aria-selected', isAgent ? 'true' : 'false');
     }
-    if (custSec && agentSec) {
-        custSec.classList.toggle('active', !isAgent);
-        agentSec.classList.toggle('active', isAgent);
-    }
+    custSec.classList.toggle('active', !isAgent);
+    custSec.setAttribute('aria-hidden', isAgent ? 'true' : 'false');
+    agentSec.classList.toggle('active', isAgent);
+    agentSec.setAttribute('aria-hidden', isAgent ? 'false' : 'true');
     if (pill) {
         pill.textContent = isAgent ? 'Agent Portal' : 'Customer Portal';
     }
-    var focusTarget = document.getElementById(isAgent ? 'agentIdentifierField' : 'custIdentifierField');
-    if (focusTarget) focusTarget.focus();
 }
 
 function wireLoginValidation(formId, fields) {
@@ -706,6 +750,10 @@ function wireLoginValidation(formId, fields) {
     });
 
     form.addEventListener('submit', function(e) {
+        if (form.dataset.submitting === 'true') {
+            e.preventDefault();
+            return;
+        }
         form.dataset.submitted = 'true';
         var firstBad = null;
         fields.forEach(function(item) {
@@ -716,6 +764,15 @@ function wireLoginValidation(formId, fields) {
         if (firstBad) {
             e.preventDefault();
             firstBad.focus();
+            return;
+        }
+        form.dataset.submitting = 'true';
+        var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+        if (submitBtn) {
+            if (!submitBtn.dataset.origHtml) submitBtn.dataset.origHtml = submitBtn.innerHTML;
+            submitBtn.disabled = true;
+            submitBtn.classList.add('is-submitting');
+            submitBtn.innerHTML = '<i class="bi bi-arrow-repeat btn-spin"></i> Signing In...';
         }
     });
 }
@@ -765,7 +822,19 @@ wireLoginValidation('agentLoginForm', [
 window.addEventListener('pageshow', function(e) {
     if (e.persisted) {
         window.location.reload();
+        return;
     }
+    ['agentLoginForm', 'customerLoginForm'].forEach(function(id) {
+        var f = document.getElementById(id);
+        if (!f) return;
+        f.dataset.submitting = '';
+        var btn = f.querySelector('button[type="submit"], input[type="submit"]');
+        if (btn) {
+            btn.disabled = false;
+            btn.classList.remove('is-submitting');
+            if (btn.dataset.origHtml) btn.innerHTML = btn.dataset.origHtml;
+        }
+    });
 });
 </script>
 

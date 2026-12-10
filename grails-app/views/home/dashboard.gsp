@@ -794,6 +794,13 @@
             font-weight: 600;
             cursor: pointer;
         }
+        form button[type="submit"]:disabled,
+        form button[type="submit"].is-submitting {
+            opacity: 0.72;
+            cursor: not-allowed;
+            pointer-events: none;
+            transform: none;
+        }
         .empty-state {
             text-align: center;
             padding: 26px 16px;
@@ -1438,6 +1445,38 @@
             closeProfileMenu();
         }
     });
+
+    (function protectDashboardFormMultiTap() {
+        var postForms = document.querySelectorAll('form[method="POST"]');
+        for (var i = 0; i < postForms.length; i++) {
+            (function(form) {
+                form.addEventListener('submit', function(e) {
+                    if (form.dataset.submitting === 'true') {
+                        e.preventDefault();
+                        return;
+                    }
+                    if (e.defaultPrevented) return;
+                    form.dataset.submitting = 'true';
+                    var submitBtn = form.querySelector('button[type="submit"], input[type="submit"]');
+                    if (submitBtn) {
+                        submitBtn.disabled = true;
+                        submitBtn.classList.add('is-submitting');
+                    }
+                });
+            })(postForms[i]);
+        }
+        window.addEventListener('pageshow', function() {
+            for (var i = 0; i < postForms.length; i++) {
+                var f = postForms[i];
+                f.dataset.submitting = '';
+                var btn = f.querySelector('button[type="submit"], input[type="submit"]');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.classList.remove('is-submitting');
+                }
+            }
+        });
+    })();
 </script>
 
 </body>

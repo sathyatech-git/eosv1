@@ -102,9 +102,7 @@ class AuthController {
         session.shop = freshUser?.shop
         session.rememberMe = rememberMe
         session.lastActiveTime = System.currentTimeMillis()
-        if (rememberMe) {
-            session.setMaxInactiveInterval(REMEMBER_MAX_AGE)
-        }
+        session.setMaxInactiveInterval(rememberMe ? REMEMBER_MAX_AGE : (12 * 60 * 60))
     }
 
     def logout() {

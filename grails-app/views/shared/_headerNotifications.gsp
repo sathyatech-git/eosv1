@@ -265,7 +265,7 @@
             id: 'n3',
             icon: 'bi-shield-check',
             title: 'Portal Security Active',
-            message: 'Your EOS account is protected with inactivity session timeout.',
+            message: 'Your EOS account session security is active.',
             time: 'Today'
         }
     ];

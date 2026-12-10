@@ -47,28 +47,7 @@ class UserActivityInterceptor {
 
         if (loggedUser) {
             if (!uri.startsWith('/logout') && !uri.startsWith('/auth') && !uri.startsWith('/verify-otp')) {
-                Long lastActive = session.lastActiveTime as Long
-                long now = System.currentTimeMillis()
-                boolean isRemembered = (session.rememberMe == true)
-                // 5-minute inactivity session timeout (skipped when Remember Me is active)
-                if (!isRemembered && lastActive != null && (now - lastActive > 5 * 60 * 1000)) {
-                    if (loggedUser.id) {
-                        try {
-                            User.withTransaction {
-                                User u = User.get(loggedUser.id)
-                                if (u) {
-                                    u.requireOtpOnLogin = true
-                                    u.save(flush: true)
-                                }
-                            }
-                        } catch (Exception ignored) {}
-                    }
-                    session.invalidate()
-                    flash.error = 'You were logged out due to 5 minutes of inactivity. Please verify OTP to sign back in.'
-                    redirect(controller: 'auth', action: 'login', params: [timeout: 'inactivity', uid: loggedUser.id])
-                    return false
-                }
-                session.lastActiveTime = now
+                session.lastActiveTime = System.currentTimeMillis()
             }
         }
 

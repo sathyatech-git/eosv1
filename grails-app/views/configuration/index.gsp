@@ -42,8 +42,8 @@
             font-family: var(--font-sans);
             background: var(--sky-bg);
             color: var(--text-dark);
-            min-height: 100vh;
-            overflow-x: clip;
+            height: 100vh;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
@@ -256,7 +256,9 @@
         .main-canvas {
             flex: 1;
             min-width: 0;
-            padding: 22px 26px 32px;
+            min-height: 0;
+            overflow: hidden;
+            padding: 22px 26px 22px;
             display: flex;
             flex-direction: column;
             gap: 18px;
@@ -365,10 +367,12 @@
             display: grid;
             grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr);
             gap: 16px;
-            align-items: start;
+            align-items: stretch;
+            flex: 1;
+            min-height: 0;
         }
         .cfg-view-pane { display: none; }
-        .cfg-view-pane.active { display: block; }
+        .cfg-view-pane.active { display: flex; flex-direction: column; flex: 1; min-height: 0; }
         .cfg-section-card {
             background: #ffffff;
             border: 1px solid var(--slate-200);
@@ -529,6 +533,7 @@
             display: flex;
             flex-direction: column;
             min-width: 0;
+            min-height: 0;
             overflow: hidden;
         }
         .master-panel-head {
@@ -629,7 +634,8 @@
             display: flex;
             flex-direction: column;
             gap: 6px;
-            max-height: 540px;
+            flex: 1;
+            min-height: 0;
             overflow-y: auto;
         }
         .master-row {
@@ -1522,15 +1528,15 @@
                 </div>
                 <g:if test="${routingJobs}">
                     <div class="cfg-table-wrap">
-                        <table class="cfg-table" id="routingTable">
+                        <table class="cfg-table" id="routingTable" style="table-layout: fixed;">
                             <thead>
                                 <tr>
-                                    <th>Job Name</th>
-                                    <th>Business Type</th>
-                                    <th>Routing Mode</th>
-                                    <th>Partner / Desk</th>
-                                    <th>Price (&#8377;)</th>
-                                    <th style="text-align: right;">Action</th>
+                                    <th style="width: 22%;">Job Name</th>
+                                    <th style="width: 15%;">Business Type</th>
+                                    <th style="width: 18%;">Routing Mode</th>
+                                    <th style="width: 23%;">Partner / Desk</th>
+                                    <th style="width: 12%;">Price (&#8377;)</th>
+                                    <th style="width: 10%; text-align: right;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>

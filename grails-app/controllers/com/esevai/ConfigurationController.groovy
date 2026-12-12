@@ -36,7 +36,7 @@ class ConfigurationController {
         [value: 'TEXTAREA', label: 'Multi-line Notes']
     ]
 
-    def index(Long bizId, Long jobId) {
+    def index(Long bizId, Long jobId, String tab) {
         User user = resolveCurrentUser()
         if (!user) return
 
@@ -47,22 +47,97 @@ class ConfigurationController {
         List<JobNameConfig> jobNames = selectedBiz ? businessTypeService.listJobNamesForBusinessType(selectedBiz.id) : []
         JobNameConfig selectedJob = (jobId ? jobNames.find { it.id == jobId } : null) ?: (jobNames ? jobNames[0] : null)
         List<JobFieldConfig> jobFields = selectedJob ? businessTypeService.listFieldsForJobName(selectedJob.id) : []
+        List<JobNameConfig> unmappedJobs = businessTypeService.listUnmappedJobNames()
+        List<JobNameConfig> mappedJobs = businessTypeService.listMappedJobNames()
+        List<JobNameConfig> routingJobs = businessTypeService.listAllActiveJobNames()
+        String activeTab = ['master', 'mapping', 'routing'].contains(tab) ? tab : 'master'
 
         render(view: 'index', model: [
             user: user,
             shop: user.shop,
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
+            activeTab: activeTab,
             businessTypes: businessTypes,
             selectedBiz: selectedBiz,
             jobNames: jobNames,
             selectedJob: selectedJob,
             jobFields: jobFields,
+            unmappedJobs: unmappedJobs,
+            mappedJobs: mappedJobs,
+            routingJobs: routingJobs,
             jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
             fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
             iconOptions: ICON_OPTIONS,
             fieldTypeOptions: FIELD_TYPE_OPTIONS
         ])
+    }
+
+    @Transactional
+    def saveMaster() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.saveBusinessMaster(params)
+        if (result.success) {
+            BusinessTypeConfig cfg = result.config as BusinessTypeConfig
+            new AuditLog(
+                user: user,
+                action: 'BUSINESS_MASTER_SAVED',
+                entityName: cfg ? 'BusinessTypeConfig' : 'JobNameConfig',
+                entityId: cfg?.id,
+                details: "User [${user.username}] saved Business Master: ${result.message}"
+            ).save(flush: true)
+            flash.message = result.message
+            Map redir = [tab: result.suggestTab ?: 'master']
+            if (cfg?.id) redir.bizId = cfg.id
+            redirect(action: 'index', params: redir)
+        } else {
+            flash.error = result.message
+            redirect(action: 'index', params: [tab: 'master'])
+        }
+    }
+
+    @Transactional
+    def mapJob() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.mapJobNameToBusinessType(params.long('jobId'), params.long('businessTypeId'))
+        if (result.success) {
+            flash.message = result.message
+        } else {
+            flash.error = result.message
+        }
+        redirect(action: 'index', params: [tab: 'mapping', mapFilter: params.mapFilter ?: 'new'])
+    }
+
+    @Transactional
+    def unmapJob(Long id) {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.unmapJobName(id)
+        if (result.success) {
+            flash.message = result.message
+        } else {
+            flash.error = result.message
+        }
+        redirect(action: 'index', params: [tab: 'mapping', mapFilter: 'existing'])
+    }
+
+    @Transactional
+    def saveRouting() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Map result = businessTypeService.updateJobRouting(params.long('jobId'), params)
+        if (result.success) {
+            flash.message = result.message
+        } else {
+            flash.error = result.message
+        }
+        redirect(action: 'index', params: [tab: 'routing', routeFilter: params.routeFilter ?: 'all'])
     }
 
     @Transactional

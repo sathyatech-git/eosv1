@@ -360,13 +360,167 @@
             box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
         }
 
-        /* 3-Level Master Builder Grid */
+        /* 2-Level Master Builder Grid: Business Types + Job Names */
         .master-grid {
             display: grid;
-            grid-template-columns: minmax(250px, 1fr) minmax(265px, 1.05fr) minmax(340px, 1.4fr);
+            grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr);
             gap: 16px;
             align-items: start;
         }
+        .cfg-view-pane { display: none; }
+        .cfg-view-pane.active { display: block; }
+        .cfg-section-card {
+            background: #ffffff;
+            border: 1px solid var(--slate-200);
+            border-radius: 16px;
+            box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
+            overflow: visible;
+        }
+        .cfg-section-head {
+            background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
+            color: #ffffff;
+            padding: 13px 18px;
+            border-radius: 15px 15px 0 0;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .cfg-section-title h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .cfg-section-sub {
+            font-size: 11.5px;
+            color: #bfdbfe;
+            margin-top: 2px;
+        }
+        .cfg-toggle-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: rgba(255, 255, 255, 0.14);
+            border: 1px solid rgba(255, 255, 255, 0.24);
+            padding: 4px;
+            border-radius: 999px;
+        }
+        .cfg-toggle-pill {
+            border: none;
+            background: transparent;
+            color: #dbeafe;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 13px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+        }
+        .cfg-toggle-pill:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+        .cfg-toggle-pill.active {
+            background: #f97316;
+            color: #ffffff;
+            box-shadow: 0 4px 12px -4px rgba(249, 115, 22, 0.65);
+        }
+        .cfg-toggle-count {
+            background: rgba(255, 255, 255, 0.22);
+            color: #ffffff;
+            font-size: 10.5px;
+            font-weight: 800;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 5px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .cfg-table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
+        .cfg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .cfg-table th {
+            text-align: left;
+            padding: 11px 16px;
+            background: #f8fbff;
+            color: var(--slate-600);
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            border-bottom: 1px solid var(--slate-200);
+        }
+        .cfg-table td {
+            padding: 11px 16px;
+            border-bottom: 1px solid var(--slate-100);
+            vertical-align: middle;
+        }
+        .cfg-table tbody tr:last-child td { border-bottom: none; }
+        .cfg-inline-input {
+            height: 34px;
+            padding: 0 10px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            color: var(--slate-900);
+            background: #f8fafc;
+            outline: none;
+            width: 100%;
+            min-width: 110px;
+        }
+        .cfg-inline-input:focus { border-color: var(--blue-600); background: #ffffff; }
+        .cfg-inline-select {
+            height: 34px;
+            padding: 0 26px 0 10px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--navy-900);
+            background: #f8fafc url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='%23475569' viewBox='0 0 16 16'%3E%3Cpath fill-rule='evenodd' d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/%3E%3C/svg%3E") no-repeat right 9px center;
+            appearance: none;
+            -webkit-appearance: none;
+            outline: none;
+            cursor: pointer;
+        }
+        .cfg-inline-select:focus { border-color: var(--blue-600); background-color: #ffffff; }
+        .route-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .route-pill.insource { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+        .route-pill.outsource { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .btn-mini-action {
+            border: none;
+            border-radius: 8px;
+            padding: 7px 13px;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            white-space: nowrap;
+        }
+        .btn-mini-action.primary { background: linear-gradient(135deg, #165bc9, #0b2e6b); color: #ffffff; }
+        .btn-mini-action.primary:hover { filter: brightness(1.07); }
+        .btn-mini-action.warn { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
+        .btn-mini-action.warn:hover { filter: brightness(0.96); }
         .master-panel {
             background: #ffffff;
             border: 1px solid var(--slate-200);
@@ -979,7 +1133,6 @@
 
         @media (max-width: 1120px) {
             .master-grid { grid-template-columns: 1fr 1fr; }
-            .master-panel.fields-panel { grid-column: 1 / -1; }
         }
         @media (max-width: 900px) {
             .mobile-nav-toggle { display: inline-flex; }
@@ -1099,19 +1252,20 @@
                 </div>
             </div>
             <div class="cfg-top-actions" role="group" aria-label="Configuration sections">
-                <button type="button" class="cfg-top-btn active" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
+                <button type="button" class="cfg-top-btn ${activeTab == 'master' ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
                     <i class="bi bi-briefcase-fill"></i> Business Master
                 </button>
-                <button type="button" class="cfg-top-btn" id="cfgBtnMapping" onclick="selectCfgTopTab(this, 'Mapping')">
+                <button type="button" class="cfg-top-btn ${activeTab == 'mapping' ? 'active' : ''}" id="cfgBtnMapping" onclick="selectCfgTopTab(this, 'Mapping')">
                     <i class="bi bi-diagram-3-fill"></i> Mapping
                 </button>
-                <button type="button" class="cfg-top-btn" id="cfgBtnRouting" onclick="selectCfgTopTab(this, 'Routing')">
+                <button type="button" class="cfg-top-btn ${activeTab == 'routing' ? 'active' : ''}" id="cfgBtnRouting" onclick="selectCfgTopTab(this, 'Routing')">
                     <i class="bi bi-signpost-split-fill"></i> Routing
                 </button>
             </div>
         </section>
 
-        <!-- 3-Panel Dynamic Master Grid: Business Type -> Job Name -> Input Fields -->
+        <!-- View 1: Business Master (Business Types & Job Names) -->
+        <div class="cfg-view-pane ${activeTab == 'master' ? 'active' : ''}" id="cfgViewMaster">
         <section class="master-grid">
             <!-- Panel 1: Business Types -->
             <div class="master-panel">
@@ -1190,7 +1344,6 @@
                                         <strong>${jn.label}</strong>
                                         <span>&#8377;<g:formatNumber number="${jn.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
                                     </span>
-                                    <span class="mini-count-pill">${fieldCounts[jn.id] ?: 0} fields</span>
                                 </a>
                                 <button type="button" class="btn-icon-edit" title="Edit ${jn.label}"
                                         data-id="${jn.id}"
@@ -1216,72 +1369,211 @@
                     </g:else>
                 </div>
             </div>
+        </section>
+        </div>
 
-            <!-- Panel 3: Dynamic Input Fields for Selected Job Name -->
-            <div class="master-panel fields-panel">
-                <div class="master-panel-head">
-                    <div class="master-panel-title">
-                        <h2><i class="bi bi-input-cursor-text"></i> 3. Input Fields <span class="panel-count-pill">${selectedJob ? (jobFields?.size() ?: 0) : 0}</span></h2>
-                        <div class="master-panel-sub">${selectedJob ? selectedJob.label : 'No job name selected'}</div>
+        <!-- View 2: Mapping (New = Unmapped, Existing = Mapped) -->
+        <div class="cfg-view-pane ${activeTab == 'mapping' ? 'active' : ''}" id="cfgViewMapping">
+            <section class="cfg-section-card">
+                <div class="cfg-section-head">
+                    <div class="cfg-section-title">
+                        <h2><i class="bi bi-diagram-3-fill"></i> Job to Business Mapping</h2>
+                        <div class="cfg-section-sub">Map newly created Job Names to a Business Type or manage existing mappings</div>
+                    </div>
+                    <div class="cfg-toggle-group" role="tablist" aria-label="Mapping filter">
+                        <button type="button" class="cfg-toggle-pill ${(params.mapFilter ?: 'new') != 'existing' ? 'active' : ''}" id="mapTabNew" onclick="switchMapToggle('new')">
+                            New <span class="cfg-toggle-count">${unmappedJobs?.size() ?: 0}</span>
+                        </button>
+                        <button type="button" class="cfg-toggle-pill ${params.mapFilter == 'existing' ? 'active' : ''}" id="mapTabExisting" onclick="switchMapToggle('existing')">
+                            Existing <span class="cfg-toggle-count">${mappedJobs?.size() ?: 0}</span>
+                        </button>
                     </div>
                 </div>
-                <g:if test="${selectedJob && jobFields}">
-                    <div class="fields-table-wrap">
-                        <table class="fields-table">
+
+                <!-- New (Unmapped Jobs) -->
+                <div id="mapPaneNew" style="${(params.mapFilter ?: 'new') != 'existing' ? '' : 'display: none;'}">
+                    <g:if test="${unmappedJobs}">
+                        <div class="cfg-table-wrap">
+                            <table class="cfg-table">
+                                <thead>
+                                    <tr>
+                                        <th>Job Name</th>
+                                        <th>Status</th>
+                                        <th>Select Business Type</th>
+                                        <th style="text-align: right;">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <g:each in="${unmappedJobs}" var="uj">
+                                        <tr>
+                                            <td>
+                                                <div style="font-weight: 700; color: var(--navy-900);">${uj.label}</div>
+                                                <g:if test="${uj.description}">
+                                                    <div style="font-size: 11.5px; color: var(--slate-500);">${uj.description}</div>
+                                                </g:if>
+                                            </td>
+                                            <td><span class="pill-chip req-pill">New (Unmapped)</span></td>
+                                            <td>
+                                                <form action="${createLink(controller: 'configuration', action: 'mapJob')}" method="POST" id="mapForm_${uj.id}" style="display: flex; align-items: center; gap: 8px; margin: 0;">
+                                                    <input type="hidden" name="jobId" value="${uj.id}"/>
+                                                    <input type="hidden" name="mapFilter" value="new"/>
+                                                    <select name="businessTypeId" class="cfg-inline-select" style="min-width: 220px;" required>
+                                                        <option value="">-- Choose Business Type --</option>
+                                                        <g:each in="${businessTypes}" var="bt">
+                                                            <option value="${bt.id}">${bt.label}</option>
+                                                        </g:each>
+                                                    </select>
+                                                </form>
+                                            </td>
+                                            <td style="text-align: right;">
+                                                <button type="submit" form="mapForm_${uj.id}" class="btn-mini-action primary">
+                                                    <i class="bi bi-link-45deg"></i> Map to Business
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    </g:each>
+                                </tbody>
+                            </table>
+                        </div>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">
+                            No unmapped (<strong>New</strong>) job names right now. To add an unmapped job, click <strong>Business Master</strong> and enter a Job Name without a Business Type.
+                        </div>
+                    </g:else>
+                </div>
+
+                <!-- Existing (Mapped Jobs) -->
+                <div id="mapPaneExisting" style="${params.mapFilter == 'existing' ? '' : 'display: none;'}">
+                    <g:if test="${mappedJobs}">
+                        <div class="cfg-table-wrap">
+                            <table class="cfg-table">
+                                <thead>
+                                    <tr>
+                                        <th>Job Name</th>
+                                        <th>Current Business Type</th>
+                                        <th>Change Business Type</th>
+                                        <th style="text-align: right;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <g:each in="${mappedJobs}" var="mj">
+                                        <tr>
+                                            <td>
+                                                <div style="font-weight: 700; color: var(--navy-900);">${mj.label}</div>
+                                                <div style="font-size: 11.5px; color: var(--slate-500);">&#8377;<g:formatNumber number="${mj.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></div>
+                                            </td>
+                                            <td><span class="pill-chip"><i class="bi ${mj.businessType?.icon ?: 'bi-briefcase-fill'}"></i> ${mj.businessType?.label}</span></td>
+                                            <td>
+                                                <form action="${createLink(controller: 'configuration', action: 'mapJob')}" method="POST" id="remapForm_${mj.id}" style="margin: 0;">
+                                                    <input type="hidden" name="jobId" value="${mj.id}"/>
+                                                    <input type="hidden" name="mapFilter" value="existing"/>
+                                                    <select name="businessTypeId" class="cfg-inline-select" style="min-width: 210px;" required>
+                                                        <g:each in="${businessTypes}" var="bt">
+                                                            <option value="${bt.id}" ${mj.businessType?.id == bt.id ? 'selected' : ''}>${bt.label}</option>
+                                                        </g:each>
+                                                    </select>
+                                                </form>
+                                            </td>
+                                            <td style="text-align: right;">
+                                                <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
+                                                    <button type="submit" form="remapForm_${mj.id}" class="btn-mini-action primary">
+                                                        <i class="bi bi-check2"></i> Update
+                                                    </button>
+                                                    <form action="${createLink(controller: 'configuration', action: 'unmapJob', id: mj.id)}" method="POST" style="margin: 0;">
+                                                        <button type="submit" class="btn-mini-action warn" title="Move back to New (Unmapped)">
+                                                            <i class="bi bi-x-circle"></i> Unmap
+                                                        </button>
+                                                    </form>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </g:each>
+                                </tbody>
+                            </table>
+                        </div>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">No existing mapped jobs yet.</div>
+                    </g:else>
+                </div>
+            </section>
+        </div>
+
+        <!-- View 3: Routing (Insource = In-House Service & Price, Outsource = External Partner) -->
+        <div class="cfg-view-pane ${activeTab == 'routing' ? 'active' : ''}" id="cfgViewRouting">
+            <section class="cfg-section-card">
+                <div class="cfg-section-head">
+                    <div class="cfg-section-title">
+                        <h2><i class="bi bi-signpost-split-fill"></i> Service Routing (Insource &amp; Outsource)</h2>
+                        <div class="cfg-section-sub">Configure which jobs are handled Insource (in-house price) vs Outsource (external partner)</div>
+                    </div>
+                    <div class="cfg-toggle-group" role="tablist" aria-label="Routing filter">
+                        <button type="button" class="cfg-toggle-pill ${(params.routeFilter ?: 'all') == 'all' ? 'active' : ''}" id="routeTabAll" onclick="filterRoutingRows('all', this)">
+                            All <span class="cfg-toggle-count">${routingJobs?.size() ?: 0}</span>
+                        </button>
+                        <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'insource' ? 'active' : ''}" id="routeTabInsource" onclick="filterRoutingRows('insource', this)">
+                            Insource <span class="cfg-toggle-count">${routingJobs?.count { (it.routingType ?: 'INSOURCE') == 'INSOURCE' } ?: 0}</span>
+                        </button>
+                        <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'outsource' ? 'active' : ''}" id="routeTabOutsource" onclick="filterRoutingRows('outsource', this)">
+                            Outsource <span class="cfg-toggle-count">${routingJobs?.count { it.routingType == 'OUTSOURCE' } ?: 0}</span>
+                        </button>
+                    </div>
+                </div>
+                <g:if test="${routingJobs}">
+                    <div class="cfg-table-wrap">
+                        <table class="cfg-table" id="routingTable">
                             <thead>
                                 <tr>
-                                    <th>#</th>
-                                    <th>Field Label</th>
-                                    <th>Type</th>
-                                    <th>Rule / Options</th>
+                                    <th>Job Name</th>
+                                    <th>Business Type</th>
+                                    <th>Routing Mode</th>
+                                    <th>Partner / Desk</th>
+                                    <th>Price (&#8377;)</th>
                                     <th style="text-align: right;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <g:each in="${jobFields}" var="jf" status="idx">
-                                    <tr>
-                                        <td class="mono" style="color: var(--slate-500); font-weight: 700;">${idx + 1}</td>
+                                <g:each in="${routingJobs}" var="rj">
+                                    <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                                    <tr class="routing-row" data-routing="${rMode.toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
                                         <td>
-                                            <div style="font-weight: 700; color: var(--navy-900);">${jf.fieldLabel}</div>
-                                            <div class="mono" style="font-size: 11px; color: var(--slate-500);">${jf.fieldKey}</div>
+                                            <div style="font-weight: 700; color: var(--navy-900);">${rj.label}</div>
                                         </td>
-                                        <td><span class="pill-chip">${jf.fieldType}</span></td>
                                         <td>
-                                            <div style="display: flex; flex-direction: column; gap: 3px;">
-                                                <div>
-                                                    <g:if test="${jf.required}">
-                                                        <span class="pill-chip req-pill">Required</span>
-                                                    </g:if>
-                                                    <g:else>
-                                                        <span class="pill-chip opt-pill">Optional</span>
-                                                    </g:else>
-                                                </div>
-                                                <g:if test="${jf.optionsCsv}">
-                                                    <div style="font-size: 11px; color: var(--slate-600);">Options: ${jf.optionsCsv.replace(',', ', ')}</div>
-                                                </g:if>
-                                                <g:elseif test="${jf.defaultValue}">
-                                                    <div style="font-size: 11px; color: var(--slate-500);">Default: ${jf.defaultValue}</div>
-                                                </g:elseif>
-                                            </div>
+                                            <g:if test="${rj.businessType}">
+                                                <span class="pill-chip"><i class="bi ${rj.businessType.icon ?: 'bi-briefcase-fill'}"></i> ${rj.businessType.label}</span>
+                                            </g:if>
+                                            <g:else>
+                                                <span class="pill-chip req-pill">Unmapped</span>
+                                            </g:else>
+                                        </td>
+                                        <td>
+                                            <form action="${createLink(controller: 'configuration', action: 'saveRouting')}" method="POST" id="routeForm_${rj.id}" style="margin: 0;">
+                                                <input type="hidden" name="jobId" value="${rj.id}"/>
+                                                <input type="hidden" name="routeFilter" class="route-filter-input" value="${params.routeFilter ?: 'all'}"/>
+                                                <select name="routingType" class="cfg-inline-select" onchange="togglePartnerField(this, ${rj.id})">
+                                                    <option value="INSOURCE" ${rMode == 'INSOURCE' ? 'selected' : ''}>Insource (In-House)</option>
+                                                    <option value="OUTSOURCE" ${rMode == 'OUTSOURCE' ? 'selected' : ''}>Outsource (Partner)</option>
+                                                </select>
+                                            </form>
+                                        </td>
+                                        <td>
+                                            <span id="inhouseBadge_${rj.id}" class="route-pill insource" style="${rMode == 'INSOURCE' ? '' : 'display: none;'}">
+                                                <i class="bi bi-shop"></i> In-House Shop
+                                            </span>
+                                            <input type="text" form="routeForm_${rj.id}" id="partnerInput_${rj.id}" name="partnerName" class="cfg-inline-input"
+                                                   value="${rj.partnerName ?: ''}" placeholder="Partner / vendor name..."
+                                                   style="${rMode == 'OUTSOURCE' ? '' : 'display: none;'}"/>
+                                        </td>
+                                        <td style="width: 120px;">
+                                            <input type="number" form="routeForm_${rj.id}" name="defaultFee" class="cfg-inline-input"
+                                                   step="0.01" min="0" value="${rj.defaultFee ?: 0}" style="min-width: 90px;" required/>
                                         </td>
                                         <td style="text-align: right;">
-                                            <div style="display: inline-flex; gap: 6px; justify-content: flex-end;">
-                                                <button type="button" class="btn-icon-edit" title="Edit ${jf.fieldLabel}"
-                                                        data-id="${jf.id}"
-                                                        data-label="${jf.fieldLabel}"
-                                                        data-type="${jf.fieldType}"
-                                                        data-options="${jf.optionsCsv ?: ''}"
-                                                        data-default-value="${jf.defaultValue ?: ''}"
-                                                        data-placeholder="${jf.placeholder ?: ''}"
-                                                        data-required="${jf.required == true}"
-                                                        onclick="openEditFieldModal(this)">
-                                                    <i class="bi bi-pencil-square"></i>
-                                                </button>
-                                                <button type="button" class="btn-icon-del" title="Remove ${jf.fieldLabel}"
-                                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteField', id: jf.id)}', 'Input Field', '${jf.fieldLabel?.encodeAsJavaScript()}')">
-                                                    <i class="bi bi-trash3"></i>
-                                                </button>
-                                            </div>
+                                            <button type="submit" form="routeForm_${rj.id}" class="btn-mini-action primary">
+                                                <i class="bi bi-check-circle-fill"></i> Save
+                                            </button>
                                         </td>
                                     </tr>
                                 </g:each>
@@ -1289,14 +1581,11 @@
                         </table>
                     </div>
                 </g:if>
-                <g:elseif test="${selectedJob}">
-                    <div class="empty-state">No input fields configured for <strong>${selectedJob.label}</strong> yet.</div>
-                </g:elseif>
                 <g:else>
-                    <div class="empty-state">Select or add a Job Name to configure its input fields.</div>
+                    <div class="empty-state">No jobs configured yet.</div>
                 </g:else>
-            </div>
-        </section>
+            </section>
+        </div>
     </main>
 </div>
 
@@ -1311,11 +1600,11 @@
             <h2 id="bmModalTitle"><i class="bi bi-briefcase-fill"></i> Business Master</h2>
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMasterModal', false)" aria-label="Close">&times;</button>
         </div>
-        <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="bmBizForm">
+        <form action="${createLink(controller: 'configuration', action: 'saveMaster')}" method="POST" class="form-body" id="bmBizForm">
             <div class="form-grid">
                 <div class="form-group">
-                    <label class="form-label" for="bmBizLabel">Business Type Name <span class="req">*</span></label>
-                    <input type="text" id="bmBizLabel" name="label" class="form-control" placeholder="e.g. Courier Service, E-Stamp" required maxlength="80"/>
+                    <label class="form-label" for="bmBizLabel">Business Type Name</label>
+                    <input type="text" id="bmBizLabel" name="label" class="form-control" placeholder="e.g. Xerox (blank = New Job)" maxlength="80"/>
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="bmBizDescription">Description</label>
@@ -1331,7 +1620,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="bmServicesCsv">Job Name</label>
-                    <input type="text" id="bmServicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Local Parcel, Speed Post"/>
+                    <input type="text" id="bmServicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Print Out, Xerox, Color, B/W, A0-A10"/>
                 </div>
             </div>
             <div class="form-footer-actions">
@@ -1550,7 +1839,29 @@
 </div>
 
 <script>
+    function closeAllCfgModalsInstant() {
+        var modalIds = ['businessMasterModal', 'addBizModal', 'addJobModal', 'addFieldModal'];
+        for (var i = 0; i < modalIds.length; i++) {
+            var id = modalIds[i];
+            if (cfgModalTimers[id]) {
+                clearTimeout(cfgModalTimers[id]);
+                cfgModalTimers[id] = null;
+            }
+            var m = document.getElementById(id);
+            if (m) {
+                m.classList.remove('open');
+                m.style.display = '';
+            }
+        }
+        var rm = document.getElementById('removeConfigModal');
+        if (rm) rm.classList.remove('show');
+        if (typeof closeAllEosSelects === 'function') closeAllEosSelects();
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+    }
+
     function goBackPage() {
+        closeAllCfgModalsInstant();
         if (window.history.length > 1) {
             window.history.back();
         } else {
@@ -1940,6 +2251,54 @@
         toggleCfgModal('businessMasterModal', true, 'bmBizLabel');
     }
 
+    function switchCfgView(viewKey) {
+        var views = {
+            master: document.getElementById('cfgViewMaster'),
+            mapping: document.getElementById('cfgViewMapping'),
+            routing: document.getElementById('cfgViewRouting')
+        };
+        for (var k in views) {
+            if (views[k]) views[k].classList.toggle('active', k === viewKey);
+        }
+    }
+
+    function switchMapToggle(mode) {
+        var isExisting = (mode === 'existing');
+        var tabNew = document.getElementById('mapTabNew');
+        var tabExisting = document.getElementById('mapTabExisting');
+        var paneNew = document.getElementById('mapPaneNew');
+        var paneExisting = document.getElementById('mapPaneExisting');
+        if (tabNew) tabNew.classList.toggle('active', !isExisting);
+        if (tabExisting) tabExisting.classList.toggle('active', isExisting);
+        if (paneNew) paneNew.style.display = isExisting ? 'none' : '';
+        if (paneExisting) paneExisting.style.display = isExisting ? '' : 'none';
+    }
+
+    function filterRoutingRows(mode, pillEl) {
+        var pills = document.querySelectorAll('#cfgViewRouting .cfg-toggle-pill');
+        for (var i = 0; i < pills.length; i++) {
+            pills[i].classList.remove('active');
+        }
+        if (pillEl) pillEl.classList.add('active');
+        var rows = document.querySelectorAll('#routingTable .routing-row');
+        for (var r = 0; r < rows.length; r++) {
+            var rType = rows[r].getAttribute('data-routing') || 'insource';
+            rows[r].style.display = (mode === 'all' || rType === mode) ? '' : 'none';
+        }
+        var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
+        for (var f = 0; f < filterInputs.length; f++) {
+            filterInputs[f].value = mode;
+        }
+    }
+
+    function togglePartnerField(selectEl, jobId) {
+        var isOut = selectEl && selectEl.value === 'OUTSOURCE';
+        var badge = document.getElementById('inhouseBadge_' + jobId);
+        var inp = document.getElementById('partnerInput_' + jobId);
+        if (badge) badge.style.display = isOut ? 'none' : '';
+        if (inp) inp.style.display = isOut ? '' : 'none';
+    }
+
     function selectCfgTopTab(btnEl, label) {
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
@@ -1947,9 +2306,12 @@
         }
         if (btnEl) btnEl.classList.add('active');
         if (label === 'Business Master') {
+            switchCfgView('master');
             openBusinessMasterModal();
-        } else {
-            showPreviewToast(label);
+        } else if (label === 'Mapping') {
+            switchCfgView('mapping');
+        } else if (label === 'Routing') {
+            switchCfgView('routing');
         }
     }
 
@@ -2019,7 +2381,11 @@
                 });
             })(postForms[i]);
         }
+        window.addEventListener('pagehide', function() {
+            closeAllCfgModalsInstant();
+        });
         window.addEventListener('pageshow', function() {
+            closeAllCfgModalsInstant();
             for (var i = 0; i < postForms.length; i++) {
                 var f = postForms[i];
                 f.dataset.submitting = '';

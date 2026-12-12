@@ -297,6 +297,11 @@ class BusinessTypeService {
                 initialSeedChecked = true
             }
             if (!initialJobSeedChecked) {
+                try {
+                    JobNameConfig.withSession { session ->
+                        session.createNativeQuery("ALTER TABLE job_name_config MODIFY COLUMN business_type_id BIGINT NULL").executeUpdate()
+                    }
+                } catch (Exception ignored) {}
                 if (JobNameConfig.count() == 0) {
                     BusinessTypeConfig.list(sort: 'displayOrder', order: 'asc').each { BusinessTypeConfig cfg ->
                         List<Map> services = parseServices(cfg.servicesJson, cfg.label, cfg.defaultFee)
@@ -813,6 +818,175 @@ class BusinessTypeService {
         return [success: true, message: "Job Name '${label}' updated under ${biz.label}.", jobName: jn, businessType: biz]
     }
 
+    @Transactional(readOnly = true)
+    List<JobNameConfig> listUnmappedJobNames() {
+        JobNameConfig.findAllByBusinessTypeIsNullAndActive(true)
+            .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+    }
+
+    @Transactional(readOnly = true)
+    List<JobNameConfig> listMappedJobNames() {
+        JobNameConfig.findAllByBusinessTypeIsNotNullAndActive(true)
+            .sort { a, b -> (a.businessType?.displayOrder <=> b.businessType?.displayOrder) ?: (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+    }
+
+    @Transactional(readOnly = true)
+    List<JobNameConfig> listAllActiveJobNames() {
+        JobNameConfig.findAllByActive(true)
+            .sort { a, b -> (a.businessType?.displayOrder ?: 9999) <=> (b.businessType?.displayOrder ?: 9999) ?: (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
+    }
+
+    Map saveBusinessMaster(Map params) {
+        String bizLabel = params.label?.toString()?.trim()
+        String desc = params.subLabel?.toString()?.trim()
+        String icon = params.icon?.toString()?.trim() ?: 'bi-briefcase-fill'
+        List<String> jobLabels = splitCsv(params.servicesCsv?.toString())
+
+        if (!bizLabel && !jobLabels) {
+            return [success: false, message: 'Please enter a Business Type Name or Job Name.']
+        }
+
+        // Case 1: Only Job Name(s) provided (no Business Type) -> create as Unmapped ('New' in Mapping)
+        if (!bizLabel) {
+            int createdCount = 0
+            Integer maxOrder = (JobNameConfig.findAllByBusinessTypeIsNull().collect { it.displayOrder ?: 0 }.max() ?: 0)
+            jobLabels.each { String jLabel ->
+                String jCode = buildCode(jLabel, 80)
+                if (!jCode) return
+                JobNameConfig dup = JobNameConfig.findByBusinessTypeIsNullAndCodeAndActive(jCode, true)
+                if (dup) return
+                maxOrder++
+                new JobNameConfig(
+                    businessType: null,
+                    code: jCode,
+                    label: jLabel,
+                    description: desc ?: '',
+                    defaultFee: 20.00,
+                    routingType: 'INSOURCE',
+                    displayOrder: maxOrder,
+                    active: true
+                ).save(flush: true, failOnError: true)
+                createdCount++
+            }
+            if (createdCount == 0) {
+                return [success: false, message: 'Entered Job Name already exists in New (unmapped) list or is invalid.']
+            }
+            return [
+                success: true,
+                message: "${createdCount == 1 ? 'Job Name' : "${createdCount} Job Names"} added to Mapping (New).",
+                suggestTab: 'mapping'
+            ]
+        }
+
+        // Case 2: Business Type Name provided
+        String rawCode = buildCode(bizLabel, 60)
+        if (!rawCode) {
+            return [success: false, message: 'Business Type Name must contain letters or numbers.']
+        }
+
+        BusinessTypeConfig existingBiz = BusinessTypeConfig.findByCode(rawCode)
+        if (existingBiz && existingBiz.active) {
+            if (!jobLabels) {
+                return [success: false, message: "Business type '${bizLabel}' already exists. Enter a new Job Name to add under it."]
+            }
+            if (desc) existingBiz.subLabel = desc
+            if (params.icon?.toString()?.trim()) existingBiz.icon = icon
+            existingBiz.save(flush: true, failOnError: true)
+
+            int addedJobs = 0
+            Integer maxOrder = JobNameConfig.findAllByBusinessType(existingBiz).collect { it.displayOrder ?: 0 }.max() ?: 0
+            jobLabels.each { String jLabel ->
+                String jCode = buildCode(jLabel, 80)
+                if (!jCode) return
+                JobNameConfig dup = JobNameConfig.findByBusinessTypeAndCodeAndActive(existingBiz, jCode, true)
+                if (dup) return
+                maxOrder++
+                JobNameConfig jn = new JobNameConfig(
+                    businessType: existingBiz,
+                    code: jCode,
+                    label: jLabel,
+                    description: existingBiz.subLabel ?: '',
+                    defaultFee: existingBiz.defaultFee ?: 20.00,
+                    routingType: 'INSOURCE',
+                    displayOrder: maxOrder,
+                    active: true
+                ).save(flush: true, failOnError: true)
+                seedTemplateFieldsForJobName(existingBiz, jn, jn.defaultFee)
+                addedJobs++
+            }
+            if (addedJobs == 0) {
+                return [success: false, message: "All entered Job Names already exist under ${existingBiz.label}."]
+            }
+            return [
+                success: true,
+                message: "Added ${addedJobs} Job Name(s) under ${existingBiz.label}.",
+                config: existingBiz,
+                suggestTab: 'master'
+            ]
+        }
+
+        Map addResult = addBusinessType(params)
+        if (addResult.success) {
+            addResult.suggestTab = 'master'
+        }
+        return addResult
+    }
+
+    Map mapJobNameToBusinessType(Long jobId, Long businessTypeId) {
+        JobNameConfig jn = jobId ? JobNameConfig.get(jobId) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Job Name not found.']
+        }
+        BusinessTypeConfig biz = businessTypeId ? BusinessTypeConfig.get(businessTypeId) : null
+        if (!biz || !biz.active) {
+            return [success: false, message: 'Please select a valid Business Type.']
+        }
+        JobNameConfig duplicate = JobNameConfig.findByBusinessTypeAndCodeAndActive(biz, jn.code, true)
+        if (duplicate && duplicate.id != jn.id) {
+            return [success: false, message: "Job Name '${jn.label}' is already mapped under ${biz.label}."]
+        }
+        Integer maxOrder = JobNameConfig.findAllByBusinessType(biz).collect { it.displayOrder ?: 0 }.max() ?: 0
+        jn.businessType = biz
+        if (!jn.displayOrder || jn.displayOrder < 1) jn.displayOrder = maxOrder + 1
+        jn.save(flush: true, failOnError: true)
+
+        if (JobFieldConfig.countByJobNameAndActive(jn, true) == 0) {
+            seedTemplateFieldsForJobName(biz, jn, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+        }
+        return [success: true, message: "'${jn.label}' mapped to ${biz.label}."]
+    }
+
+    Map unmapJobName(Long jobId) {
+        JobNameConfig jn = jobId ? JobNameConfig.get(jobId) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Job Name not found.']
+        }
+        String label = jn.label
+        jn.businessType = null
+        jn.save(flush: true, failOnError: true)
+        return [success: true, message: "'${label}' moved to New (unmapped)."]
+    }
+
+    Map updateJobRouting(Long jobId, Map params) {
+        JobNameConfig jn = jobId ? JobNameConfig.get(jobId) : null
+        if (!jn || !jn.active) {
+            return [success: false, message: 'Job Name not found.']
+        }
+        String rType = (params.routingType ?: 'INSOURCE').toString().trim().toUpperCase()
+        if (!['INSOURCE', 'OUTSOURCE'].contains(rType)) rType = 'INSOURCE'
+
+        BigDecimal fee = parseBigDecimalOrDefault(params.defaultFee, jn.defaultFee ?: 20.00)
+        if (fee == null) {
+            return [success: false, message: 'Please enter a valid price amount.']
+        }
+        String partner = params.partnerName?.toString()?.trim()
+        jn.routingType = rType
+        jn.defaultFee = fee
+        jn.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
+        jn.save(flush: true, failOnError: true)
+        return [success: true, message: "Routing updated for '${jn.label}' (${rType == 'OUTSOURCE' ? 'Outsource' : 'Insource'})."]
+    }
+
     Map removeJobName(Long id) {
         JobNameConfig jn = id ? JobNameConfig.get(id) : null
         if (!jn || !jn.active) {
@@ -821,7 +995,7 @@ class BusinessTypeService {
 
         String label = jn.label
         Long bizId = jn.businessType?.id
-        long usedCount = JobOrder.countByBusinessTypeAndServiceName(jn.businessType?.code, jn.label)
+        long usedCount = jn.businessType ? JobOrder.countByBusinessTypeAndServiceName(jn.businessType.code, jn.label) : 0L
         if (usedCount > 0) {
             jn.active = false
             jn.save(flush: true, failOnError: true)

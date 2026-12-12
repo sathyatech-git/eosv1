@@ -13,6 +13,8 @@ class JobNameConfig implements Serializable {
     String label
     String description
     BigDecimal defaultFee = 20.00
+    String routingType = 'INSOURCE' // 'INSOURCE' or 'OUTSOURCE'
+    String partnerName
     Integer displayOrder = 1
     Boolean active = true
 
@@ -20,11 +22,13 @@ class JobNameConfig implements Serializable {
     Date lastUpdated
 
     static constraints = {
-        businessType nullable: false
+        businessType nullable: true
         code blank: false, maxSize: 80
         label blank: false, maxSize: 120
         description nullable: true, blank: true, maxSize: 160
         defaultFee nullable: false, min: 0.0
+        routingType blank: false, inList: ['INSOURCE', 'OUTSOURCE']
+        partnerName nullable: true, blank: true, maxSize: 160
         displayOrder nullable: false
         active nullable: false
     }

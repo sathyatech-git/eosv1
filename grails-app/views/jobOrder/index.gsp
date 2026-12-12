@@ -411,14 +411,16 @@
             background: #f97316;
             color: #ffffff;
             border: none;
-            padding: 10px 18px;
+            padding: 8px 15px;
             border-radius: 10px;
-            font-size: 13.5px;
+            font-size: 13px;
             font-weight: 700;
             cursor: pointer;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
+            white-space: nowrap;
+            flex-shrink: 0;
             box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
             transition: filter 0.2s, transform 0.15s;
         }
@@ -465,42 +467,49 @@
         .jobs-unified-header {
             background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
             color: #ffffff;
-            padding: 18px 22px 15px;
+            padding: 13px 20px;
             border-radius: 15px 15px 0 0;
-            display: flex;
-            flex-direction: column;
-            gap: 13px;
-        }
-        .jobs-header-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 14px;
+            gap: 12px;
             flex-wrap: wrap;
+        }
+        .jobs-title-group {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            flex-wrap: nowrap;
         }
         .jobs-unified-header h1 {
             margin: 0;
-            font-size: 21px;
+            font-size: 20px;
             font-weight: 800;
             letter-spacing: -0.02em;
+            white-space: nowrap;
         }
-        .jobs-header-filters {
-            padding-top: 12px;
-            border-top: 1px solid rgba(255, 255, 255, 0.16);
+        .jobs-header-controls {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex: 1 1 auto;
+            min-width: 0;
+            flex-wrap: wrap;
         }
-        .jobs-header-filters .hdr-filter-bar {
+        .jobs-header-controls .hdr-filter-bar {
+            flex: 1 1 auto;
+            justify-content: flex-end;
+            gap: 8px;
+            min-width: 0;
+        }
+        .jobs-header-controls .hdr-search-wrap {
+            flex: 1 1 180px;
+            max-width: 250px;
+            min-width: 150px;
+        }
+        .jobs-header-controls .hdr-search-input {
             width: 100%;
-            gap: 9px;
-        }
-        .jobs-header-filters .hdr-search-wrap {
-            flex: 1 1 240px;
-            max-width: 340px;
-        }
-        .jobs-header-filters .hdr-search-input {
-            width: 100%;
-        }
-        .jobs-header-filters .count-badge {
-            margin-left: auto;
         }
 
         /* Create Job Order Popup Modal */
@@ -834,10 +843,17 @@
             background: #f97316;
             color: #ffffff;
             font-size: 11.5px;
-            font-weight: 700;
-            padding: 4px 10px;
+            font-weight: 800;
+            min-width: 24px;
+            height: 22px;
+            padding: 0 8px;
             border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
             white-space: nowrap;
+            line-height: 1;
+            box-shadow: 0 4px 10px -4px rgba(249, 115, 22, 0.65);
         }
         .hdr-filter-bar {
             display: flex;
@@ -1238,7 +1254,7 @@
 
         .table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
         @media (min-width: 901px) {
-            .table-wrap { max-height: calc(100vh - 305px); overflow-y: auto; }
+            .table-wrap { max-height: calc(100vh - 255px); overflow-y: auto; }
             .jobs-table th { position: sticky; top: 0; z-index: 2; }
         }
         .jobs-table { width: 100%; border-collapse: collapse; font-size: 13px; }
@@ -1345,7 +1361,9 @@
             .sidebar { top: 60px; }
             .job-modal-overlay { padding: 10px; }
             .form-body { padding: 12px 14px 14px; }
-            .jobs-unified-header { padding: 15px 16px 14px; }
+            .jobs-unified-header { padding: 12px 14px; }
+            .jobs-header-controls { justify-content: flex-start; width: 100%; }
+            .jobs-header-controls .hdr-filter-bar { justify-content: flex-start; }
         }
         @media (max-width: 560px) {
             .form-grid { grid-template-columns: minmax(0, 1fr); }
@@ -1358,8 +1376,7 @@
                 transform-origin: calc(100% - 19px) 19px;
             }
             .profile-dropdown-header-btn { min-height: 40px; padding: 5px 10px 5px 5px; }
-            .jobs-header-filters .hdr-search-wrap { flex: 1 1 100%; max-width: 100%; }
-            .jobs-header-filters .count-badge { margin-left: 0; }
+            .jobs-header-controls .hdr-search-wrap { flex: 1 1 100%; max-width: 100%; }
         }
         @media (prefers-reduced-motion: reduce) {
             *, *::before, *::after {
@@ -1454,24 +1471,18 @@
         <!-- Job Listing Card with Combined Header Bar -->
         <section class="info-card">
             <div class="jobs-unified-header">
-                <div class="jobs-header-top">
-                    <div class="title-with-back">
-                        <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
-                            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                                <polyline points="15 18 9 12 15 6"></polyline>
-                            </svg>
-                        </button>
-                        <div>
-                            <h1>Job Orders</h1>
-                        </div>
-                    </div>
-                    <div class="top-actions-wrap">
-                        <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
-                            <i class="bi bi-plus-circle-fill"></i> Create Job Order
-                        </button>
+                <div class="title-with-back">
+                    <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <div class="jobs-title-group">
+                        <h1>Job Orders</h1>
+                        <span class="count-badge" id="jobCountBadge" title="Job orders count">${jobOrders?.size() ?: 0}</span>
                     </div>
                 </div>
-                <div class="jobs-header-filters">
+                <div class="jobs-header-controls">
                     <div class="hdr-filter-bar" aria-label="Filter job orders">
                         <div class="hdr-search-wrap" id="jobSearchWrap">
                             <i class="bi bi-search"></i>
@@ -1494,8 +1505,10 @@
                         <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
                             <i class="bi bi-arrow-counterclockwise"></i> Reset
                         </button>
-                        <span class="count-badge" id="jobCountBadge">${jobOrders?.size() ?: 0} Total</span>
                     </div>
+                    <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
+                        <i class="bi bi-plus-circle-fill"></i> Create Job Order
+                    </button>
                 </div>
             </div>
 
@@ -2793,8 +2806,8 @@
 
         if (jobCountBadge) {
             jobCountBadge.textContent = isFiltered
-                ? (visibleCount + ' of ' + jobRows.length)
-                : (jobRows.length + ' Total');
+                ? (visibleCount + ' / ' + jobRows.length)
+                : String(jobRows.length);
         }
         if (jobsTableWrap && jobFilteredEmptyState) {
             jobsTableWrap.style.display = visibleCount > 0 ? '' : 'none';

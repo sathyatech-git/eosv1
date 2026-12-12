@@ -639,6 +639,7 @@
             min-width: 0;
             margin: auto;
             border-radius: 18px;
+            overflow: hidden;
             box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.45);
             opacity: 0;
             transform: translateY(14px) scale(0.97);
@@ -669,6 +670,7 @@
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px 14px;
+            align-items: start;
             width: 100%;
         }
         .form-group { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -804,6 +806,8 @@
             width: 100%;
             max-height: 220px;
             overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
             background: #ffffff;
             border: 1px solid #cbd9ee;
             border-radius: 12px;
@@ -812,7 +816,41 @@
             display: none;
             z-index: 230;
         }
+        .eos-select-menu::-webkit-scrollbar { width: 5px; }
+        .eos-select-menu::-webkit-scrollbar-track { background: transparent; }
+        .eos-select-menu::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
         .eos-select.open .eos-select-menu { display: block; }
+        .cfg-modal-dialog .eos-select-menu {
+            position: relative;
+            top: auto;
+            left: auto;
+            display: block;
+            max-height: 0;
+            opacity: 0;
+            padding: 0 5px;
+            margin-top: 0;
+            border-width: 0;
+            overflow: hidden;
+            pointer-events: none;
+            transform: translateY(-6px);
+            box-shadow: 0 10px 24px -10px rgba(11, 46, 107, 0.14);
+            transition: max-height 0.28s var(--ease-fluid),
+                        opacity 0.2s ease,
+                        margin-top 0.24s var(--ease-fluid),
+                        padding 0.24s var(--ease-fluid),
+                        transform 0.26s var(--ease-fluid),
+                        border-width 0.2s ease;
+        }
+        .cfg-modal-dialog .eos-select.open .eos-select-menu {
+            max-height: 156px;
+            opacity: 1;
+            padding: 5px;
+            margin-top: 6px;
+            border-width: 1px;
+            overflow-y: auto;
+            pointer-events: auto;
+            transform: translateY(0);
+        }
         .eos-select-option {
             width: 100%;
             border: none;
@@ -1266,6 +1304,46 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
+<!-- Business Master Popup: Single-Page Form -->
+<div class="cfg-modal-overlay" id="businessMasterModal" role="dialog" aria-modal="true" aria-labelledby="bmModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 600px;">
+        <div class="approval-card-header">
+            <h2 id="bmModalTitle"><i class="bi bi-briefcase-fill"></i> Business Master</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMasterModal', false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="bmBizForm">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="bmBizLabel">Business Type Name <span class="req">*</span></label>
+                    <input type="text" id="bmBizLabel" name="label" class="form-control" placeholder="e.g. Courier Service, E-Stamp" required maxlength="80"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bmBizDescription">Description</label>
+                    <input type="text" id="bmBizDescription" name="subLabel" class="form-control" placeholder="e.g. Copies & Price or Quick Service" maxlength="80"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bmBizIcon">Icon</label>
+                    <select id="bmBizIcon" name="icon" class="form-control eos-enhance-select">
+                        <g:each in="${iconOptions}" var="opt">
+                            <option value="${opt.value}" data-icon="${opt.value}">${opt.label}</option>
+                        </g:each>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="bmServicesCsv">Job Name</label>
+                    <input type="text" id="bmServicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Local Parcel, Speed Post"/>
+                </div>
+            </div>
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('businessMasterModal', false)">Cancel</button>
+                <button type="submit" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <!-- Modal 1: Add Business Type -->
 <div class="cfg-modal-overlay" id="addBizModal" role="dialog" aria-modal="true" aria-labelledby="addBizTitle">
     <section class="info-card cfg-modal-dialog">
@@ -1510,7 +1588,7 @@
         }
     }
 
-    ['addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
+    ['businessMasterModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -1839,6 +1917,7 @@
         if (e.key === 'Escape') {
             if (closeAllEosSelects()) return;
             closeRemoveModal();
+            toggleCfgModal('businessMasterModal', false);
             toggleCfgModal('addBizModal', false);
             toggleCfgModal('addJobModal', false);
             toggleCfgModal('addFieldModal', false);
@@ -1853,13 +1932,23 @@
         });
     }
 
+    function openBusinessMasterModal() {
+        document.getElementById('bmBizLabel').value = '';
+        document.getElementById('bmBizDescription').value = '';
+        setEosSelectValue('bmBizIcon', 'bi-briefcase-fill');
+        document.getElementById('bmServicesCsv').value = '';
+        toggleCfgModal('businessMasterModal', true, 'bmBizLabel');
+    }
+
     function selectCfgTopTab(btnEl, label) {
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
             btns[i].classList.remove('active');
         }
         if (btnEl) btnEl.classList.add('active');
-        if (label !== 'Business Master') {
+        if (label === 'Business Master') {
+            openBusinessMasterModal();
+        } else {
             showPreviewToast(label);
         }
     }

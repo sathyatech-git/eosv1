@@ -378,6 +378,21 @@
             align-items: center;
             gap: 7px;
         }
+        .panel-count-pill {
+            background: #f97316;
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            min-width: 22px;
+            height: 20px;
+            padding: 0 7px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+            box-shadow: 0 4px 10px -4px rgba(249, 115, 22, 0.65);
+        }
         .master-panel-sub {
             font-size: 11px;
             color: #bfdbfe;
@@ -1026,10 +1041,6 @@
                     <h1>Configuration Master</h1>
                 </div>
             </div>
-            <div class="cfg-flow-crumbs">
-                <span class="cfg-step-pill"><i class="bi bi-1-circle-fill"></i> ${businessTypes?.size() ?: 0} Business Types</span>
-                <span class="cfg-step-pill"><i class="bi bi-2-circle-fill"></i> ${jobNames?.size() ?: 0} Job Names</span>
-            </div>
         </section>
 
         <!-- 3-Panel Dynamic Master Grid: Business Type -> Job Name -> Input Fields -->
@@ -1038,12 +1049,9 @@
             <div class="master-panel">
                 <div class="master-panel-head">
                     <div class="master-panel-title">
-                        <h2><i class="bi bi-briefcase-fill"></i> 1. Business Types</h2>
+                        <h2><i class="bi bi-briefcase-fill"></i> 1. Business Types <span class="panel-count-pill">${businessTypes?.size() ?: 0}</span></h2>
                         <div class="master-panel-sub">Select a business type to configure job names</div>
                     </div>
-                    <button type="button" class="btn-panel-add" onclick="openCreateBizModal()">
-                        <i class="bi bi-plus-lg"></i> Add
-                    </button>
                 </div>
                 <div class="panel-search-box">
                     <div class="panel-search-wrap">
@@ -1085,7 +1093,7 @@
                         </g:each>
                     </g:if>
                     <g:else>
-                        <div class="empty-state">No business type added yet. Click <strong>Add</strong> above.</div>
+                        <div class="empty-state">No business type configured yet.</div>
                     </g:else>
                 </div>
             </div>
@@ -1094,12 +1102,9 @@
             <div class="master-panel">
                 <div class="master-panel-head">
                     <div class="master-panel-title">
-                        <h2><i class="bi bi-card-checklist"></i> 2. Job Names</h2>
+                        <h2><i class="bi bi-card-checklist"></i> 2. Job Names <span class="panel-count-pill">${selectedBiz ? (jobNames?.size() ?: 0) : 0}</span></h2>
                         <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'No business type selected'}</div>
                     </div>
-                    <button type="button" class="btn-panel-add" ${businessTypes ? '' : 'disabled'} onclick="openCreateJobModal()">
-                        <i class="bi bi-plus-lg"></i> Add
-                    </button>
                 </div>
                 <div class="panel-search-box">
                     <div class="panel-search-wrap">
@@ -1136,7 +1141,7 @@
                         </g:each>
                     </g:if>
                     <g:elseif test="${selectedBiz}">
-                        <div class="empty-state">No job name added for <strong>${selectedBiz.label}</strong>. Click <strong>Add</strong> above.</div>
+                        <div class="empty-state">No job name configured for <strong>${selectedBiz.label}</strong>.</div>
                     </g:elseif>
                     <g:else>
                         <div class="empty-state">Select or add a Business Type first.</div>
@@ -1148,12 +1153,9 @@
             <div class="master-panel fields-panel">
                 <div class="master-panel-head">
                     <div class="master-panel-title">
-                        <h2><i class="bi bi-input-cursor-text"></i> 3. Input Fields</h2>
+                        <h2><i class="bi bi-input-cursor-text"></i> 3. Input Fields <span class="panel-count-pill">${selectedJob ? (jobFields?.size() ?: 0) : 0}</span></h2>
                         <div class="master-panel-sub">${selectedJob ? selectedJob.label : 'No job name selected'}</div>
                     </div>
-                    <button type="button" class="btn-panel-add" ${selectedJob ? '' : 'disabled'} onclick="openCreateFieldModal()">
-                        <i class="bi bi-plus-lg"></i> Add Field
-                    </button>
                 </div>
                 <g:if test="${selectedJob && jobFields}">
                     <div class="fields-table-wrap">
@@ -1220,7 +1222,7 @@
                     </div>
                 </g:if>
                 <g:elseif test="${selectedJob}">
-                    <div class="empty-state">No input fields configured for <strong>${selectedJob.label}</strong> yet. Click <strong>Add Field</strong> above.</div>
+                    <div class="empty-state">No input fields configured for <strong>${selectedJob.label}</strong> yet.</div>
                 </g:elseif>
                 <g:else>
                     <div class="empty-state">Select or add a Job Name to configure its input fields.</div>

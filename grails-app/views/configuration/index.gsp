@@ -322,23 +322,42 @@
             font-weight: 800;
             letter-spacing: -0.02em;
         }
-        .cfg-flow-crumbs {
+        .cfg-top-actions {
             display: flex;
             align-items: center;
             gap: 8px;
             flex-wrap: wrap;
         }
-        .cfg-step-pill {
-            background: rgba(255, 255, 255, 0.15);
-            border: 1px solid rgba(255, 255, 255, 0.25);
+        .cfg-top-btn {
+            background: #f97316;
+            border: 1px solid #f97316;
             color: #ffffff;
-            font-size: 12px;
-            font-weight: 600;
-            padding: 5px 11px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            padding: 7px 14px;
             border-radius: 999px;
             display: inline-flex;
             align-items: center;
             gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
+            transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.16s var(--ease-fluid);
+        }
+        .cfg-top-btn:hover {
+            background: #ea580c;
+            border-color: #ea580c;
+            transform: translateY(-1px);
+        }
+        .cfg-top-btn:active {
+            transform: translateY(0) scale(0.96);
+            filter: brightness(0.95);
+        }
+        .cfg-top-btn.active {
+            background: #f97316;
+            border-color: #f97316;
+            color: #ffffff;
+            box-shadow: 0 8px 18px -6px rgba(249, 115, 22, 0.55);
         }
 
         /* 3-Level Master Builder Grid */
@@ -1040,6 +1059,17 @@
                 <div>
                     <h1>Configuration Master</h1>
                 </div>
+            </div>
+            <div class="cfg-top-actions" role="group" aria-label="Configuration sections">
+                <button type="button" class="cfg-top-btn active" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
+                    <i class="bi bi-briefcase-fill"></i> Business Master
+                </button>
+                <button type="button" class="cfg-top-btn" id="cfgBtnMapping" onclick="selectCfgTopTab(this, 'Mapping')">
+                    <i class="bi bi-diagram-3-fill"></i> Mapping
+                </button>
+                <button type="button" class="cfg-top-btn" id="cfgBtnRouting" onclick="selectCfgTopTab(this, 'Routing')">
+                    <i class="bi bi-signpost-split-fill"></i> Routing
+                </button>
             </div>
         </section>
 
@@ -1821,6 +1851,17 @@
         sidebarToggleBtn.addEventListener('click', function() {
             appSidebar.classList.toggle('open');
         });
+    }
+
+    function selectCfgTopTab(btnEl, label) {
+        var btns = document.querySelectorAll('.cfg-top-btn');
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].classList.remove('active');
+        }
+        if (btnEl) btnEl.classList.add('active');
+        if (label !== 'Business Master') {
+            showPreviewToast(label);
+        }
     }
 
     var toastTimer = null;

@@ -231,7 +231,11 @@ class ConfigurationController {
         } else {
             flash.error = result.message
         }
-        redirect(action: 'index', params: result.businessTypeId ? [bizId: result.businessTypeId] : [:])
+        Map redir = [:]
+        if (params.tab) redir.tab = params.tab
+        if (params.mapFilter) redir.mapFilter = params.mapFilter
+        if (!params.tab && result.businessTypeId) redir.bizId = result.businessTypeId
+        redirect(action: 'index', params: redir)
     }
 
     @Transactional

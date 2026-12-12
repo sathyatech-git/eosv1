@@ -661,41 +661,45 @@ class BusinessTypeService {
             return [success: false, message: "Business type '${label}' already exists."]
         }
 
-        String customerMode = params.customerMode?.toString()?.trim()?.toUpperCase() ?: 'WALK_IN'
-        boolean requiresCustomer = (customerMode == 'REQUIRED')
-        boolean showCustomerOptional = (customerMode == 'OPTIONAL')
-        boolean usesQuantity = isTruthy(params.usesQuantity)
-
-        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, target.defaultFee ?: 20.00)
-        if (defaultFee == null) {
-            return [success: false, message: 'Please enter a valid default fee amount.']
-        }
-
-        String subLabel = params.subLabel?.toString()?.trim()
-        if (!subLabel) {
-            subLabel = usesQuantity ? 'Copies & Price' : (requiresCustomer ? 'Name & Mobile' : 'Quick Service')
-        }
+        String subLabel = params.subLabel != null ? params.subLabel.toString().trim() : target.subLabel
         String icon = params.icon?.toString()?.trim() ?: target.icon ?: 'bi-briefcase-fill'
         String searchAlias = params.searchAlias?.toString()?.trim()?.toLowerCase() ?: target.searchAlias
-
-        List<String> paperSizes = splitCsv(params.paperSizesCsv?.toString())
-        List<String> printSides = isTruthy(params.includePrintSide) ? ['Single Side', 'Double Side'] : []
-        List<String> colorModes = isTruthy(params.includeColorMode) ? ['Black & White', 'Color'] : []
 
         target.label = label
         target.subLabel = subLabel
         target.searchAlias = searchAlias
         target.icon = icon
-        target.requiresCustomer = requiresCustomer
-        target.showCustomerOptional = showCustomerOptional
-        target.usesQuantity = usesQuantity
-        target.defaultFee = defaultFee
-        target.paperSizesCsv = paperSizes ? paperSizes.join(',') : null
-        target.defaultPaperSize = paperSizes ? paperSizes[0] : null
-        target.printSidesCsv = printSides ? printSides.join(',') : null
-        target.defaultPrintSide = printSides ? printSides[0] : null
-        target.colorModesCsv = colorModes ? colorModes.join(',') : null
-        target.defaultColorMode = colorModes ? colorModes[0] : null
+
+        if (params.containsKey('customerMode')) {
+            String customerMode = params.customerMode?.toString()?.trim()?.toUpperCase() ?: 'WALK_IN'
+            target.requiresCustomer = (customerMode == 'REQUIRED')
+            target.showCustomerOptional = (customerMode == 'OPTIONAL')
+        }
+        if (params.containsKey('usesQuantity')) {
+            target.usesQuantity = isTruthy(params.usesQuantity)
+        }
+        if (params.containsKey('defaultFee')) {
+            BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, target.defaultFee ?: 20.00)
+            if (defaultFee == null) {
+                return [success: false, message: 'Please enter a valid default fee amount.']
+            }
+            target.defaultFee = defaultFee
+        }
+        if (params.containsKey('paperSizesCsv')) {
+            List<String> paperSizes = splitCsv(params.paperSizesCsv?.toString())
+            target.paperSizesCsv = paperSizes ? paperSizes.join(',') : null
+            target.defaultPaperSize = paperSizes ? paperSizes[0] : null
+        }
+        if (params.containsKey('includePrintSide')) {
+            List<String> printSides = isTruthy(params.includePrintSide) ? ['Single Side', 'Double Side'] : []
+            target.printSidesCsv = printSides ? printSides.join(',') : null
+            target.defaultPrintSide = printSides ? printSides[0] : null
+        }
+        if (params.containsKey('includeColorMode')) {
+            List<String> colorModes = isTruthy(params.includeColorMode) ? ['Black & White', 'Color'] : []
+            target.colorModesCsv = colorModes ? colorModes.join(',') : null
+            target.defaultColorMode = colorModes ? colorModes[0] : null
+        }
         target.save(flush: true, failOnError: true)
 
         return [success: true, message: "Business type '${label}' updated successfully.", config: target]

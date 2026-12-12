@@ -368,7 +368,30 @@
             align-items: start;
         }
         .cfg-view-pane { display: none; }
-        .cfg-view-pane.active { display: block; }
+        .cfg-view-pane.active {
+            display: block;
+            animation: cfgPaneReveal 0.28s var(--ease-fluid);
+        }
+        @keyframes cfgPaneReveal {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .cfg-swap-pane {
+            transition: opacity 0.22s ease, transform 0.28s var(--ease-fluid);
+            will-change: opacity, transform;
+        }
+        .cfg-swap-pane.is-leaving {
+            opacity: 0;
+            transform: translateY(6px);
+        }
+        #routingTable tbody {
+            transition: opacity 0.2s ease, transform 0.26s var(--ease-fluid);
+            will-change: opacity, transform;
+        }
+        #routingTable tbody.is-leaving {
+            opacity: 0;
+            transform: translateY(5px);
+        }
         .cfg-section-card {
             background: #ffffff;
             border: 1px solid var(--slate-200);
@@ -401,15 +424,31 @@
             margin-top: 2px;
         }
         .cfg-toggle-group {
+            position: relative;
             display: inline-flex;
             align-items: center;
-            gap: 5px;
+            gap: 4px;
             background: rgba(255, 255, 255, 0.14);
             border: 1px solid rgba(255, 255, 255, 0.24);
             padding: 4px;
             border-radius: 999px;
         }
+        .cfg-toggle-thumb {
+            position: absolute;
+            top: 4px;
+            left: 0;
+            height: calc(100% - 8px);
+            border-radius: 999px;
+            background: #f97316;
+            box-shadow: 0 4px 12px -4px rgba(249, 115, 22, 0.65);
+            transition: transform 0.32s var(--ease-fluid), width 0.32s var(--ease-fluid), opacity 0.2s ease;
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0;
+        }
         .cfg-toggle-pill {
+            position: relative;
+            z-index: 2;
             border: none;
             background: transparent;
             color: #dbeafe;
@@ -422,12 +461,15 @@
             align-items: center;
             gap: 6px;
             cursor: pointer;
-            transition: background-color 0.2s ease, color 0.2s ease, transform 0.15s ease;
+            transition: color 0.24s ease, transform 0.16s var(--ease-fluid);
         }
-        .cfg-toggle-pill:hover { color: #ffffff; background: rgba(255, 255, 255, 0.12); }
+        .cfg-toggle-pill:hover { color: #ffffff; }
+        .cfg-toggle-pill:active { transform: scale(0.96); }
         .cfg-toggle-pill.active {
-            background: #f97316;
             color: #ffffff;
+        }
+        .cfg-toggle-group.no-thumb .cfg-toggle-pill.active {
+            background: #f97316;
             box-shadow: 0 4px 12px -4px rgba(249, 115, 22, 0.65);
         }
         .cfg-toggle-count {
@@ -1380,7 +1422,8 @@
                         <h2><i class="bi bi-diagram-3-fill"></i> Job to Business Mapping</h2>
                         <div class="cfg-section-sub">Map newly created Job Names to a Business Type or manage existing mappings</div>
                     </div>
-                    <div class="cfg-toggle-group" role="tablist" aria-label="Mapping filter">
+                    <div class="cfg-toggle-group" id="mappingToggleGroup" role="tablist" aria-label="Mapping filter">
+                        <span class="cfg-toggle-thumb" aria-hidden="true"></span>
                         <button type="button" class="cfg-toggle-pill ${(params.mapFilter ?: 'new') != 'existing' ? 'active' : ''}" id="mapTabNew" onclick="switchMapToggle('new')">
                             New <span class="cfg-toggle-count">${unmappedJobs?.size() ?: 0}</span>
                         </button>
@@ -1391,7 +1434,7 @@
                 </div>
 
                 <!-- New (Unmapped Jobs) -->
-                <div id="mapPaneNew" style="${(params.mapFilter ?: 'new') != 'existing' ? '' : 'display: none;'}">
+                <div id="mapPaneNew" class="cfg-swap-pane" style="${(params.mapFilter ?: 'new') != 'existing' ? '' : 'display: none;'}">
                     <g:if test="${unmappedJobs}">
                         <div class="cfg-table-wrap">
                             <table class="cfg-table">
@@ -1426,9 +1469,15 @@
                                                 </form>
                                             </td>
                                             <td style="text-align: right;">
-                                                <button type="submit" form="mapForm_${uj.id}" class="btn-mini-action primary">
-                                                    <i class="bi bi-link-45deg"></i> Map to Business
-                                                </button>
+                                                <div style="display: inline-flex; gap: 6px; justify-content: flex-end; align-items: center;">
+                                                    <button type="submit" form="mapForm_${uj.id}" class="btn-mini-action primary">
+                                                        <i class="bi bi-link-45deg"></i> Map to Business
+                                                    </button>
+                                                    <button type="button" class="btn-mini-action warn" title="Delete ${uj.label}"
+                                                            onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteJobName', id: uj.id, params: [tab: 'mapping', mapFilter: 'new'])}', 'Unmapped Job', '${uj.label?.encodeAsJavaScript()}')">
+                                                        <i class="bi bi-trash3"></i> Delete
+                                                    </button>
+                                                </div>
                                             </td>
                                         </tr>
                                     </g:each>
@@ -1444,7 +1493,7 @@
                 </div>
 
                 <!-- Existing (Mapped Jobs) -->
-                <div id="mapPaneExisting" style="${params.mapFilter == 'existing' ? '' : 'display: none;'}">
+                <div id="mapPaneExisting" class="cfg-swap-pane" style="${params.mapFilter == 'existing' ? '' : 'display: none;'}">
                     <g:if test="${mappedJobs}">
                         <div class="cfg-table-wrap">
                             <table class="cfg-table">
@@ -1508,7 +1557,8 @@
                         <h2><i class="bi bi-signpost-split-fill"></i> Service Routing (Insource &amp; Outsource)</h2>
                         <div class="cfg-section-sub">Configure which jobs are handled Insource (in-house price) vs Outsource (external partner)</div>
                     </div>
-                    <div class="cfg-toggle-group" role="tablist" aria-label="Routing filter">
+                    <div class="cfg-toggle-group" id="routingToggleGroup" role="tablist" aria-label="Routing filter">
+                        <span class="cfg-toggle-thumb" aria-hidden="true"></span>
                         <button type="button" class="cfg-toggle-pill ${(params.routeFilter ?: 'all') == 'all' ? 'active' : ''}" id="routeTabAll" onclick="filterRoutingRows('all', this)">
                             All <span class="cfg-toggle-count">${routingJobs?.size() ?: 0}</span>
                         </button>
@@ -1633,11 +1683,11 @@
     </section>
 </div>
 
-<!-- Modal 1: Add Business Type -->
+<!-- Modal 1: Add / Edit Business Type -->
 <div class="cfg-modal-overlay" id="addBizModal" role="dialog" aria-modal="true" aria-labelledby="addBizTitle">
-    <section class="info-card cfg-modal-dialog">
+    <section class="info-card cfg-modal-dialog" style="max-width: 560px;">
         <div class="approval-card-header">
-            <h2 id="addBizTitle"><i class="bi bi-briefcase-fill"></i> Add Business Type</h2>
+            <h2 id="addBizTitle"><i class="bi bi-briefcase-fill"></i> Edit Business Type</h2>
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addBizModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="addBizForm">
@@ -1645,13 +1695,13 @@
             <div class="form-grid">
                 <div class="form-group">
                     <label class="form-label" for="bizLabel">Business Type Name <span class="req">*</span></label>
-                    <input type="text" id="bizLabel" name="label" class="form-control" placeholder="e.g. Courier Service, E-Stamp" required maxlength="80"/>
+                    <input type="text" id="bizLabel" name="label" class="form-control" placeholder="e.g. Xerox, Printout" required maxlength="80"/>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="bizSubLabel">Subtitle / Short Tag</label>
-                    <input type="text" id="bizSubLabel" name="subLabel" class="form-control" placeholder="e.g. Copies & Price or Name & Mobile" maxlength="80"/>
+                    <label class="form-label" for="bizSubLabel">Description</label>
+                    <input type="text" id="bizSubLabel" name="subLabel" class="form-control" placeholder="e.g. Copies & Price or Quick Service" maxlength="80"/>
                 </div>
-                <div class="form-group">
+                <div class="form-group full-span">
                     <label class="form-label" for="bizIcon">Icon</label>
                     <select id="bizIcon" name="icon" class="form-control eos-enhance-select">
                         <g:each in="${iconOptions}" var="opt">
@@ -1659,45 +1709,11 @@
                         </g:each>
                     </select>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="customerMode">Default Customer Mode</label>
-                    <select id="customerMode" name="customerMode" class="form-control eos-enhance-select">
-                        <option value="WALK_IN" selected>Walk-in (No Customer Details)</option>
-                        <option value="OPTIONAL">Optional Name &amp; Mobile</option>
-                        <option value="REQUIRED">Required Name &amp; Mobile</option>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="defaultFee">Default Fee (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="defaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="50.00" required/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="paperSizesCsv">Default Sheet Sizes (Optional)</label>
-                    <input type="text" id="paperSizesCsv" name="paperSizesCsv" class="form-control" placeholder="e.g. A4, A3, A2, A1, Legal"/>
-                </div>
-                <div class="form-group full-span">
-                    <label class="form-label">Starter Field Template Options</label>
-                    <div class="check-grid">
-                        <label class="check-item">
-                            <input type="checkbox" id="bizUsesQuantity" name="usesQuantity" value="true"/> Copies / Qty &amp; Price
-                        </label>
-                        <label class="check-item">
-                            <input type="checkbox" id="bizIncludePrintSide" name="includePrintSide" value="true"/> Print Side (Single / Double)
-                        </label>
-                        <label class="check-item">
-                            <input type="checkbox" id="bizIncludeColorMode" name="includeColorMode" value="true"/> Color Mode (B&amp;W / Color)
-                        </label>
-                    </div>
-                </div>
-                <div class="form-group full-span" id="bizInitialJobsGroup">
-                    <label class="form-label" for="servicesCsv">Initial Job Names (Optional, comma-separated)</label>
-                    <input type="text" id="servicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Local Parcel, Speed Post, Document Courier"/>
-                </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addBizModal', false)">Cancel</button>
                 <button type="submit" id="bizSubmitBtn" class="btn-save-cfg">
-                    <i class="bi bi-check-circle-fill"></i> Save Business Type
+                    <i class="bi bi-check-circle-fill"></i> Update Business Type
                 </button>
             </div>
         </form>
@@ -1708,7 +1724,7 @@
 <div class="cfg-modal-overlay" id="addJobModal" role="dialog" aria-modal="true" aria-labelledby="addJobTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 540px;">
         <div class="approval-card-header">
-            <h2 id="addJobTitle"><i class="bi bi-card-checklist"></i> Add Job Name</h2>
+            <h2 id="addJobTitle"><i class="bi bi-card-checklist"></i> Edit Job Name</h2>
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addJobModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveJobName')}" method="POST" class="form-body" id="addJobForm">
@@ -1724,26 +1740,21 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="jobNameLabel">Job Name <span class="req">*</span></label>
-                    <input type="text" id="jobNameLabel" name="label" class="form-control" placeholder="e.g. A1 Plan Xerox, PAN Update" required maxlength="120"/>
+                    <input type="text" id="jobNameLabel" name="label" class="form-control" placeholder="e.g. Print Out, Xerox, Color" required maxlength="120"/>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="jobDefaultFee">Default Fee (&#8377;) <span class="req">*</span></label>
+                    <label class="form-label" for="jobDefaultFee">Price (&#8377;) <span class="req">*</span></label>
                     <input type="number" id="jobDefaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="${selectedBiz?.defaultFee ?: 20.00}" required/>
                 </div>
                 <div class="form-group full-span">
-                    <label class="form-label" for="jobDescription">Short Subtitle (Optional)</label>
-                    <input type="text" id="jobDescription" name="description" class="form-control" placeholder="e.g. Blueprint / Jumbo copy" maxlength="160"/>
-                </div>
-                <div class="form-group full-span" id="jobAutoTemplateGroup">
-                    <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
-                        <input type="checkbox" id="jobAutoAddCheckbox" name="autoAddTemplateFields" value="true" checked/> <span id="jobAutoAddLabel">Auto-add starter input fields from ${selectedBiz?.label ?: 'Business Type'}</span>
-                    </label>
+                    <label class="form-label" for="jobDescription">Description (Optional)</label>
+                    <input type="text" id="jobDescription" name="description" class="form-control" placeholder="Short description" maxlength="160"/>
                 </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addJobModal', false)">Cancel</button>
                 <button type="submit" id="jobSubmitBtn" class="btn-save-cfg">
-                    <i class="bi bi-check-circle-fill"></i> Save Job Name
+                    <i class="bi bi-check-circle-fill"></i> Update Job Name
                 </button>
             </div>
         </form>
@@ -2058,15 +2069,6 @@
         document.getElementById('bizLabel').value = '';
         document.getElementById('bizSubLabel').value = '';
         setEosSelectValue('bizIcon', 'bi-briefcase-fill');
-        setEosSelectValue('customerMode', 'WALK_IN');
-        document.getElementById('defaultFee').value = '50.00';
-        document.getElementById('paperSizesCsv').value = '';
-        document.getElementById('bizUsesQuantity').checked = false;
-        document.getElementById('bizIncludePrintSide').checked = false;
-        document.getElementById('bizIncludeColorMode').checked = false;
-        document.getElementById('servicesCsv').value = '';
-        var initJobs = document.getElementById('bizInitialJobsGroup');
-        if (initJobs) initJobs.style.display = '';
         document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-briefcase-fill"></i> Add Business Type';
         var btn = document.getElementById('bizSubmitBtn');
         btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Business Type';
@@ -2080,16 +2082,6 @@
         document.getElementById('bizLabel').value = btnEl.dataset.label || '';
         document.getElementById('bizSubLabel').value = btnEl.dataset.subLabel || '';
         setEosSelectValue('bizIcon', btnEl.dataset.icon || 'bi-briefcase-fill');
-        setEosSelectValue('customerMode', btnEl.dataset.customerMode || 'WALK_IN');
-        var feeNum = parseFloat(btnEl.dataset.defaultFee);
-        document.getElementById('defaultFee').value = isNaN(feeNum) ? '20.00' : feeNum.toFixed(2);
-        document.getElementById('paperSizesCsv').value = btnEl.dataset.paperSizes || '';
-        document.getElementById('bizUsesQuantity').checked = btnEl.dataset.usesQuantity === 'true';
-        document.getElementById('bizIncludePrintSide').checked = btnEl.dataset.includePrintSide === 'true';
-        document.getElementById('bizIncludeColorMode').checked = btnEl.dataset.includeColorMode === 'true';
-        document.getElementById('servicesCsv').value = '';
-        var initJobs = document.getElementById('bizInitialJobsGroup');
-        if (initJobs) initJobs.style.display = 'none';
         document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Business Type';
         var btn = document.getElementById('bizSubmitBtn');
         btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Business Type';
@@ -2108,10 +2100,6 @@
     if (jobBizSelectEl) {
         jobBizSelectEl.addEventListener('change', function() {
             var opt = jobBizSelectEl.options[jobBizSelectEl.selectedIndex];
-            var autoLbl = document.getElementById('jobAutoAddLabel');
-            if (autoLbl && opt) {
-                autoLbl.textContent = 'Auto-add starter input fields from ' + opt.textContent.trim();
-            }
             var editId = document.getElementById('jobEditId');
             if (opt && (!editId || !editId.value) && !jobFeeManuallyEdited && jobDefaultFeeEl) {
                 var defFee = parseFloat(opt.getAttribute('data-default-fee'));
@@ -2126,10 +2114,6 @@
         setEosSelectValue('jobBizTypeSelect', '${selectedBiz?.id ?: ''}');
         document.getElementById('jobNameLabel').value = '';
         document.getElementById('jobDescription').value = '';
-        var autoGrp = document.getElementById('jobAutoTemplateGroup');
-        if (autoGrp) autoGrp.style.display = '';
-        var autoChk = document.getElementById('jobAutoAddCheckbox');
-        if (autoChk) autoChk.checked = true;
         document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-card-checklist"></i> Add Job Name';
         var btn = document.getElementById('jobSubmitBtn');
         btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Job Name';
@@ -2146,8 +2130,6 @@
         var feeNum = parseFloat(btnEl.dataset.defaultFee);
         document.getElementById('jobDefaultFee').value = isNaN(feeNum) ? '20.00' : feeNum.toFixed(2);
         document.getElementById('jobDescription').value = btnEl.dataset.description || '';
-        var autoGrp = document.getElementById('jobAutoTemplateGroup');
-        if (autoGrp) autoGrp.style.display = 'none';
         document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Job Name';
         var btn = document.getElementById('jobSubmitBtn');
         btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Job Name';
@@ -2251,6 +2233,31 @@
         toggleCfgModal('businessMasterModal', true, 'bmBizLabel');
     }
 
+    function positionToggleThumb(groupEl, instant) {
+        if (!groupEl) return;
+        var thumb = groupEl.querySelector('.cfg-toggle-thumb');
+        var activeBtn = groupEl.querySelector('.cfg-toggle-pill.active');
+        if (!thumb || !activeBtn || groupEl.offsetParent === null) return;
+        if (instant) {
+            var prevTrans = thumb.style.transition;
+            thumb.style.transition = 'none';
+            thumb.style.width = activeBtn.offsetWidth + 'px';
+            thumb.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+            thumb.style.opacity = '1';
+            thumb.offsetWidth;
+            thumb.style.transition = prevTrans || '';
+        } else {
+            thumb.style.width = activeBtn.offsetWidth + 'px';
+            thumb.style.transform = 'translateX(' + activeBtn.offsetLeft + 'px)';
+            thumb.style.opacity = '1';
+        }
+    }
+
+    function syncAllToggleThumbs(instant) {
+        positionToggleThumb(document.getElementById('mappingToggleGroup'), instant);
+        positionToggleThumb(document.getElementById('routingToggleGroup'), instant);
+    }
+
     function switchCfgView(viewKey) {
         var views = {
             master: document.getElementById('cfgViewMaster'),
@@ -2260,8 +2267,14 @@
         for (var k in views) {
             if (views[k]) views[k].classList.toggle('active', k === viewKey);
         }
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function() { syncAllToggleThumbs(true); });
+        } else {
+            syncAllToggleThumbs(true);
+        }
     }
 
+    var mapSwitchTimer = null;
     function switchMapToggle(mode) {
         var isExisting = (mode === 'existing');
         var tabNew = document.getElementById('mapTabNew');
@@ -2270,26 +2283,61 @@
         var paneExisting = document.getElementById('mapPaneExisting');
         if (tabNew) tabNew.classList.toggle('active', !isExisting);
         if (tabExisting) tabExisting.classList.toggle('active', isExisting);
-        if (paneNew) paneNew.style.display = isExisting ? 'none' : '';
-        if (paneExisting) paneExisting.style.display = isExisting ? '' : 'none';
+        positionToggleThumb(document.getElementById('mappingToggleGroup'), false);
+
+        var outPane = isExisting ? paneNew : paneExisting;
+        var inPane = isExisting ? paneExisting : paneNew;
+        if (!outPane || !inPane || inPane.style.display !== 'none') return;
+
+        if (mapSwitchTimer) clearTimeout(mapSwitchTimer);
+        outPane.classList.add('is-leaving');
+        mapSwitchTimer = setTimeout(function() {
+            outPane.style.display = 'none';
+            outPane.classList.remove('is-leaving');
+            inPane.classList.add('is-leaving');
+            inPane.style.display = '';
+            inPane.offsetHeight;
+            inPane.classList.remove('is-leaving');
+        }, 120);
     }
 
+    var routeFilterTimer = null;
     function filterRoutingRows(mode, pillEl) {
         var pills = document.querySelectorAll('#cfgViewRouting .cfg-toggle-pill');
         for (var i = 0; i < pills.length; i++) {
             pills[i].classList.remove('active');
         }
         if (pillEl) pillEl.classList.add('active');
-        var rows = document.querySelectorAll('#routingTable .routing-row');
-        for (var r = 0; r < rows.length; r++) {
-            var rType = rows[r].getAttribute('data-routing') || 'insource';
-            rows[r].style.display = (mode === 'all' || rType === mode) ? '' : 'none';
+        positionToggleThumb(document.getElementById('routingToggleGroup'), false);
+
+        var tbody = document.querySelector('#routingTable tbody');
+        var applyRows = function() {
+            var rows = document.querySelectorAll('#routingTable .routing-row');
+            for (var r = 0; r < rows.length; r++) {
+                var rType = rows[r].getAttribute('data-routing') || 'insource';
+                rows[r].style.display = (mode === 'all' || rType === mode) ? '' : 'none';
+            }
+            var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
+            for (var f = 0; f < filterInputs.length; f++) {
+                filterInputs[f].value = mode;
+            }
+        };
+
+        if (!tbody) {
+            applyRows();
+            return;
         }
-        var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
-        for (var f = 0; f < filterInputs.length; f++) {
-            filterInputs[f].value = mode;
-        }
+        if (routeFilterTimer) clearTimeout(routeFilterTimer);
+        tbody.classList.add('is-leaving');
+        routeFilterTimer = setTimeout(function() {
+            applyRows();
+            tbody.offsetHeight;
+            tbody.classList.remove('is-leaving');
+        }, 115);
     }
+
+    window.addEventListener('resize', function() { syncAllToggleThumbs(true); });
+    syncAllToggleThumbs(true);
 
     function togglePartnerField(selectEl, jobId) {
         var isOut = selectEl && selectEl.value === 'OUTSOURCE';

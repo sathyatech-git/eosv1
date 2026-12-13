@@ -2120,18 +2120,6 @@
                     <input type="text" id="bmBizLabel" name="label" class="form-control" placeholder="e.g. Xerox (blank = New Job)" maxlength="80"/>
                 </div>
                 <div class="form-group">
-                    <label class="form-label" for="bmBizDescription">Description</label>
-                    <input type="text" id="bmBizDescription" name="subLabel" class="form-control" placeholder="e.g. Copies & Price or Quick Service" maxlength="80"/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="bmBizIcon">Icon</label>
-                    <select id="bmBizIcon" name="icon" class="form-control eos-enhance-select">
-                        <g:each in="${iconOptions}" var="opt">
-                            <option value="${opt.value}" data-icon="${opt.value}">${opt.label}</option>
-                        </g:each>
-                    </select>
-                </div>
-                <div class="form-group">
                     <label class="form-label" for="bmServicesCsv">Job Name</label>
                     <input type="text" id="bmServicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Print Out, Xerox, Color, B/W, A0-A10"/>
                 </div>
@@ -2690,8 +2678,6 @@
 
     function openBusinessMasterModal() {
         document.getElementById('bmBizLabel').value = '';
-        document.getElementById('bmBizDescription').value = '';
-        setEosSelectValue('bmBizIcon', 'bi-briefcase-fill');
         document.getElementById('bmServicesCsv').value = '';
         toggleCfgModal('businessMasterModal', true, 'bmBizLabel');
     }

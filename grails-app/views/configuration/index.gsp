@@ -365,8 +365,8 @@
         /* 2-Level Master Builder Grid: Business Types + Job Names */
         .master-grid {
             display: grid;
-            grid-template-columns: minmax(280px, 1fr) minmax(300px, 1.15fr);
-            gap: 16px;
+            grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.05fr) minmax(260px, 1.1fr);
+            gap: 14px;
             align-items: stretch;
             flex: 1;
             min-height: 0;
@@ -404,7 +404,11 @@
             border: 1px solid var(--slate-200);
             border-radius: 16px;
             box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
-            overflow: visible;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+            min-height: 0;
+            overflow: hidden;
         }
         .cfg-section-head {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
@@ -492,7 +496,7 @@
             align-items: center;
             justify-content: center;
         }
-        .cfg-table-wrap { width: 100%; overflow-x: auto; border-radius: 0 0 15px 15px; }
+        .cfg-table-wrap { width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: auto; border-radius: 0 0 15px 15px; }
         .cfg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .cfg-table th {
             text-align: left;
@@ -511,6 +515,43 @@
             vertical-align: middle;
         }
         .cfg-table tbody tr:last-child td { border-bottom: none; }
+        .gst-switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+            cursor: pointer;
+        }
+        .gst-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .gst-slider {
+            position: absolute;
+            inset: 0;
+            background: #cbd5e1;
+            border-radius: 999px;
+            transition: background 0.2s ease;
+        }
+        .gst-slider::before {
+            content: "";
+            position: absolute;
+            width: 18px;
+            height: 18px;
+            left: 3px;
+            top: 3px;
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+            transition: transform 0.2s ease;
+        }
+        .gst-switch input:checked + .gst-slider {
+            background: #16a34a;
+        }
+        .gst-switch input:checked + .gst-slider::before {
+            transform: translateX(20px);
+        }
         .cfg-inline-input {
             height: 34px;
             padding: 0 10px;
@@ -1285,7 +1326,16 @@
                 <a href="javascript:void(0)" onclick="showPreviewToast('Applications')"><i class="bi bi-file-earmark-text"></i> Applications</a>
             </li>
             <li class="sidebar-item">
-                <a href="${createLink(controller: 'configuration', action: 'index')}" class="active"><i class="bi bi-sliders"></i> Configuration</a>
+                <a href="javascript:void(0)" class="active" onclick="var sub=document.getElementById('cfgSubMenu'); sub.style.display = sub.style.display === 'none' ? 'block' : 'none';" style="justify-content: space-between;">
+                    <span style="display:flex; align-items:center; gap:12px;"><i class="bi bi-sliders"></i> Configuration</span>
+                    <i class="bi bi-chevron-down" style="font-size:12px; width:auto;"></i>
+                </a>
+                <ul id="cfgSubMenu" style="list-style:none; margin:0; padding:4px 0 6px 26px; background:rgba(0,0,0,0.16); display:block;">
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'job', tab: 'master'])}" onclick="return switchCfgSection('job', 'master', this);" style="padding:8px 14px; font-size:13px; ${activeSection == 'job' ? 'color:#ffffff; font-weight:700;' : 'color:#bfdbfe;'}"><i class="bi bi-briefcase-fill" style="font-size:13px;"></i> Job Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'party', tab: 'party'])}" onclick="return switchCfgSection('party', 'party', this);" style="padding:8px 14px; font-size:13px; ${activeSection == 'party' ? 'color:#ffffff; font-weight:700;' : 'color:#bfdbfe;'}"><i class="bi bi-people-fill" style="font-size:13px;"></i> Party Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" onclick="return switchCfgSection('price', 'price', this);" style="padding:8px 14px; font-size:13px; ${activeSection == 'price' ? 'color:#ffffff; font-weight:700;' : 'color:#bfdbfe;'}"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'price'])}" onclick="return switchCfgSection('gst', 'price', this);" style="padding:8px 14px; font-size:13px; ${activeSection == 'gst' ? 'color:#ffffff; font-weight:700;' : 'color:#bfdbfe;'}"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
+                </ul>
             </li>
         </ul>
     </aside>
@@ -1299,12 +1349,13 @@
                     </svg>
                 </button>
                 <div>
-                    <h1>Configuration Master</h1>
+                    <h1 id="cfgPageTitle">${activeSection == 'party' ? 'Party Details' : (activeSection == 'price' ? 'Price Details' : (activeSection == 'gst' ? 'GST Details' : 'Job Details'))}</h1>
                 </div>
             </div>
             <div class="cfg-top-actions" role="group" aria-label="Configuration sections">
-                <button type="button" class="cfg-top-btn ${activeTab == 'master' ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
-                    <i class="bi bi-briefcase-fill"></i> Business Master
+                <button type="button" class="cfg-top-btn ${['master', 'party', 'price'].contains(activeTab) ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
+                    <i class="bi ${activeSection == 'party' ? 'bi-people-fill' : (activeSection == 'price' ? 'bi-currency-rupee' : (activeSection == 'gst' ? 'bi-percent' : 'bi-briefcase-fill'))}"></i>
+                    ${activeSection == 'party' ? 'Party Master' : (activeSection == 'price' ? 'Price Master' : (activeSection == 'gst' ? 'GST Master' : 'Business Master'))}
                 </button>
                 <button type="button" class="cfg-top-btn ${activeTab == 'mapping' ? 'active' : ''}" id="cfgBtnMapping" onclick="selectCfgTopTab(this, 'Mapping')">
                     <i class="bi bi-diagram-3-fill"></i> Mapping
@@ -1417,6 +1468,40 @@
                     </g:elseif>
                     <g:else>
                         <div class="empty-state">Select or add a Business Type first.</div>
+                    </g:else>
+                </div>
+            </div>
+
+            <!-- Panel 3: Routing -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill">${selectedBiz ? (jobNames?.size() ?: 0) : 0}</span></h2>
+                        <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'Insource / Outsource'}</div>
+                    </div>
+                </div>
+                <div class="master-list">
+                    <g:if test="${selectedBiz && jobNames}">
+                        <g:each in="${jobNames}" var="jn">
+                            <g:set var="rMode" value="${(jn.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                            <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                                <div style="min-width:0;">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${jn.label}</div>
+                                    <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                        <span class="mono">&#8377;${String.format('%.2f', (jn.defaultFee != null ? jn.defaultFee : 0.0G) as BigDecimal)}</span>
+                                        <g:if test="${rMode == 'OUTSOURCE' && jn.partnerName}">
+                                            &middot; ${jn.partnerName}
+                                        </g:if>
+                                    </div>
+                                </div>
+                                <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                    ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
+                                </span>
+                            </div>
+                        </g:each>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">Select a Business Type to view routing.</div>
                     </g:else>
                 </div>
             </div>
@@ -1584,34 +1669,39 @@
                         <table class="cfg-table" id="routingTable" style="table-layout: fixed;">
                             <thead>
                                 <tr>
-                                    <th style="width: 22%;">Job Name</th>
-                                    <th style="width: 15%;">Business Type</th>
-                                    <th style="width: 18%;">Routing Mode</th>
-                                    <th style="width: 23%;">Partner / Desk</th>
-                                    <th style="width: 12%;">Price (&#8377;)</th>
+                                    <th style="width: 23%;">Job Name</th>
+                                    <th style="width: 17%;">Routing Mode</th>
+                                    <th style="width: 18%;">Partner / Desk</th>
+                                    <th style="width: 11%;">Price (&#8377;)</th>
+                                    <th style="width: 12%;">Service Charge (&#8377;)</th>
+                                    <th style="width: 9%; text-align: center;">GST</th>
                                     <th style="width: 10%; text-align: right;">Action</th>
                                 </tr>
                             </thead>
                             <tbody>
+                                <g:set var="defaultPartyName" value="${partyDetails ? partyDetails[0].partyName : 'No Party Configured'}"/>
                                 <g:each in="${routingJobs}" var="rj">
                                     <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                                    <tr class="routing-row" data-routing="${rMode.toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
+                                    <g:set var="pmEntry" value="${priceMasters?.find { it.jobNameConfig?.id == rj.id }}"/>
+                                    <g:set var="resolvedPrice" value="${(rj.defaultFee != null && rj.defaultFee > 0) ? rj.defaultFee : (pmEntry?.fixRate ?: 0)}"/>
+                                    <g:set var="resolvedPartner" value="${rj.partnerName ?: defaultPartyName}"/>
+                                    <tr class="routing-row" data-routing="${rMode.toLowerCase()}" data-job-id="${rj.id}" data-party-name="${(rj.partnerName ?: '').toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
                                         <td>
                                             <div style="font-weight: 700; color: var(--navy-900);">${rj.label}</div>
-                                        </td>
-                                        <td>
-                                            <g:if test="${rj.businessType}">
-                                                <span class="pill-chip"><i class="bi ${rj.businessType.icon ?: 'bi-briefcase-fill'}"></i> ${rj.businessType.label}</span>
-                                            </g:if>
-                                            <g:else>
-                                                <span class="pill-chip req-pill">Unmapped</span>
-                                            </g:else>
+                                            <div style="margin-top: 3px;">
+                                                <g:if test="${rj.businessType}">
+                                                    <span class="pill-chip" style="font-size: 11px; padding: 2px 7px;"><i class="bi ${rj.businessType.icon ?: 'bi-briefcase-fill'}"></i> ${rj.businessType.label}</span>
+                                                </g:if>
+                                                <g:else>
+                                                    <span class="pill-chip req-pill" style="font-size: 11px; padding: 2px 7px;">Unmapped</span>
+                                                </g:else>
+                                            </div>
                                         </td>
                                         <td>
                                             <form action="${createLink(controller: 'configuration', action: 'saveRouting')}" method="POST" id="routeForm_${rj.id}" style="margin: 0;">
                                                 <input type="hidden" name="jobId" value="${rj.id}"/>
                                                 <input type="hidden" name="routeFilter" class="route-filter-input" value="${params.routeFilter ?: 'all'}"/>
-                                                <select name="routingType" class="cfg-inline-select" onchange="togglePartnerField(this, ${rj.id})">
+                                                <select name="routingType" class="cfg-inline-select" style="width: 100%;" onchange="togglePartnerField(this, ${rj.id})">
                                                     <option value="INSOURCE" ${rMode == 'INSOURCE' ? 'selected' : ''}>Insource (In-House)</option>
                                                     <option value="OUTSOURCE" ${rMode == 'OUTSOURCE' ? 'selected' : ''}>Outsource (Partner)</option>
                                                 </select>
@@ -1621,13 +1711,27 @@
                                             <span id="inhouseBadge_${rj.id}" class="route-pill insource" style="${rMode == 'INSOURCE' ? '' : 'display: none;'}">
                                                 <i class="bi bi-shop"></i> In-House Shop
                                             </span>
-                                            <input type="text" form="routeForm_${rj.id}" id="partnerInput_${rj.id}" name="partnerName" class="cfg-inline-input"
-                                                   value="${rj.partnerName ?: ''}" placeholder="Partner / vendor name..."
-                                                   style="${rMode == 'OUTSOURCE' ? '' : 'display: none;'}"/>
+                                            <select form="routeForm_${rj.id}" id="partnerSelect_${rj.id}" name="partnerName" class="cfg-inline-select"
+                                                    style="width: 100%; ${rMode == 'OUTSOURCE' ? '' : 'display: none;'}">
+                                                <option value="">-- Select Party --</option>
+                                                <g:each in="${partyDetails}" var="pt">
+                                                    <option value="${pt.partyName}" ${(rj.partnerName == pt.partyName) ? 'selected' : ''}>${pt.partyName}</option>
+                                                </g:each>
+                                            </select>
                                         </td>
-                                        <td style="width: 120px;">
+                                        <td>
                                             <input type="number" form="routeForm_${rj.id}" name="defaultFee" class="cfg-inline-input"
-                                                   step="0.01" min="0" value="${rj.defaultFee ?: 0}" style="min-width: 90px;" required/>
+                                                   step="0.01" min="0" value="${resolvedPrice}" style="width: 100%;" required/>
+                                        </td>
+                                        <td>
+                                            <input type="number" form="routeForm_${rj.id}" name="serviceCharge" class="cfg-inline-input"
+                                                   step="0.01" min="0" value="${rj.serviceCharge ?: 0}" style="width: 100%;"/>
+                                        </td>
+                                        <td style="text-align: center;">
+                                            <label class="gst-switch" title="GST Applied">
+                                                <input type="checkbox" form="routeForm_${rj.id}" name="gstApplied" value="true" ${rj.gstApplied ? 'checked' : ''}/>
+                                                <span class="gst-slider"></span>
+                                            </label>
                                         </td>
                                         <td style="text-align: right;">
                                             <button type="submit" form="routeForm_${rj.id}" class="btn-mini-action primary">
@@ -1644,6 +1748,262 @@
                     <div class="empty-state">No jobs configured yet.</div>
                 </g:else>
             </section>
+        </div>
+
+        <!-- View 4: Party Details (3-Box Layout) -->
+        <div class="cfg-view-pane ${activeTab == 'party' ? 'active' : ''}" id="cfgViewParty">
+        <section class="master-grid">
+            <!-- Box 1: Parties -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-people-fill"></i> 1. Parties <span class="panel-count-pill">${partyDetails?.size() ?: 0}</span></h2>
+                        <div class="master-panel-sub">Select a party to edit or delete</div>
+                    </div>
+                </div>
+                <div class="master-list">
+                    <g:if test="${partyDetails}">
+                        <g:each in="${partyDetails}" var="pt">
+                            <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                                <div style="min-width:0; cursor:pointer; flex:1;"
+                                     onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${pt.mobileNumber?.encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}')">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pt.partyName}</div>
+                                    <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                        <span class="mono">${pt.mobileNumber}</span>
+                                        <g:if test="${pt.gstin}"> &middot; ${pt.gstin}</g:if>
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:4px; flex-shrink:0;">
+                                    <button type="button" class="btn-mini-action primary"
+                                            onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${pt.mobileNumber?.encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}')">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <g:form controller="configuration" action="deleteParty" method="POST" style="display:inline;">
+                                        <input type="hidden" name="id" value="${pt.id}"/>
+                                        <button type="submit" class="btn-mini-action warn" onclick="return confirm('Delete this party?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </g:form>
+                                </div>
+                            </div>
+                        </g:each>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">No parties added yet.</div>
+                    </g:else>
+                </div>
+            </div>
+
+            <!-- Box 2: Party Details Form -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-person-vcard-fill"></i> 2. Party Details</h2>
+                        <div class="master-panel-sub">Add or update partner information</div>
+                    </div>
+                </div>
+                <div class="master-list" style="padding: 14px;">
+                    <g:form controller="configuration" action="saveParty" method="POST" style="display:flex; flex-direction:column; gap:10px;">
+                        <input type="hidden" name="id" id="partyId" value=""/>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name *</label>
+                            <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Vendor / Partner name" required/>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Contact Person</label>
+                            <input type="text" name="contactPerson" id="partyContact" class="cfg-inline-input" style="width:100%;" placeholder="Contact person"/>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Mobile *</label>
+                            <input type="text" name="mobileNumber" id="partyMobile" class="cfg-inline-input" style="width:100%;" placeholder="10-digit mobile" required/>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Email</label>
+                            <input type="email" name="email" id="partyEmail" class="cfg-inline-input" style="width:100%;" placeholder="email@example.com"/>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GSTIN</label>
+                            <input type="text" name="gstin" id="partyGstin" class="cfg-inline-input" style="width:100%; text-transform:uppercase;" placeholder="Optional GSTIN"/>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Address / City</label>
+                            <input type="text" name="address" id="partyAddress" class="cfg-inline-input" style="width:100%;" placeholder="Address or city"/>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-top:4px;">
+                            <button type="submit" class="btn-mini-action primary" style="height:36px; flex:1; justify-content:center;">
+                                <i class="bi bi-check-circle-fill"></i> <span id="partySubmitLabel">Save Party</span>
+                            </button>
+                            <button type="button" class="btn-mini-action" style="height:36px; background:#e2e8f0; color:#334155;" onclick="resetPartyForm()">Clear</button>
+                        </div>
+                    </g:form>
+                </div>
+            </div>
+
+            <!-- Box 3: Routing -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill">${routingJobs?.size() ?: 0}</span></h2>
+                        <div class="master-panel-sub">Insource / Outsource</div>
+                    </div>
+                </div>
+                <div class="master-list">
+                    <g:each in="${routingJobs}" var="rj">
+                        <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                        <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                            <div style="min-width:0;">
+                                <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${rj.label}</div>
+                                <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                    <span class="mono">&#8377;${String.format('%.2f', (rj.defaultFee != null ? rj.defaultFee : 0.0G) as BigDecimal)}</span>
+                                    <g:if test="${rMode == 'OUTSOURCE' && rj.partnerName}"> &middot; ${rj.partnerName}</g:if>
+                                </div>
+                            </div>
+                            <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
+                            </span>
+                        </div>
+                    </g:each>
+                </div>
+            </div>
+        </section>
+        </div>
+
+        <!-- View 5: Price Details / GST Details (3-Box Layout) -->
+        <div class="cfg-view-pane ${activeTab == 'price' ? 'active' : ''}" id="cfgViewPrice">
+        <section class="master-grid">
+            <!-- Box 1: Jobs / Services -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-card-checklist"></i> 1. Jobs / Services <span class="panel-count-pill">${priceMasters?.size() ?: 0}</span></h2>
+                        <div class="master-panel-sub">Select a configured price/GST entry</div>
+                    </div>
+                </div>
+                <div class="master-list">
+                    <g:if test="${priceMasters}">
+                        <g:each in="${priceMasters}" var="pm">
+                            <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                                <div style="min-width:0; cursor:pointer; flex:1;"
+                                     onclick="editPriceMaster('${pm.id}', '${pm.jobNameConfig?.id}', '${pm.fixRate != null ? pm.fixRate : 0}', '${pm.gstPercent != null ? pm.gstPercent : 0}', '${(pm.igst != null && pm.igst > 0) ? 'IGST' : 'CGST_SGST'}')">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pm.jobNameConfig?.label}</div>
+                                    <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                        <span class="mono">Rate: &#8377;${String.format('%.2f', (pm.fixRate != null ? pm.fixRate : 0.0G) as BigDecimal)}</span>
+                                        &middot; <span class="mono">GST: ${String.format('%.2f', (pm.gstPercent != null ? pm.gstPercent : 0.0G) as BigDecimal)}%</span>
+                                        &middot; <span class="mono" style="font-weight:700; color:#065f46;">Total: &#8377;${String.format('%.2f', (pm.grandTotal != null ? pm.grandTotal : 0.0G) as BigDecimal)}</span>
+                                    </div>
+                                </div>
+                                <div style="display:flex; gap:4px; flex-shrink:0;">
+                                    <button type="button" class="btn-mini-action primary"
+                                            onclick="editPriceMaster('${pm.id}', '${pm.jobNameConfig?.id}', '${pm.fixRate != null ? pm.fixRate : 0}', '${pm.gstPercent != null ? pm.gstPercent : 0}', '${(pm.igst != null && pm.igst > 0) ? 'IGST' : 'CGST_SGST'}')">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <g:form controller="configuration" action="deletePriceMaster" method="POST" style="display:inline;">
+                                        <input type="hidden" name="id" value="${pm.id}"/>
+                                        <button type="submit" class="btn-mini-action warn" onclick="return confirm('Delete this price entry?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </g:form>
+                                </div>
+                            </div>
+                        </g:each>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">No price entries configured yet.</div>
+                    </g:else>
+                </div>
+            </div>
+
+            <!-- Box 2: Price / GST Details Form -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2>
+                            <i class="bi ${activeSection == 'gst' ? 'bi-percent' : 'bi-currency-rupee'}"></i>
+                            ${activeSection == 'gst' ? '2. GST Details' : '2. Price Details'}
+                        </h2>
+                        <div class="master-panel-sub">Fix Rate, GST %, CGST/SGST/IGST &amp; Grand Total</div>
+                    </div>
+                </div>
+                <div class="master-list" style="padding: 14px;">
+                    <g:form controller="configuration" action="savePriceMaster" method="POST" style="display:flex; flex-direction:column; gap:10px;">
+                        <input type="hidden" name="id" id="pmId" value=""/>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Job Name *</label>
+                            <select name="jobNameConfigId" id="pmJobId" class="cfg-inline-select" style="width:100%;" required>
+                                <option value="">-- Select Job Name --</option>
+                                <g:each in="${routingJobs}" var="rj">
+                                    <option value="${rj.id}">${rj.label} (${rj.businessType?.label})</option>
+                                </g:each>
+                            </select>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div>
+                                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Fix Rate (&#8377;) *</label>
+                                <input type="number" name="fixRate" id="pmFixRate" class="cfg-inline-input" style="width:100%;" step="0.01" min="0" value="0.00" oninput="calcPriceMaster()" required/>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GST % *</label>
+                                <input type="number" name="gstPercent" id="pmGstPct" class="cfg-inline-input" style="width:100%;" step="0.01" min="0" max="100" value="18.00" oninput="calcPriceMaster()" required/>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Tax Type</label>
+                            <select name="taxType" id="pmTaxType" class="cfg-inline-select" style="width:100%;" onchange="calcPriceMaster()">
+                                <option value="CGST_SGST">CGST + SGST</option>
+                                <option value="IGST">IGST</option>
+                            </select>
+                        </div>
+                        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                            <div>
+                                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GST Value (&#8377;)</label>
+                                <input type="text" id="pmGstVal" class="cfg-inline-input mono" style="width:100%; background:#eef2f7;" value="0.00" readonly/>
+                            </div>
+                            <div>
+                                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">CGST / SGST / IGST</label>
+                                <input type="text" id="pmTaxSplit" class="cfg-inline-input mono" style="width:100%; background:#eef2f7; font-size:11.5px;" value="0.00 / 0.00 / 0.00" readonly/>
+                            </div>
+                        </div>
+                        <div>
+                            <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Grand Total (&#8377;)</label>
+                            <input type="text" id="pmGrandTotal" class="cfg-inline-input mono" style="width:100%; background:#ecfdf5; color:#065f46; font-weight:800;" value="0.00" readonly/>
+                        </div>
+                        <div style="display:flex; gap:8px; margin-top:4px;">
+                            <button type="submit" class="btn-mini-action primary" style="height:36px; flex:1; justify-content:center;">
+                                <i class="bi bi-check-circle-fill"></i> <span id="pmSubmitLabel">Save Price</span>
+                            </button>
+                            <button type="button" class="btn-mini-action" style="height:36px; background:#e2e8f0; color:#334155;" onclick="resetPriceForm()">Clear</button>
+                        </div>
+                    </g:form>
+                </div>
+            </div>
+
+            <!-- Box 3: Routing -->
+            <div class="master-panel">
+                <div class="master-panel-head">
+                    <div class="master-panel-title">
+                        <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill">${routingJobs?.size() ?: 0}</span></h2>
+                        <div class="master-panel-sub">Insource / Outsource</div>
+                    </div>
+                </div>
+                <div class="master-list">
+                    <g:each in="${routingJobs}" var="rj">
+                        <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                        <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                            <div style="min-width:0;">
+                                <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${rj.label}</div>
+                                <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                    <span class="mono">&#8377;${String.format('%.2f', (rj.defaultFee != null ? rj.defaultFee : 0.0G) as BigDecimal)}</span>
+                                    <g:if test="${rMode == 'OUTSOURCE' && rj.partnerName}"> &middot; ${rj.partnerName}</g:if>
+                                </div>
+                            </div>
+                            <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
+                            </span>
+                        </div>
+                    </g:each>
+                </div>
+            </div>
+        </section>
         </div>
     </main>
 </div>
@@ -2271,7 +2631,9 @@
         var views = {
             master: document.getElementById('cfgViewMaster'),
             mapping: document.getElementById('cfgViewMapping'),
-            routing: document.getElementById('cfgViewRouting')
+            routing: document.getElementById('cfgViewRouting'),
+            party: document.getElementById('cfgViewParty'),
+            price: document.getElementById('cfgViewPrice')
         };
         for (var k in views) {
             if (views[k]) views[k].classList.toggle('active', k === viewKey);
@@ -2351,9 +2713,9 @@
     function togglePartnerField(selectEl, jobId) {
         var isOut = selectEl && selectEl.value === 'OUTSOURCE';
         var badge = document.getElementById('inhouseBadge_' + jobId);
-        var inp = document.getElementById('partnerInput_' + jobId);
+        var pSel = document.getElementById('partnerSelect_' + jobId);
         if (badge) badge.style.display = isOut ? 'none' : '';
-        if (inp) inp.style.display = isOut ? '' : 'none';
+        if (pSel) pSel.style.display = isOut ? '' : 'none';
     }
 
     function selectCfgTopTab(btnEl, label) {
@@ -2363,13 +2725,170 @@
         }
         if (btnEl) btnEl.classList.add('active');
         if (label === 'Business Master') {
-            switchCfgView('master');
-            openBusinessMasterModal();
+            switchCfgView(currentPrimaryTab || 'master');
+            if (currentCfgSection === 'job') openBusinessMasterModal();
         } else if (label === 'Mapping') {
             switchCfgView('mapping');
         } else if (label === 'Routing') {
             switchCfgView('routing');
+            filterRoutingBySelection();
+        } else if (label === 'Party') {
+            switchCfgView('party');
+        } else if (label === 'Price') {
+            switchCfgView('price');
         }
+    }
+
+    function editParty(id, name, contact, mobile, email, gstin, address) {
+        selectedRoutingJobId = '';
+        selectedRoutingPartyName = (name || '').toLowerCase();
+        document.getElementById('partyId').value = id || '';
+        document.getElementById('partyName').value = name || '';
+        document.getElementById('partyContact').value = contact || '';
+        document.getElementById('partyMobile').value = mobile || '';
+        document.getElementById('partyEmail').value = email || '';
+        document.getElementById('partyGstin').value = gstin || '';
+        document.getElementById('partyAddress').value = address || '';
+        document.getElementById('partySubmitLabel').textContent = 'Update Party';
+    }
+
+    function resetPartyForm() {
+        document.getElementById('partyId').value = '';
+        document.getElementById('partyName').value = '';
+        document.getElementById('partyContact').value = '';
+        document.getElementById('partyMobile').value = '';
+        document.getElementById('partyEmail').value = '';
+        document.getElementById('partyGstin').value = '';
+        document.getElementById('partyAddress').value = '';
+        document.getElementById('partySubmitLabel').textContent = 'Save Party';
+    }
+
+    function calcPriceMaster() {
+        var rate = parseFloat(document.getElementById('pmFixRate').value) || 0;
+        var pct = parseFloat(document.getElementById('pmGstPct').value) || 0;
+        var taxType = document.getElementById('pmTaxType').value;
+        var gstVal = Math.round((rate * pct / 100) * 100) / 100;
+        var cgst = 0, sgst = 0, igst = 0;
+        if (taxType === 'IGST') {
+            igst = gstVal;
+        } else {
+            cgst = Math.round((gstVal / 2) * 100) / 100;
+            sgst = Math.round((gstVal - cgst) * 100) / 100;
+        }
+        var grand = Math.round((rate + gstVal) * 100) / 100;
+        document.getElementById('pmGstVal').value = gstVal.toFixed(2);
+        document.getElementById('pmTaxSplit').value = cgst.toFixed(2) + ' / ' + sgst.toFixed(2) + ' / ' + igst.toFixed(2);
+        document.getElementById('pmGrandTotal').value = grand.toFixed(2);
+    }
+
+    var selectedRoutingJobId = '${selectedJob?.id ?: ''}';
+    var selectedRoutingPartyName = '';
+
+    function filterRoutingBySelection() {
+        var rows = document.querySelectorAll('#routingTable tbody tr.routing-row');
+        for (var i = 0; i < rows.length; i++) {
+            var row = rows[i];
+            if (selectedRoutingJobId) {
+                row.style.display = (row.getAttribute('data-job-id') === String(selectedRoutingJobId)) ? '' : 'none';
+            } else if (selectedRoutingPartyName) {
+                var pName = row.getAttribute('data-party-name') || '';
+                row.style.display = (pName === selectedRoutingPartyName) ? '' : 'none';
+            } else {
+                row.style.display = '';
+            }
+        }
+    }
+
+    var currentCfgSection = '${activeSection}';
+    var currentPrimaryTab = '${activeSection == "party" ? "party" : ((activeSection == "price" || activeSection == "gst") ? "price" : "master")}';
+
+    function switchCfgSection(sectionKey, tabKey, linkEl) {
+        currentCfgSection = sectionKey;
+        currentPrimaryTab = tabKey;
+        var titleMap = { job: 'Job Details', party: 'Party Details', price: 'Price Details', gst: 'GST Details' };
+        var btnMap = {
+            job: '<i class="bi bi-briefcase-fill"></i> Business Master',
+            party: '<i class="bi bi-people-fill"></i> Party Master',
+            price: '<i class="bi bi-currency-rupee"></i> Price Master',
+            gst: '<i class="bi bi-percent"></i> GST Master'
+        };
+        var pageTitle = document.getElementById('cfgPageTitle');
+        if (pageTitle) pageTitle.textContent = titleMap[sectionKey] || 'Job Details';
+        var primaryBtn = document.getElementById('cfgBtnBusinessMaster');
+        if (primaryBtn) primaryBtn.innerHTML = btnMap[sectionKey] || btnMap.job;
+        var links = document.querySelectorAll('#cfgSubMenu a');
+        for (var i = 0; i < links.length; i++) {
+            links[i].style.color = '#bfdbfe';
+            links[i].style.fontWeight = '500';
+        }
+        if (linkEl) {
+            linkEl.style.color = '#ffffff';
+            linkEl.style.fontWeight = '700';
+            if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', linkEl.getAttribute('href'));
+            }
+        }
+        var priceHeading = document.querySelector('#cfgViewPrice .master-panel:nth-child(2) h2');
+        if (priceHeading) {
+            priceHeading.innerHTML = sectionKey === 'gst'
+                ? '<i class="bi bi-percent"></i> 2. GST Details'
+                : '<i class="bi bi-currency-rupee"></i> 2. Price Details';
+        }
+        var btns = document.querySelectorAll('.cfg-top-btn');
+        for (var j = 0; j < btns.length; j++) {
+            btns[j].classList.toggle('active', j === 0);
+        }
+        switchCfgView(tabKey);
+        return false;
+    }
+
+    document.addEventListener('click', function(e) {
+        var link = e.target.closest('#bizMasterList a[href], #jobMasterList a[href]');
+        if (!link) return;
+        var url = link.getAttribute('href');
+        if (!url || url.indexOf('javascript:') === 0) return;
+        e.preventDefault();
+        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function(res) { return res.text(); })
+            .then(function(html) {
+                var doc = new DOMParser().parseFromString(html, 'text/html');
+                var newMaster = doc.getElementById('cfgViewMaster');
+                var curMaster = document.getElementById('cfgViewMaster');
+                if (newMaster && curMaster) {
+                    curMaster.innerHTML = newMaster.innerHTML;
+                }
+                var m = url.match(/jobId=(\d+)/);
+                selectedRoutingJobId = m ? m[1] : '';
+                selectedRoutingPartyName = '';
+                if (window.history && window.history.pushState) {
+                    window.history.pushState(null, '', url);
+                }
+            })
+            .catch(function() {
+                window.location.href = url;
+            });
+    });
+
+    function editPriceMaster(id, jobId, rate, pct, taxType) {
+        selectedRoutingPartyName = '';
+        selectedRoutingJobId = jobId ? String(jobId) : '';
+        document.getElementById('pmId').value = id || '';
+        document.getElementById('pmJobId').value = jobId || '';
+        document.getElementById('pmFixRate').value = rate || 0;
+        document.getElementById('pmGstPct').value = pct || 0;
+        document.getElementById('pmTaxType').value = taxType || 'CGST_SGST';
+        document.getElementById('pmSubmitLabel').textContent = 'Update Price';
+        calcPriceMaster();
+    }
+
+    function resetPriceForm() {
+        document.getElementById('pmId').value = '';
+        document.getElementById('pmJobId').value = '';
+        document.getElementById('pmFixRate').value = '0.00';
+        document.getElementById('pmGstPct').value = '18.00';
+        document.getElementById('pmTaxType').value = 'CGST_SGST';
+        document.getElementById('pmSubmitLabel').textContent = 'Save Price';
+        calcPriceMaster();
     }
 
     var toastTimer = null;

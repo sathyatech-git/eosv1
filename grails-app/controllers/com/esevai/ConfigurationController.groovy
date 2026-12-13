@@ -36,27 +36,29 @@ class ConfigurationController {
         [value: 'TEXTAREA', label: 'Multi-line Notes']
     ]
 
-    def index(Long bizId, Long jobId, String tab) {
+    def index(Long bizId, Long jobId, String tab, String section) {
         User user = resolveCurrentUser()
         if (!user) return
 
         businessTypeService.ensureSeeded()
         boolean isAdmin = user.isAdmin()
         List<BusinessTypeConfig> businessTypes = businessTypeService.listActiveConfigs()
-        BusinessTypeConfig selectedBiz = (bizId ? businessTypes.find { it.id == bizId } : null) ?: (businessTypes ? businessTypes[0] : null)
+        BusinessTypeConfig selectedBiz = bizId ? businessTypes.find { it.id == bizId } : null
         List<JobNameConfig> jobNames = selectedBiz ? businessTypeService.listJobNamesForBusinessType(selectedBiz.id) : []
-        JobNameConfig selectedJob = (jobId ? jobNames.find { it.id == jobId } : null) ?: (jobNames ? jobNames[0] : null)
+        JobNameConfig selectedJob = jobId ? jobNames.find { it.id == jobId } : null
         List<JobFieldConfig> jobFields = selectedJob ? businessTypeService.listFieldsForJobName(selectedJob.id) : []
         List<JobNameConfig> unmappedJobs = businessTypeService.listUnmappedJobNames()
         List<JobNameConfig> mappedJobs = businessTypeService.listMappedJobNames()
         List<JobNameConfig> routingJobs = businessTypeService.listAllActiveJobNames()
-        String activeTab = ['master', 'mapping', 'routing'].contains(tab) ? tab : 'master'
+        String activeTab = ['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master'
+        String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (activeTab == 'party' ? 'party' : (activeTab == 'price' ? 'price' : 'job'))
 
         render(view: 'index', model: [
             user: user,
             shop: user.shop,
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
+            activeSection: activeSection,
             activeTab: activeTab,
             businessTypes: businessTypes,
             selectedBiz: selectedBiz,
@@ -66,6 +68,8 @@ class ConfigurationController {
             unmappedJobs: unmappedJobs,
             mappedJobs: mappedJobs,
             routingJobs: routingJobs,
+            partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
+            priceMasters: PriceMaster.list(),
             jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
             fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
             iconOptions: ICON_OPTIONS,
@@ -133,6 +137,12 @@ class ConfigurationController {
 
         Map result = businessTypeService.updateJobRouting(params.long('jobId'), params)
         if (result.success) {
+            JobNameConfig jobCfg = JobNameConfig.get(params.long('jobId'))
+            if (jobCfg) {
+                jobCfg.serviceCharge = params.serviceCharge ? new BigDecimal(params.serviceCharge.toString()) : 0.00G
+                jobCfg.gstApplied = params.boolean('gstApplied') ?: false
+                jobCfg.save(flush: true)
+            }
             flash.message = result.message
         } else {
             flash.error = result.message
@@ -284,6 +294,116 @@ class ConfigurationController {
         if (result.businessTypeId) redir.bizId = result.businessTypeId
         if (result.jobNameId) redir.jobId = result.jobNameId
         redirect(action: 'index', params: redir)
+    }
+
+    @Transactional
+    def saveParty() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        PartyDetail party = params.id ? PartyDetail.get(params.long('id')) : new PartyDetail()
+        if (!party) {
+            flash.error = 'Party not found.'
+            redirect(action: 'index', params: [tab: 'party'])
+            return
+        }
+
+        party.partyName = params.partyName?.toString()?.trim()
+        party.contactPerson = params.contactPerson?.toString()?.trim() ?: null
+        party.mobileNumber = params.mobileNumber?.toString()?.trim()
+        party.email = params.email?.toString()?.trim() ?: null
+        party.address = params.address?.toString()?.trim() ?: null
+        party.gstin = params.gstin?.toString()?.trim()?.toUpperCase() ?: null
+        party.notes = params.notes?.toString()?.trim() ?: null
+        party.active = params.active == null ? true : params.boolean('active')
+
+        if (party.save(flush: true)) {
+            flash.message = "Party '${party.partyName}' saved."
+        } else {
+            flash.error = party.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
+        }
+        redirect(action: 'index', params: [tab: 'party'])
+    }
+
+    @Transactional
+    def deleteParty(Long id) {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        PartyDetail party = id ? PartyDetail.get(id) : null
+        if (party) {
+            String name = party.partyName
+            party.delete(flush: true)
+            flash.message = "Party '${name}' deleted."
+        } else {
+            flash.error = 'Party not found.'
+        }
+        redirect(action: 'index', params: [tab: 'party'])
+    }
+
+    @Transactional
+    def savePriceMaster() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        Long jobId = params.long('jobNameConfigId')
+        JobNameConfig jobCfg = jobId ? JobNameConfig.get(jobId) : null
+        if (!jobCfg) {
+            flash.error = 'Please select a valid Job Name.'
+            redirect(action: 'index', params: [tab: 'price'])
+            return
+        }
+
+        PriceMaster pm = params.id ? PriceMaster.get(params.long('id')) : (PriceMaster.findByJobNameConfig(jobCfg) ?: new PriceMaster())
+        pm.jobNameConfig = jobCfg
+
+        BigDecimal fixRate = params.fixRate ? new BigDecimal(params.fixRate.toString()) : 0.00G
+        BigDecimal gstPct = params.gstPercent ? new BigDecimal(params.gstPercent.toString()) : 0.00G
+        String taxType = params.taxType?.toString()?.toUpperCase() ?: 'CGST_SGST'
+
+        BigDecimal gstVal = (fixRate * gstPct / 100.0G).setScale(2, java.math.RoundingMode.HALF_UP)
+        BigDecimal cgstVal = 0.00G
+        BigDecimal sgstVal = 0.00G
+        BigDecimal igstVal = 0.00G
+
+        if (taxType == 'IGST') {
+            igstVal = gstVal
+        } else {
+            cgstVal = (gstVal / 2.0G).setScale(2, java.math.RoundingMode.HALF_UP)
+            sgstVal = gstVal - cgstVal
+        }
+        BigDecimal grandTotal = (fixRate + gstVal).setScale(2, java.math.RoundingMode.HALF_UP)
+
+        pm.fixRate = fixRate.setScale(2, java.math.RoundingMode.HALF_UP)
+        pm.gstPercent = gstPct.setScale(2, java.math.RoundingMode.HALF_UP)
+        pm.gstValue = gstVal
+        pm.cgst = cgstVal
+        pm.sgst = sgstVal
+        pm.igst = igstVal
+        pm.grandTotal = grandTotal
+        pm.active = params.active == null ? true : params.boolean('active')
+
+        if (pm.save(flush: true)) {
+            flash.message = "Price Master saved for '${jobCfg.label}'."
+        } else {
+            flash.error = pm.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
+        }
+        redirect(action: 'index', params: [tab: 'price'])
+    }
+
+    @Transactional
+    def deletePriceMaster(Long id) {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        PriceMaster pm = id ? PriceMaster.get(id) : null
+        if (pm) {
+            pm.delete(flush: true)
+            flash.message = 'Price Master entry deleted.'
+        } else {
+            flash.error = 'Price Master entry not found.'
+        }
+        redirect(action: 'index', params: [tab: 'price'])
     }
 
     private User resolveCurrentUser() {

@@ -2076,66 +2076,72 @@
         </section>
         </div>
 
-        <!-- View 4B: Party Mapping (Full Table) -->
-        <div class="cfg-view-pane" id="cfgViewPartyMapping">
-            <section class="cfg-section-card">
-                <div class="cfg-section-head">
-                    <div>
-                        <h2><i class="bi bi-diagram-3-fill"></i> Party &harr; Job Mapping</h2>
-                        <div class="cfg-section-sub">Map jobs directly to external parties / vendors</div>
+        <!-- View 4B: Party Mapping Modal (Matches Business Mapping Dialog) -->
+        <div id="partyMappingModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+            <div style="background:#ffffff; border-radius:16px; width:100%; max-width:720px; max-height:86vh; display:flex; flex-direction:column; box-shadow:0 24px 55px rgba(15,23,42,0.32); overflow:hidden;">
+                <div style="background:linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%); color:#ffffff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
+                    <h3 style="margin:0; font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
+                        <i class="bi bi-diagram-3-fill"></i> Party Mapping
+                    </h3>
+                    <div style="display:flex; align-items:center; gap:12px;">
+                        <div style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.14); padding:4px 12px; border-radius:999px;">
+                            <span style="font-size:12px; font-weight:700; color:#ffffff;">New</span>
+                            <label class="gst-switch" style="margin:0;">
+                                <input type="checkbox" id="pmapModeToggle" onchange="onPmapModeChange()"/>
+                                <span class="gst-slider"></span>
+                            </label>
+                            <span style="font-size:12px; font-weight:700; color:#ffffff;">Exist</span>
+                        </div>
+                        <button type="button" onclick="closePartyMappingModal()" style="background:none; border:none; color:#ffffff; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
                     </div>
-                    <span class="panel-count-pill">${routingJobs?.size() ?: 0}</span>
                 </div>
-                <div class="cfg-table-wrap">
-                    <table class="cfg-table">
-                        <thead>
-                            <tr>
-                                <th>Job Name</th>
-                                <th>Business Type</th>
-                                <th>Mapped Party</th>
-                                <th style="text-align:right;">Action</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <g:each in="${routingJobs}" var="rj">
-                                <tr>
-                                    <td style="font-weight:700;">${rj.label}</td>
-                                    <td>${rj.businessType?.label ?: 'Unmapped'}</td>
-                                    <td>
-                                        <form action="${createLink(controller: 'configuration', action: 'savePartyMapping')}" method="POST" id="pmapForm_${rj.id}" style="margin:0; position:relative;">
-                                            <input type="hidden" name="jobId" value="${rj.id}"/>
-                                            <input type="hidden" name="returnTab" value="party"/>
-                                            <g:set var="mappedNamesList" value="${partyDetails?.findAll { pt -> partyJobMappings?.any { it.jobNameConfig?.id == rj.id && it.party?.id == pt.id } }?.collect { it.partyName } ?: []}"/>
-                                            <div class="party-ms-wrap" style="position:relative; min-width:210px; max-width:280px;">
-                                                <button type="button" class="cfg-inline-select party-ms-btn" onclick="togglePartyMsMenu(this)" style="width:100%; text-align:left; display:flex; align-items:center; justify-content:space-between; gap:6px;">
-                                                    <span class="party-ms-label" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${mappedNamesList ? mappedNamesList.join(', ') : '-- Select Parties --'}</span>
-                                                </button>
-                                                <div class="party-ms-menu" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:50; background:#ffffff; border:1px solid #cbd5e1; border-radius:10px; box-shadow:0 10px 25px rgba(15,23,42,0.15); padding:8px; margin-top:4px;">
-                                                    <input type="text" class="cfg-inline-input" placeholder="Search party..." oninput="filterPartyMsOptions(this)" style="width:100%; height:28px; font-size:12px; margin-bottom:6px;"/>
-                                                    <div style="max-height:160px; overflow-y:auto; display:flex; flex-direction:column; gap:4px;">
-                                                        <g:each in="${partyDetails}" var="pt">
-                                                            <g:set var="isMapped" value="${partyJobMappings?.any { it.jobNameConfig?.id == rj.id && it.party?.id == pt.id }}"/>
-                                                            <label class="party-ms-opt" data-name="${pt.partyName?.toLowerCase()}" style="display:flex; align-items:center; gap:6px; padding:4px 6px; border-radius:6px; font-size:12px; font-weight:600; cursor:pointer;">
-                                                                <input type="checkbox" name="partyIds" value="${pt.id}" data-label="${pt.partyName}" onchange="updatePartyMsLabel(this)" ${isMapped ? 'checked' : ''}/>
-                                                                <span>${pt.partyName}</span>
-                                                            </label>
-                                                        </g:each>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        </form>
-                                    </td>
-                                    <td style="text-align:right;">
-                                        <button type="submit" form="pmapForm_${rj.id}" class="btn-mini-action primary">
-                                            <i class="bi bi-check-circle-fill"></i> Save
-                                        </button>
-                                    </td>
-                                </tr>
+                <g:form controller="configuration" action="savePartyMappingBatch" method="POST" id="pmapBatchForm" style="padding:18px; display:flex; flex-direction:column; gap:16px; overflow-y:auto; flex:1;">
+                    <input type="hidden" name="partyId" id="pmapPartyId" value=""/>
+                    <input type="hidden" name="mode" id="pmapModeInput" value="new"/>
+
+                    <div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                            <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Party</span>
+                            <input type="text" class="cfg-inline-input" placeholder="Search party..." oninput="filterPmapPills('.pmap-party-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="pmapPartyPills">
+                            <g:each in="${partyDetails}" var="pt">
+                                <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
+                                        onclick="selectPmapParty(this, '${pt.id}')"
+                                        style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease;">
+                                    ${pt.partyName}
+                                </button>
                             </g:each>
-                        </tbody>
-                    </table>
-                </div>
-            </section>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                            <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Job Name</span>
+                            <input type="text" class="cfg-inline-input" placeholder="Search job name..." oninput="filterPmapPills('.pmap-job-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
+                        </div>
+                        <div id="pmapJobEmpty" style="font-size:12.5px; color:var(--slate-500); padding:10px 0;">Select a Party above to view jobs.</div>
+                        <div style="display:none; flex-wrap:wrap; gap:8px; max-height:210px; overflow-y:auto;" id="pmapJobPills">
+                            <g:each in="${routingJobs}" var="rj">
+                                <g:set var="mappedPartyIds" value="${partyJobMappings?.findAll { it.jobNameConfig?.id == rj.id }?.collect { it.party?.id } ?: []}"/>
+                                <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
+                                       style="display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease;">
+                                    <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="accent-color:#165bc9;"/>
+                                    <span>${rj.label}</span>
+                                </label>
+                            </g:each>
+                        </div>
+                    </div>
+
+                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:auto; padding-top:12px; border-top:1px solid var(--slate-200);">
+                        <button type="button" class="btn-mini-action" style="height:36px; padding:0 18px; background:#e2e8f0; color:#334155;"
+                                onclick="closePartyMappingModal()">Cancel</button>
+                        <button type="submit" class="btn-mini-action primary" style="height:36px; padding:0 22px;">
+                            <i class="bi bi-check-circle-fill"></i> Save
+                        </button>
+                    </div>
+                </g:form>
+            </div>
         </div>
 
         <!-- View 5: Price Details / GST Details (3-Box Layout) -->
@@ -3581,8 +3587,7 @@
             else if (currentCfgSection === 'party') { resetPartyForm(); openPartyMasterModal(); }
         } else if (label === 'Mapping') {
             if (currentCfgSection === 'party') {
-                switchCfgView('partyMapping');
-                pushCfgHistory(currentCfgSection, 'partyMapping');
+                openPartyMappingModal();
             } else {
                 openBusinessMappingModal();
             }
@@ -3594,6 +3599,96 @@
         } else if (label === 'Price') {
             switchCfgView('price');
             pushCfgHistory(currentCfgSection, 'price');
+        }
+    }
+
+    function openPartyMappingModal() {
+        var m = document.getElementById('partyMappingModal');
+        if (m) m.style.display = 'flex';
+        refreshPmapJobs();
+    }
+
+    function closePartyMappingModal() {
+        var m = document.getElementById('partyMappingModal');
+        if (m) m.style.display = 'none';
+    }
+
+    function filterPmapPills(selector, query) {
+        var q = (query || '').toLowerCase().trim();
+        var items = document.querySelectorAll(selector);
+        for (var i = 0; i < items.length; i++) {
+            var lbl = items[i].getAttribute('data-label') || '';
+            items[i].style.display = (!q || lbl.indexOf(q) !== -1) ? '' : 'none';
+        }
+    }
+
+    function selectPmapParty(btn, partyId) {
+        var pills = document.querySelectorAll('.pmap-party-pill');
+        for (var i = 0; i < pills.length; i++) {
+            pills[i].style.background = '#ffffff';
+            pills[i].style.color = 'var(--slate-800)';
+            pills[i].style.borderColor = '#cbd5e1';
+        }
+        if (btn) {
+            btn.style.background = '#165bc9';
+            btn.style.color = '#ffffff';
+            btn.style.borderColor = '#165bc9';
+        }
+        document.getElementById('pmapPartyId').value = partyId;
+        refreshPmapJobs();
+    }
+
+    function onPmapModeChange() {
+        var isExist = document.getElementById('pmapModeToggle').checked;
+        document.getElementById('pmapModeInput').value = isExist ? 'exist' : 'new';
+        refreshPmapJobs();
+    }
+
+    function refreshPmapJobs() {
+        var partyId = document.getElementById('pmapPartyId').value;
+        var isExist = document.getElementById('pmapModeToggle').checked;
+        var emptyEl = document.getElementById('pmapJobEmpty');
+        var listEl = document.getElementById('pmapJobPills');
+        if (emptyEl) emptyEl.style.display = 'none';
+        if (listEl) listEl.style.display = 'flex';
+
+        var jobs = document.querySelectorAll('.pmap-job-pill');
+        for (var i = 0; i < jobs.length; i++) {
+            var mappedAttr = jobs[i].getAttribute('data-mapped-parties') || '';
+            var mapped = mappedAttr ? mappedAttr.split(',') : [];
+            var cb = jobs[i].querySelector('input[type="checkbox"]');
+            if (!partyId) {
+                if (isExist) {
+                    jobs[i].style.display = mapped.length > 0 ? 'inline-flex' : 'none';
+                } else {
+                    jobs[i].style.display = 'inline-flex';
+                }
+                if (cb) cb.checked = false;
+            } else {
+                var isMapped = mapped.indexOf(String(partyId)) !== -1;
+                if (isExist) {
+                    jobs[i].style.display = isMapped ? 'inline-flex' : 'none';
+                    if (cb) cb.checked = isMapped;
+                } else {
+                    jobs[i].style.display = !isMapped ? 'inline-flex' : 'none';
+                    if (cb) cb.checked = false;
+                }
+            }
+            if (cb) stylePmapJobPill(cb);
+        }
+    }
+
+    function stylePmapJobPill(cb) {
+        var lbl = cb.closest('.pmap-job-pill');
+        if (!lbl) return;
+        if (cb.checked) {
+            lbl.style.background = '#eff6ff';
+            lbl.style.borderColor = '#165bc9';
+            lbl.style.color = '#1e3a8a';
+        } else {
+            lbl.style.background = '#ffffff';
+            lbl.style.borderColor = '#cbd5e1';
+            lbl.style.color = 'var(--slate-800)';
         }
     }
 

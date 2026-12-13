@@ -431,6 +431,50 @@ class ConfigurationController {
     }
 
     @Transactional
+    def savePartyMappingBatch() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        PartyDetail pt = params.long('partyId') ? PartyDetail.get(params.long('partyId')) : null
+        if (!pt) {
+            flash.error = 'Please select a party.'
+            redirect(action: 'index', params: [section: 'party', tab: 'party'])
+            return
+        }
+
+        String mode = params.mode?.toString()?.toLowerCase() ?: 'new'
+        List<Long> jobIds = params.list('jobIds').findAll { it }.collect { it.toLong() }
+        Set<Long> affectedJobIds = new LinkedHashSet<>(jobIds)
+
+        if (mode == 'exist') {
+            PartyJobMapping.findAllByParty(pt).each {
+                if (it.jobNameConfig?.id) affectedJobIds.add(it.jobNameConfig.id)
+            }
+            PartyJobMapping.where { party == pt }.deleteAll()
+        }
+
+        jobIds.each { Long jid ->
+            JobNameConfig jcfg = JobNameConfig.get(jid)
+            if (jcfg && !PartyJobMapping.findByPartyAndJobNameConfig(pt, jcfg)) {
+                new PartyJobMapping(party: pt, jobNameConfig: jcfg).save(flush: true)
+            }
+        }
+
+        affectedJobIds.each { Long jid ->
+            JobNameConfig jcfg = JobNameConfig.get(jid)
+            if (jcfg) {
+                List<String> names = PartyJobMapping.findAllByJobNameConfig(jcfg)*.party*.partyName
+                jcfg.partnerName = names ? names.join(', ') : null
+                if (names) jcfg.routingType = 'OUTSOURCE'
+                jcfg.save(flush: true)
+            }
+        }
+
+        flash.message = "Saved party mapping for '${pt.partyName}'."
+        redirect(action: 'index', params: [section: 'party', tab: 'party'])
+    }
+
+    @Transactional
     def savePriceMaster() {
         User user = resolveCurrentUser()
         if (!user) return

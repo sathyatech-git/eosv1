@@ -3426,17 +3426,6 @@
                     sp.textContent = item.label;
                     btn.appendChild(sp);
 
-                    if (bmapMode === 'new' && item.deleteUrl) {
-                        var delSpan = document.createElement('span');
-                        delSpan.className = 'bmap-card-del';
-                        delSpan.title = 'Delete ' + item.label;
-                        delSpan.innerHTML = '<i class="bi bi-trash3"></i>';
-                        delSpan.addEventListener('click', function(ev) {
-                            ev.stopPropagation();
-                            openRemoveModal(item.deleteUrl, 'Unmapped Job', item.label);
-                        });
-                        btn.appendChild(delSpan);
-                    }
 
                     btn.addEventListener('click', function() {
                         var nowActive, nowUnmap;

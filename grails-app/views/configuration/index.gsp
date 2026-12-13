@@ -496,6 +496,16 @@
             align-items: center;
             justify-content: center;
         }
+        .routing-modal-scroll {
+            height: min(60vh, 460px);
+            overflow-y: auto;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
+        }
+        .routing-modal-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+        .routing-modal-scroll::-webkit-scrollbar-track { background: transparent; }
+        .routing-modal-scroll::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
         .cfg-table-wrap { width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: auto; border-radius: 0 0 15px 15px; }
         .cfg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .cfg-table th {
@@ -862,6 +872,9 @@
             from { opacity: 0; transform: translateY(6px) scale(0.95); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
+        .bmap-cards-grid.is-entering .bmap-card {
+            animation: bmapCardIn 0.24s var(--ease-fluid) backwards;
+        }
         .bmap-card {
             border: 1.5px solid var(--slate-200);
             border-radius: 12px;
@@ -875,7 +888,6 @@
             align-items: center;
             gap: 8px;
             cursor: pointer;
-            animation: bmapCardIn 0.24s var(--ease-fluid) backwards;
             transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s var(--ease-fluid), transform 0.2s var(--ease-fluid);
         }
         .bmap-card:hover {
@@ -1917,113 +1929,6 @@
             </section>
         </div>
 
-        <!-- View 3: Routing (Insource = In-House Service & Price, Outsource = External Partner) -->
-        <div class="cfg-view-pane ${activeTab == 'routing' ? 'active' : ''}" id="cfgViewRouting">
-            <section class="cfg-section-card">
-                <div class="cfg-section-head">
-                    <div class="cfg-section-title">
-                        <h2><i class="bi bi-signpost-split-fill"></i> Service Routing (Insource &amp; Outsource)</h2>
-                        <div class="cfg-section-sub">Configure which jobs are handled Insource (in-house price) vs Outsource (external partner)</div>
-                    </div>
-                    <div class="cfg-toggle-group" id="routingToggleGroup" role="tablist" aria-label="Routing filter">
-                        <span class="cfg-toggle-thumb" aria-hidden="true"></span>
-                        <button type="button" class="cfg-toggle-pill ${(params.routeFilter ?: 'all') == 'all' ? 'active' : ''}" id="routeTabAll" onclick="filterRoutingRows('all', this)">
-                            All <span class="cfg-toggle-count">${routingJobs?.size() ?: 0}</span>
-                        </button>
-                        <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'insource' ? 'active' : ''}" id="routeTabInsource" onclick="filterRoutingRows('insource', this)">
-                            Insource <span class="cfg-toggle-count">${routingJobs?.count { (it.routingType ?: 'INSOURCE') == 'INSOURCE' } ?: 0}</span>
-                        </button>
-                        <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'outsource' ? 'active' : ''}" id="routeTabOutsource" onclick="filterRoutingRows('outsource', this)">
-                            Outsource <span class="cfg-toggle-count">${routingJobs?.count { it.routingType == 'OUTSOURCE' } ?: 0}</span>
-                        </button>
-                    </div>
-                </div>
-                <g:if test="${routingJobs}">
-                    <div class="cfg-table-wrap">
-                        <table class="cfg-table" id="routingTable" style="table-layout: fixed;">
-                            <thead>
-                                <tr>
-                                    <th style="width: 23%;">Job Name</th>
-                                    <th style="width: 17%;">Routing Mode</th>
-                                    <th style="width: 18%;">Partner / Desk</th>
-                                    <th style="width: 11%;">Price (&#8377;)</th>
-                                    <th style="width: 12%;">Service Charge (&#8377;)</th>
-                                    <th style="width: 9%; text-align: center;">GST</th>
-                                    <th style="width: 10%; text-align: right;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <g:set var="defaultPartyName" value="${partyDetails ? partyDetails[0].partyName : 'No Party Configured'}"/>
-                                <g:each in="${routingJobs}" var="rj">
-                                    <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                                    <g:set var="pmEntry" value="${priceMasters?.find { it.jobNameConfig?.id == rj.id }}"/>
-                                    <g:set var="resolvedPrice" value="${(rj.defaultFee != null && rj.defaultFee > 0) ? rj.defaultFee : (pmEntry?.fixRate ?: 0)}"/>
-                                    <g:set var="resolvedPartner" value="${rj.partnerName ?: defaultPartyName}"/>
-                                    <tr class="routing-row" data-routing="${rMode.toLowerCase()}" data-job-id="${rj.id}" data-party-name="${(rj.partnerName ?: '').toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
-                                        <td>
-                                            <div style="font-weight: 700; color: var(--navy-900);">${rj.label}</div>
-                                            <div style="margin-top: 3px;">
-                                                <g:if test="${rj.businessType}">
-                                                    <span class="pill-chip" style="font-size: 11px; padding: 2px 7px;"><i class="bi ${rj.businessType.icon ?: 'bi-briefcase-fill'}"></i> ${rj.businessType.label}</span>
-                                                </g:if>
-                                                <g:else>
-                                                    <span class="pill-chip req-pill" style="font-size: 11px; padding: 2px 7px;">Unmapped</span>
-                                                </g:else>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <form action="${createLink(controller: 'configuration', action: 'saveRouting')}" method="POST" id="routeForm_${rj.id}" style="margin: 0;">
-                                                <input type="hidden" name="jobId" value="${rj.id}"/>
-                                                <input type="hidden" name="routeFilter" class="route-filter-input" value="${params.routeFilter ?: 'all'}"/>
-                                                <select name="routingType" class="cfg-inline-select" style="width: 100%;" onchange="togglePartnerField(this, ${rj.id})">
-                                                    <option value="INSOURCE" ${rMode == 'INSOURCE' ? 'selected' : ''}>Insource (In-House)</option>
-                                                    <option value="OUTSOURCE" ${rMode == 'OUTSOURCE' ? 'selected' : ''}>Outsource (Partner)</option>
-                                                </select>
-                                            </form>
-                                        </td>
-                                        <td>
-                                            <span id="inhouseBadge_${rj.id}" class="route-pill insource" style="${rMode == 'INSOURCE' ? '' : 'display: none;'}">
-                                                <i class="bi bi-shop"></i> In-House Shop
-                                            </span>
-                                            <select form="routeForm_${rj.id}" id="partnerSelect_${rj.id}" name="partnerName" class="cfg-inline-select"
-                                                    style="width: 100%; ${rMode == 'OUTSOURCE' ? '' : 'display: none;'}">
-                                                <option value="">-- Select Party --</option>
-                                                <g:each in="${partyDetails}" var="pt">
-                                                    <option value="${pt.partyName}" ${(rj.partnerName == pt.partyName) ? 'selected' : ''}>${pt.partyName}</option>
-                                                </g:each>
-                                            </select>
-                                        </td>
-                                        <td>
-                                            <input type="number" form="routeForm_${rj.id}" name="defaultFee" class="cfg-inline-input"
-                                                   step="0.01" min="0" value="${resolvedPrice}" style="width: 100%;" required/>
-                                        </td>
-                                        <td>
-                                            <input type="number" form="routeForm_${rj.id}" name="serviceCharge" class="cfg-inline-input"
-                                                   step="0.01" min="0" value="${rj.serviceCharge ?: 0}" style="width: 100%;"/>
-                                        </td>
-                                        <td style="text-align: center;">
-                                            <label class="gst-switch" title="GST Applied">
-                                                <input type="checkbox" form="routeForm_${rj.id}" name="gstApplied" value="true" ${rj.gstApplied ? 'checked' : ''}/>
-                                                <span class="gst-slider"></span>
-                                            </label>
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <button type="submit" form="routeForm_${rj.id}" class="btn-mini-action primary">
-                                                <i class="bi bi-check-circle-fill"></i> Save
-                                            </button>
-                                        </td>
-                                    </tr>
-                                </g:each>
-                            </tbody>
-                        </table>
-                    </div>
-                </g:if>
-                <g:else>
-                    <div class="empty-state">No jobs configured yet.</div>
-                </g:else>
-            </section>
-        </div>
-
         <!-- View 4: Party Details (3-Box Layout) -->
         <div class="cfg-view-pane ${activeTab == 'party' ? 'active' : ''}" id="cfgViewParty">
         <section class="master-grid">
@@ -2380,18 +2285,131 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
+<!-- Service Routing Popup Dialog -->
+<div class="cfg-modal-overlay" id="businessRoutingModal" role="dialog" aria-modal="true" aria-labelledby="routingModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 1020px;">
+        <div class="approval-card-header" style="flex-wrap: wrap;">
+            <h2 id="routingModalTitle"><i class="bi bi-signpost-split-fill"></i> Service Routing (Insource &amp; Outsource)</h2>
+            <div class="bmap-header-right" style="flex-wrap: wrap;">
+                <div class="cfg-toggle-group" id="routingToggleGroup" role="tablist" aria-label="Routing filter">
+                    <span class="cfg-toggle-thumb" aria-hidden="true"></span>
+                    <button type="button" class="cfg-toggle-pill ${(params.routeFilter ?: 'all') == 'all' ? 'active' : ''}" id="routeTabAll" onclick="filterRoutingRows('all', this)">
+                        All <span class="cfg-toggle-count">${routingJobs?.size() ?: 0}</span>
+                    </button>
+                    <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'insource' ? 'active' : ''}" id="routeTabInsource" onclick="filterRoutingRows('insource', this)">
+                        Insource <span class="cfg-toggle-count">${routingJobs?.count { (it.routingType ?: 'INSOURCE') == 'INSOURCE' } ?: 0}</span>
+                    </button>
+                    <button type="button" class="cfg-toggle-pill ${params.routeFilter == 'outsource' ? 'active' : ''}" id="routeTabOutsource" onclick="filterRoutingRows('outsource', this)">
+                        Outsource <span class="cfg-toggle-count">${routingJobs?.count { it.routingType == 'OUTSOURCE' } ?: 0}</span>
+                    </button>
+                </div>
+                <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessRoutingModal', false)" aria-label="Close">&times;</button>
+            </div>
+        </div>
+        <g:if test="${routingJobs}">
+            <div class="cfg-table-wrap routing-modal-scroll">
+                <table class="cfg-table" id="routingTable" style="table-layout: fixed;">
+                    <thead>
+                        <tr>
+                            <th style="width: 23%; position: sticky; top: 0; z-index: 3;">Job Name</th>
+                            <th style="width: 17%; position: sticky; top: 0; z-index: 3;">Routing Mode</th>
+                            <th style="width: 18%; position: sticky; top: 0; z-index: 3;">Partner / Desk</th>
+                            <th style="width: 11%; position: sticky; top: 0; z-index: 3;">Price (&#8377;)</th>
+                            <th style="width: 12%; position: sticky; top: 0; z-index: 3;">Service Charge (&#8377;)</th>
+                            <th style="width: 9%; text-align: center; position: sticky; top: 0; z-index: 3;">GST</th>
+                            <th style="width: 10%; text-align: right; position: sticky; top: 0; z-index: 3;">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <g:set var="defaultPartyName" value="${partyDetails ? partyDetails[0].partyName : 'No Party Configured'}"/>
+                        <g:each in="${routingJobs}" var="rj">
+                            <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                            <g:set var="pmEntry" value="${priceMasters?.find { it.jobNameConfig?.id == rj.id }}"/>
+                            <g:set var="resolvedPrice" value="${(rj.defaultFee != null && rj.defaultFee > 0) ? rj.defaultFee : (pmEntry?.fixRate ?: 0)}"/>
+                            <tr class="routing-row" data-routing="${rMode.toLowerCase()}" data-job-id="${rj.id}" data-party-name="${(rj.partnerName ?: '').toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
+                                <td>
+                                    <div style="font-weight: 700; color: var(--navy-900);">${rj.label}</div>
+                                    <div style="margin-top: 3px;">
+                                        <g:if test="${rj.businessType}">
+                                            <span class="pill-chip" style="font-size: 11px; padding: 2px 7px;"><i class="bi ${rj.businessType.icon ?: 'bi-briefcase-fill'}"></i> ${rj.businessType.label}</span>
+                                        </g:if>
+                                        <g:else>
+                                            <span class="pill-chip req-pill" style="font-size: 11px; padding: 2px 7px;">Unmapped</span>
+                                        </g:else>
+                                    </div>
+                                </td>
+                                <td>
+                                    <form action="${createLink(controller: 'configuration', action: 'saveRouting')}" method="POST" id="routeForm_${rj.id}" style="margin: 0;">
+                                        <input type="hidden" name="jobId" value="${rj.id}"/>
+                                        <input type="hidden" name="routeFilter" class="route-filter-input" value="${params.routeFilter ?: 'all'}"/>
+                                        <select name="routingType" class="cfg-inline-select" style="width: 100%;" onchange="togglePartnerField(this, ${rj.id})">
+                                            <option value="INSOURCE" ${rMode == 'INSOURCE' ? 'selected' : ''}>Insource (In-House)</option>
+                                            <option value="OUTSOURCE" ${rMode == 'OUTSOURCE' ? 'selected' : ''}>Outsource (Partner)</option>
+                                        </select>
+                                    </form>
+                                </td>
+                                <td>
+                                    <span id="inhouseBadge_${rj.id}" class="route-pill insource" style="${rMode == 'INSOURCE' ? '' : 'display: none;'}">
+                                        <i class="bi bi-shop"></i> In-House Shop
+                                    </span>
+                                    <select form="routeForm_${rj.id}" id="partnerSelect_${rj.id}" name="partnerName" class="cfg-inline-select"
+                                            style="width: 100%; ${rMode == 'OUTSOURCE' ? '' : 'display: none;'}">
+                                        <option value="">-- Select Party --</option>
+                                        <g:each in="${partyDetails}" var="pt">
+                                            <option value="${pt.partyName}" ${(rj.partnerName == pt.partyName) ? 'selected' : ''}>${pt.partyName}</option>
+                                        </g:each>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="number" form="routeForm_${rj.id}" name="defaultFee" class="cfg-inline-input"
+                                           step="0.01" min="0" value="${resolvedPrice}" style="width: 100%;" required/>
+                                </td>
+                                <td>
+                                    <input type="number" form="routeForm_${rj.id}" name="serviceCharge" class="cfg-inline-input"
+                                           step="0.01" min="0" value="${rj.serviceCharge ?: 0}" style="width: 100%;"/>
+                                </td>
+                                <td style="text-align: center;">
+                                    <label class="gst-switch" title="GST Applied">
+                                        <input type="checkbox" form="routeForm_${rj.id}" name="gstApplied" value="true" ${rj.gstApplied ? 'checked' : ''}/>
+                                        <span class="gst-slider"></span>
+                                    </label>
+                                </td>
+                                <td style="text-align: right;">
+                                    <button type="submit" form="routeForm_${rj.id}" class="btn-mini-action primary">
+                                        <i class="bi bi-check-circle-fill"></i> Save
+                                    </button>
+                                </td>
+                            </tr>
+                        </g:each>
+                        <tr id="routingEmptyRow" style="display: none;">
+                            <td colspan="7" style="text-align: center; padding: 48px 16px; color: var(--slate-500); font-size: 13px;">
+                                No jobs found for this filter.
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </g:if>
+        <g:else>
+            <div class="empty-state routing-modal-scroll" style="display: flex; align-items: center; justify-content: center;">No jobs configured yet.</div>
+        </g:else>
+    </section>
+</div>
+
 <!-- Business Mapping Popup (New / Exist toggle + Business Type cards + Job Name cards) -->
 <div class="cfg-modal-overlay" id="businessMappingModal" role="dialog" aria-modal="true" aria-labelledby="bmapModalTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 720px;">
         <div class="approval-card-header">
             <h2 id="bmapModalTitle"><i class="bi bi-diagram-3-fill"></i> Business Mapping</h2>
             <div class="bmap-header-right">
-                <div class="bmap-switch-wrap">
-                    <span class="bmap-switch-lbl active" id="bmapLblNew" onclick="setBmapMode('new')">New</span>
-                    <button type="button" class="bmap-switch" id="bmapModeSwitch" role="switch" aria-checked="false" aria-label="Toggle New or Exist mapping" onclick="toggleBmapMode()">
-                        <span class="bmap-switch-knob"></span>
+                <div class="cfg-toggle-group" id="bmapToggleGroup" role="tablist" aria-label="Mapping mode">
+                    <span class="cfg-toggle-thumb" aria-hidden="true"></span>
+                    <button type="button" class="cfg-toggle-pill active" id="bmapTabNew" onclick="setBmapMode('new')">
+                        New <span class="cfg-toggle-count" id="bmapTabNewCount">${unmappedJobs?.size() ?: 0}</span>
                     </button>
-                    <span class="bmap-switch-lbl" id="bmapLblExist" onclick="setBmapMode('exist')">Exist</span>
+                    <button type="button" class="cfg-toggle-pill" id="bmapTabExist" onclick="setBmapMode('exist')">
+                        Exist <span class="cfg-toggle-count" id="bmapTabExistCount">${mappedJobs?.size() ?: 0}</span>
+                    </button>
                 </div>
                 <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMappingModal', false)" aria-label="Close">&times;</button>
             </div>
@@ -2663,7 +2681,7 @@
 
 <script>
     function closeAllCfgModalsInstant() {
-        var modalIds = ['businessMasterModal', 'businessMappingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal'];
+        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal'];
         for (var i = 0; i < modalIds.length; i++) {
             var id = modalIds[i];
             if (cfgModalTimers[id]) {
@@ -2722,7 +2740,7 @@
         }
     }
 
-    ['businessMasterModal', 'businessMappingModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
+    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -3024,6 +3042,7 @@
             closeRemoveModal();
             toggleCfgModal('businessMasterModal', false);
             toggleCfgModal('businessMappingModal', false);
+            toggleCfgModal('businessRoutingModal', false);
             toggleCfgModal('addBizModal', false);
             toggleCfgModal('addJobModal', false);
             toggleCfgModal('addFieldModal', false);
@@ -3135,6 +3154,7 @@
     function syncAllToggleThumbs(instant) {
         positionToggleThumb(document.getElementById('mappingToggleGroup'), instant);
         positionToggleThumb(document.getElementById('routingToggleGroup'), instant);
+        positionToggleThumb(document.getElementById('bmapToggleGroup'), instant);
     }
 
     function switchCfgView(viewKey) {
@@ -3185,7 +3205,7 @@
 
     var routeFilterTimer = null;
     function filterRoutingRows(mode, pillEl) {
-        var pills = document.querySelectorAll('#cfgViewRouting .cfg-toggle-pill');
+        var pills = document.querySelectorAll('#businessRoutingModal .cfg-toggle-pill');
         for (var i = 0; i < pills.length; i++) {
             pills[i].classList.remove('active');
         }
@@ -3195,10 +3215,15 @@
         var tbody = document.querySelector('#routingTable tbody');
         var applyRows = function() {
             var rows = document.querySelectorAll('#routingTable .routing-row');
+            var visible = 0;
             for (var r = 0; r < rows.length; r++) {
                 var rType = rows[r].getAttribute('data-routing') || 'insource';
-                rows[r].style.display = (mode === 'all' || rType === mode) ? '' : 'none';
+                var show = (mode === 'all' || rType === mode);
+                rows[r].style.display = show ? '' : 'none';
+                if (show) visible++;
             }
+            var emptyRow = document.getElementById('routingEmptyRow');
+            if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
             var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
             for (var f = 0; f < filterInputs.length; f++) {
                 filterInputs[f].value = mode;
@@ -3251,12 +3276,12 @@
 
     var bmapUnmappedJobs = [
         <g:each in="${unmappedJobs}" var="uj" status="uIdx">
-        { id: '${uj.id}', label: '${uj.label?.encodeAsJavaScript()}', deleteUrl: '${createLink(controller: "configuration", action: "deleteJobName", id: uj.id, params: [section: "job", tab: "master"]).encodeAsJavaScript()}' }${uIdx < (unmappedJobs.size() - 1) ? ',' : ''}
+        { id: '${uj.id}', code: '${(uj.code ?: uj.label)?.encodeAsJavaScript()}', label: '${uj.label?.encodeAsJavaScript()}', isGlobalUnmapped: true, deleteUrl: '${createLink(controller: "configuration", action: "deleteJobName", id: uj.id, params: [section: "job", tab: "master"]).encodeAsJavaScript()}' }${uIdx < (unmappedJobs.size() - 1) ? ',' : ''}
         </g:each>
     ];
     var bmapMappedJobs = [
         <g:each in="${mappedJobs}" var="mj" status="mIdx">
-        { id: '${mj.id}', bizId: '${mj.businessType?.id ?: ""}', label: '${mj.label?.encodeAsJavaScript()}' }${mIdx < (mappedJobs.size() - 1) ? ',' : ''}
+        { id: '${mj.id}', bizId: '${mj.businessType?.id ?: ""}', code: '${(mj.code ?: mj.label)?.encodeAsJavaScript()}', label: '${mj.label?.encodeAsJavaScript()}', isGlobalUnmapped: false }${mIdx < (mappedJobs.size() - 1) ? ',' : ''}
         </g:each>
     ];
     var bmapMode = 'new';
@@ -3264,6 +3289,37 @@
     var bmapSelectedJobIds = {};
     var bmapUnmapJobIds = {};
     var bmapRenderTimer = null;
+
+    function getBmapExistList(bizId) {
+        return bmapMappedJobs.filter(function(j) { return String(j.bizId) === String(bizId); });
+    }
+
+    function getBmapNewList(bizId) {
+        var existList = getBmapExistList(bizId);
+        var existCodes = {};
+        for (var i = 0; i < existList.length; i++) {
+            existCodes[(existList[i].code || existList[i].label || '').toUpperCase()] = true;
+        }
+        var seen = {};
+        var res = [];
+        var addIfEligible = function(item) {
+            var key = (item.code || item.label || '').toUpperCase();
+            if (!key || existCodes[key] || seen[key]) return;
+            seen[key] = true;
+            res.push(item);
+        };
+        for (var u = 0; u < bmapUnmappedJobs.length; u++) addIfEligible(bmapUnmappedJobs[u]);
+        for (var m = 0; m < bmapMappedJobs.length; m++) addIfEligible(bmapMappedJobs[m]);
+        return res;
+    }
+
+    function updateBmapCounts() {
+        var newCntEl = document.getElementById('bmapTabNewCount');
+        var existCntEl = document.getElementById('bmapTabExistCount');
+        if (newCntEl) newCntEl.textContent = String(getBmapNewList(bmapSelectedBizId).length);
+        if (existCntEl) existCntEl.textContent = String(getBmapExistList(bmapSelectedBizId).length);
+        positionToggleThumb(document.getElementById('bmapToggleGroup'), true);
+    }
 
     function syncBmapHiddenJobs() {
         var ids = [];
@@ -3324,8 +3380,8 @@
         var doRender = function() {
             wrap.innerHTML = '';
             var baseList = (bmapMode === 'exist')
-                ? bmapMappedJobs.filter(function(j) { return String(j.bizId) === String(bmapSelectedBizId); })
-                : bmapUnmappedJobs;
+                ? getBmapExistList(bmapSelectedBizId)
+                : getBmapNewList(bmapSelectedBizId);
 
             var q = bmapJobSearchEl ? bmapJobSearchEl.value.trim().toLowerCase() : '';
             if (bmapJobClearEl) bmapJobClearEl.classList.toggle('show', q.length > 0);
@@ -3377,13 +3433,20 @@
                     }
 
                     btn.addEventListener('click', function() {
+                        var nowActive, nowUnmap;
                         if (bmapMode === 'exist') {
                             bmapUnmapJobIds[item.id] = !bmapUnmapJobIds[item.id];
+                            nowUnmap = !!bmapUnmapJobIds[item.id];
+                            nowActive = !nowUnmap;
                         } else {
                             bmapSelectedJobIds[item.id] = !bmapSelectedJobIds[item.id];
+                            nowActive = !!bmapSelectedJobIds[item.id];
+                            nowUnmap = false;
                         }
+                        btn.classList.toggle('active', nowActive);
+                        btn.classList.toggle('is-unmap', nowUnmap);
+                        ic.className = nowUnmap ? 'bi bi-x-circle' : (nowActive ? 'bi bi-check-lg' : 'bi bi-card-checklist');
                         syncBmapHiddenJobs();
-                        renderBmapJobCards(false);
                     });
 
                     wrap.appendChild(btn);
@@ -3394,13 +3457,16 @@
 
         if (animate) {
             if (bmapRenderTimer) clearTimeout(bmapRenderTimer);
+            wrap.classList.remove('is-entering');
             wrap.classList.add('is-leaving');
             bmapRenderTimer = setTimeout(function() {
                 doRender();
+                wrap.classList.add('is-entering');
                 wrap.offsetHeight;
                 wrap.classList.remove('is-leaving');
             }, 125);
         } else {
+            wrap.classList.remove('is-entering');
             doRender();
         }
     }
@@ -3409,23 +3475,15 @@
         bmapMode = (mode === 'exist') ? 'exist' : 'new';
         var inpMode = document.getElementById('bmapModeInput');
         if (inpMode) inpMode.value = bmapMode;
-        var sw = document.getElementById('bmapModeSwitch');
-        var lblNew = document.getElementById('bmapLblNew');
-        var lblExist = document.getElementById('bmapLblExist');
+        var tabNew = document.getElementById('bmapTabNew');
+        var tabExist = document.getElementById('bmapTabExist');
         var isExist = (bmapMode === 'exist');
-        if (sw) {
-            sw.classList.toggle('is-exist', isExist);
-            sw.setAttribute('aria-checked', isExist ? 'true' : 'false');
-        }
-        if (lblNew) lblNew.classList.toggle('active', !isExist);
-        if (lblExist) lblExist.classList.toggle('active', isExist);
+        if (tabNew) tabNew.classList.toggle('active', !isExist);
+        if (tabExist) tabExist.classList.toggle('active', isExist);
+        positionToggleThumb(document.getElementById('bmapToggleGroup'), false);
         bmapSelectedJobIds = {};
         bmapUnmapJobIds = {};
         renderBmapJobCards(true);
-    }
-
-    function toggleBmapMode() {
-        setBmapMode(bmapMode === 'new' ? 'exist' : 'new');
     }
 
     function selectBmapBiz(bizId) {
@@ -3436,10 +3494,10 @@
         for (var i = 0; i < cards.length; i++) {
             cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-id') === String(bizId));
         }
-        if (bmapMode === 'exist') {
-            bmapUnmapJobIds = {};
-            renderBmapJobCards(true);
-        }
+        bmapSelectedJobIds = {};
+        bmapUnmapJobIds = {};
+        updateBmapCounts();
+        renderBmapJobCards(true);
     }
 
     function openBusinessMappingModal() {
@@ -3448,9 +3506,63 @@
         if (bmapBizSearchEl) bmapBizSearchEl.value = '';
         if (bmapJobSearchEl) bmapJobSearchEl.value = '';
         filterBmapBizCards();
-        if (bmapSelectedBizId) selectBmapBiz(bmapSelectedBizId);
-        setBmapMode('new');
+        bmapMode = 'new';
+        var inpMode = document.getElementById('bmapModeInput');
+        if (inpMode) inpMode.value = 'new';
+        var tabNew = document.getElementById('bmapTabNew');
+        var tabExist = document.getElementById('bmapTabExist');
+        if (tabNew) tabNew.classList.add('active');
+        if (tabExist) tabExist.classList.remove('active');
+        if (bmapSelectedBizId) {
+            var inpBiz = document.getElementById('bmapBizIdInput');
+            if (inpBiz) inpBiz.value = bmapSelectedBizId;
+            var cards = document.querySelectorAll('#bmapBizCards .bmap-card');
+            for (var i = 0; i < cards.length; i++) {
+                cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-id') === String(bmapSelectedBizId));
+            }
+        }
+        updateBmapCounts();
+        renderBmapJobCards(false);
         toggleCfgModal('businessMappingModal', true);
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function() { positionToggleThumb(document.getElementById('bmapToggleGroup'), true); });
+        } else {
+            positionToggleThumb(document.getElementById('bmapToggleGroup'), true);
+        }
+    }
+
+    function openBusinessRoutingModal() {
+        var activePill = document.querySelector('#routingToggleGroup .cfg-toggle-pill.active');
+        var mode = (activePill && activePill.id === 'routeTabInsource')
+            ? 'insource'
+            : ((activePill && activePill.id === 'routeTabOutsource') ? 'outsource' : 'all');
+        var rows = document.querySelectorAll('#routingTable .routing-row');
+        var visible = 0;
+        for (var r = 0; r < rows.length; r++) {
+            var rType = rows[r].getAttribute('data-routing') || 'insource';
+            var show = (mode === 'all' || rType === mode);
+            rows[r].style.display = show ? '' : 'none';
+            if (show) visible++;
+        }
+        var emptyRow = document.getElementById('routingEmptyRow');
+        if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        toggleCfgModal('businessRoutingModal', true);
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function() { positionToggleThumb(document.getElementById('routingToggleGroup'), true); });
+        } else {
+            positionToggleThumb(document.getElementById('routingToggleGroup'), true);
+        }
+    }
+
+    if (${(params.openRouting == 'true' || activeTab == 'routing') ? 'true' : 'false'}) {
+        openBusinessRoutingModal();
+        if (window.history && typeof window.history.replaceState === 'function' && window.location.search.indexOf('openRouting=true') !== -1) {
+            try {
+                var cleanUrl = new URL(window.location.href);
+                cleanUrl.searchParams.delete('openRouting');
+                window.history.replaceState(window.history.state, '', cleanUrl.pathname + cleanUrl.search);
+            } catch (ignored) {}
+        }
     }
 
     function selectCfgTopTab(btnEl, label) {
@@ -3475,9 +3587,7 @@
                 openBusinessMappingModal();
             }
         } else if (label === 'Routing') {
-            switchCfgView('routing');
-            filterRoutingBySelection();
-            pushCfgHistory(currentCfgSection, 'routing');
+            openBusinessRoutingModal();
         } else if (label === 'Party') {
             switchCfgView('party');
             pushCfgHistory(currentCfgSection, 'party');

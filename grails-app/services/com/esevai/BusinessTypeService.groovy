@@ -946,18 +946,40 @@ class BusinessTypeService {
             return [success: false, message: 'Please select a valid Business Type.']
         }
         JobNameConfig duplicate = JobNameConfig.findByBusinessTypeAndCodeAndActive(biz, jn.code, true)
-        if (duplicate && duplicate.id != jn.id) {
+        if (duplicate) {
+            if (duplicate.id == jn.id) {
+                return [success: true, message: "'${jn.label}' is already mapped to ${biz.label}."]
+            }
             return [success: false, message: "Job Name '${jn.label}' is already mapped under ${biz.label}."]
         }
         Integer maxOrder = JobNameConfig.findAllByBusinessType(biz).collect { it.displayOrder ?: 0 }.max() ?: 0
-        jn.businessType = biz
-        if (!jn.displayOrder || jn.displayOrder < 1) jn.displayOrder = maxOrder + 1
-        jn.save(flush: true, failOnError: true)
 
-        if (JobFieldConfig.countByJobNameAndActive(jn, true) == 0) {
-            seedTemplateFieldsForJobName(biz, jn, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+        if (jn.businessType == null) {
+            jn.businessType = biz
+            if (!jn.displayOrder || jn.displayOrder < 1) jn.displayOrder = maxOrder + 1
+            jn.save(flush: true, failOnError: true)
+            if (JobFieldConfig.countByJobNameAndActive(jn, true) == 0) {
+                seedTemplateFieldsForJobName(biz, jn, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+            }
+            return [success: true, message: "'${jn.label}' mapped to ${biz.label}."]
         }
-        return [success: true, message: "'${jn.label}' mapped to ${biz.label}."]
+
+        JobNameConfig target = JobNameConfig.findByBusinessTypeAndCode(biz, jn.code) ?: new JobNameConfig(businessType: biz, code: jn.code)
+        target.label = jn.label
+        target.description = jn.description
+        target.defaultFee = jn.defaultFee ?: biz.defaultFee ?: 20.00
+        target.routingType = jn.routingType ?: 'INSOURCE'
+        target.partnerName = jn.partnerName
+        target.serviceCharge = jn.serviceCharge ?: 0.00G
+        target.gstApplied = jn.gstApplied ?: false
+        target.displayOrder = maxOrder + 1
+        target.active = true
+        target.save(flush: true, failOnError: true)
+
+        if (JobFieldConfig.countByJobNameAndActive(target, true) == 0) {
+            seedTemplateFieldsForJobName(biz, target, target.defaultFee ?: biz.defaultFee ?: 20.00)
+        }
+        return [success: true, message: "'${target.label}' mapped to ${biz.label}."]
     }
 
     Map unmapJobName(Long jobId) {
@@ -966,9 +988,14 @@ class BusinessTypeService {
             return [success: false, message: 'Job Name not found.']
         }
         String label = jn.label
-        jn.businessType = null
-        jn.save(flush: true, failOnError: true)
-        return [success: true, message: "'${label}' moved to New (unmapped)."]
+        long mappedCopies = JobNameConfig.countByCodeAndBusinessTypeIsNotNullAndActive(jn.code, true)
+        if (mappedCopies > 1 && jn.businessType != null) {
+            removeJobName(jn.id)
+        } else {
+            jn.businessType = null
+            jn.save(flush: true, failOnError: true)
+        }
+        return [success: true, message: "'${label}' unmapped."]
     }
 
     Map updateJobRouting(Long jobId, Map params) {

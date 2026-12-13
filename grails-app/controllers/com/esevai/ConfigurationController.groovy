@@ -204,7 +204,7 @@ class ConfigurationController {
         } else {
             flash.error = result.message
         }
-        redirect(action: 'index', params: [tab: 'routing', routeFilter: params.routeFilter ?: 'all'])
+        redirect(action: 'index', params: [section: 'job', tab: 'master', openRouting: 'true', routeFilter: params.routeFilter ?: 'all'])
     }
 
     @Transactional

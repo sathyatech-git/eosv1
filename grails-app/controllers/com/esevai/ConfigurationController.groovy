@@ -69,6 +69,7 @@ class ConfigurationController {
             mappedJobs: mappedJobs,
             routingJobs: routingJobs,
             partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
+            partyJobMappings: PartyJobMapping.list(),
             priceMasters: PriceMaster.list(),
             jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
             fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
@@ -322,7 +323,7 @@ class ConfigurationController {
         } else {
             flash.error = party.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
         }
-        redirect(action: 'index', params: [tab: 'party'])
+        redirect(action: 'index', params: [tab: 'party', section: 'party'])
     }
 
     @Transactional
@@ -338,7 +339,39 @@ class ConfigurationController {
         } else {
             flash.error = 'Party not found.'
         }
-        redirect(action: 'index', params: [tab: 'party'])
+        redirect(action: 'index', params: [tab: 'party', section: 'party'])
+    }
+
+    @Transactional
+    def savePartyMapping() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        JobNameConfig jobCfg = params.long('jobId') ? JobNameConfig.get(params.long('jobId')) : null
+        if (!jobCfg) {
+            flash.error = 'Job not found.'
+            redirect(action: 'index', params: [section: 'party', tab: 'party'])
+            return
+        }
+
+        PartyJobMapping.where { jobNameConfig == jobCfg }.deleteAll()
+        List<Long> partyIds = params.list('partyIds').findAll { it }.collect { it.toLong() }
+        List<String> mappedNames = []
+        partyIds.each { Long pid ->
+            PartyDetail pt = PartyDetail.get(pid)
+            if (pt) {
+                new PartyJobMapping(party: pt, jobNameConfig: jobCfg).save(flush: true)
+                mappedNames << pt.partyName
+            }
+        }
+
+        jobCfg.partnerName = mappedNames ? mappedNames.join(', ') : null
+        if (mappedNames) {
+            jobCfg.routingType = 'OUTSOURCE'
+        }
+        jobCfg.save(flush: true)
+        flash.message = mappedNames ? "Mapped '${jobCfg.label}' to ${mappedNames.join(', ')}." : "Unmapped '${jobCfg.label}'."
+        redirect(action: 'index', params: [section: 'party', tab: params.returnTab ?: 'party'])
     }
 
     @Transactional

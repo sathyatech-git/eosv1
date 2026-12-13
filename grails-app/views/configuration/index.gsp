@@ -657,6 +657,121 @@
             line-height: 1;
             box-shadow: 0 4px 10px -4px rgba(249, 115, 22, 0.65);
         }
+        .bm-master-section {
+            margin-bottom: 14px;
+        }
+        .bm-master-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .bm-search-wrap {
+            position: relative;
+            display: flex;
+            align-items: center;
+            flex: 1 1 220px;
+            max-width: 340px;
+            min-width: 0;
+        }
+        .bm-search-wrap i.bi-search {
+            position: absolute;
+            left: 11px;
+            color: var(--slate-400);
+            font-size: 12.5px;
+            pointer-events: none;
+        }
+        .bm-search-input {
+            width: 100%;
+            height: 34px;
+            padding: 0 28px 0 30px;
+            border: 1.5px solid var(--slate-200);
+            border-radius: 999px;
+            background: #f8fbff;
+            color: var(--navy-900);
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 500;
+            outline: none;
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .bm-search-input:focus {
+            border-color: var(--blue-600);
+            background: #ffffff;
+            box-shadow: 0 0 0 3px rgba(18, 84, 196, 0.1);
+        }
+        .bm-search-clear {
+            position: absolute;
+            right: 7px;
+            width: 18px;
+            height: 18px;
+            border: none;
+            border-radius: 50%;
+            background: #e2e8f0;
+            color: var(--slate-600);
+            font-size: 12px;
+            line-height: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        .bm-search-clear.show { display: inline-flex; }
+        .bm-cards-row {
+            display: flex;
+            align-items: stretch;
+            gap: 10px;
+            margin-top: 10px;
+            flex-wrap: wrap;
+        }
+        .bm-type-card {
+            border: 1.5px solid var(--slate-200);
+            border-radius: 11px;
+            background: #f8fbff;
+            padding: 8px 14px;
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            cursor: pointer;
+            font-family: inherit;
+            color: var(--navy-900);
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.18s var(--ease-fluid);
+        }
+        .bm-type-card:hover {
+            border-color: #93b8f3;
+            background: #ffffff;
+            transform: translateY(-1px);
+        }
+        .bm-type-card.active {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            box-shadow: 0 6px 16px -8px rgba(18, 84, 196, 0.35);
+        }
+        .bm-type-card .bm-type-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 8px;
+            background: #e2ecf9;
+            color: var(--blue-600);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            flex-shrink: 0;
+        }
+        .bm-type-card.active .bm-type-icon {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .bm-type-card strong { font-size: 13px; font-weight: 700; }
+        .bm-cards-empty {
+            display: none;
+            font-size: 12.5px;
+            color: var(--slate-500);
+            padding: 8px 4px;
+        }
         .master-panel-sub {
             font-size: 11px;
             color: #bfdbfe;
@@ -2114,15 +2229,33 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMasterModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveMaster')}" method="POST" class="form-body" id="bmBizForm">
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label" for="bmBizLabel">Business Type Name</label>
-                    <input type="text" id="bmBizLabel" name="label" class="form-control" placeholder="e.g. Xerox (blank = New Job)" maxlength="80"/>
+            <input type="hidden" id="bmMasterTypeInput" value="BUSINESS_TYPE"/>
+            <input type="hidden" id="bmBizLabelHidden" name="label" value=""/>
+            <input type="hidden" id="bmServicesCsvHidden" name="servicesCsv" value=""/>
+            <div class="bm-master-section">
+                <div class="bm-master-top">
+                    <span class="form-label">Master Name Type <span class="req">*</span></span>
+                    <div class="bm-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="bmTypeSearchInput" class="bm-search-input" placeholder="Search" autocomplete="off"/>
+                        <button type="button" id="bmTypeSearchClear" class="bm-search-clear" aria-label="Clear search">&times;</button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="bmServicesCsv">Job Name</label>
-                    <input type="text" id="bmServicesCsv" name="servicesCsv" class="form-control" placeholder="e.g. Print Out, Xerox, Color, B/W, A0-A10"/>
+                <div class="bm-cards-row" id="bmMasterTypeCards">
+                    <button type="button" class="bm-type-card active" data-master-type="BUSINESS_TYPE" data-label="Business Type" onclick="selectBmMasterType('BUSINESS_TYPE')">
+                        <span class="bm-type-icon"><i class="bi bi-briefcase-fill"></i></span>
+                        <strong>Business Type</strong>
+                    </button>
+                    <button type="button" class="bm-type-card" data-master-type="JOB_NAME" data-label="Job Name" onclick="selectBmMasterType('JOB_NAME')">
+                        <span class="bm-type-icon"><i class="bi bi-card-checklist"></i></span>
+                        <strong>Job Name</strong>
+                    </button>
+                    <span class="bm-cards-empty" id="bmMasterTypeEmpty">No matching type</span>
                 </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="bmDescriptionInput">Description <span class="req">*</span></label>
+                <input type="text" id="bmDescriptionInput" class="form-control" placeholder="Enter Business Type name (e.g. Xerox, Printout)" required maxlength="160"/>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('businessMasterModal', false)">Cancel</button>
@@ -2676,10 +2809,78 @@
         });
     }
 
+    function selectBmMasterType(typeKey) {
+        var inpType = document.getElementById('bmMasterTypeInput');
+        if (inpType) inpType.value = typeKey;
+        var cards = document.querySelectorAll('#bmMasterTypeCards .bm-type-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-master-type') === typeKey);
+        }
+        var descInp = document.getElementById('bmDescriptionInput');
+        if (descInp) {
+            descInp.placeholder = (typeKey === 'JOB_NAME')
+                ? 'Enter Job Name (e.g. Print Out, Xerox, Color, B/W, A0-A10)'
+                : 'Enter Business Type name (e.g. Xerox, Printout)';
+            descInp.focus();
+        }
+    }
+
+    function filterBmMasterTypes() {
+        var searchEl = document.getElementById('bmTypeSearchInput');
+        var clearEl = document.getElementById('bmTypeSearchClear');
+        var emptyEl = document.getElementById('bmMasterTypeEmpty');
+        var cards = document.querySelectorAll('#bmMasterTypeCards .bm-type-card');
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        if (clearEl) clearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) === 0;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = visible === 0 ? 'inline-block' : 'none';
+    }
+
+    var bmSearchEl = document.getElementById('bmTypeSearchInput');
+    var bmClearEl = document.getElementById('bmTypeSearchClear');
+    if (bmSearchEl) bmSearchEl.addEventListener('input', filterBmMasterTypes);
+    if (bmClearEl) {
+        bmClearEl.addEventListener('click', function() {
+            if (bmSearchEl) bmSearchEl.value = '';
+            filterBmMasterTypes();
+            if (bmSearchEl) bmSearchEl.focus();
+        });
+    }
+
+    var bmFormEl = document.getElementById('bmBizForm');
+    if (bmFormEl) {
+        bmFormEl.addEventListener('submit', function(e) {
+            var typeVal = (document.getElementById('bmMasterTypeInput') || {}).value || 'BUSINESS_TYPE';
+            var descVal = ((document.getElementById('bmDescriptionInput') || {}).value || '').trim();
+            if (!descVal) {
+                e.preventDefault();
+                return;
+            }
+            var lblHidden = document.getElementById('bmBizLabelHidden');
+            var jobHidden = document.getElementById('bmServicesCsvHidden');
+            if (typeVal === 'JOB_NAME') {
+                if (lblHidden) lblHidden.value = '';
+                if (jobHidden) jobHidden.value = descVal;
+            } else {
+                if (lblHidden) lblHidden.value = descVal;
+                if (jobHidden) jobHidden.value = '';
+            }
+        });
+    }
+
     function openBusinessMasterModal() {
-        document.getElementById('bmBizLabel').value = '';
-        document.getElementById('bmServicesCsv').value = '';
-        toggleCfgModal('businessMasterModal', true, 'bmBizLabel');
+        if (bmSearchEl) bmSearchEl.value = '';
+        filterBmMasterTypes();
+        var descInp = document.getElementById('bmDescriptionInput');
+        if (descInp) descInp.value = '';
+        selectBmMasterType('BUSINESS_TYPE');
+        toggleCfgModal('businessMasterModal', true, 'bmDescriptionInput');
     }
 
     function positionToggleThumb(groupEl, instant) {
@@ -2799,6 +3000,26 @@
         if (pSel) pSel.style.display = isOut ? '' : 'none';
     }
 
+    function pushCfgHistory(sectionKey, tabKey, targetUrl) {
+        if (!window.history || !window.history.pushState) return;
+        var nextUrl = targetUrl;
+        if (!nextUrl) {
+            try {
+                var u = new URL(window.location.href);
+                if (sectionKey) u.searchParams.set('section', sectionKey);
+                if (tabKey) u.searchParams.set('tab', tabKey);
+                nextUrl = u.pathname + u.search;
+            } catch (ignored) {
+                nextUrl = window.location.pathname + '?section=' + encodeURIComponent(sectionKey || 'job') + '&tab=' + encodeURIComponent(tabKey || 'master');
+            }
+        }
+        var curFull = window.location.pathname + window.location.search;
+        if (nextUrl === curFull && window.history.state && window.history.state.cfgTab === tabKey && window.history.state.cfgSection === sectionKey) {
+            return;
+        }
+        window.history.pushState({ cfgSection: sectionKey, cfgTab: tabKey, url: nextUrl }, '', nextUrl);
+    }
+
     function selectCfgTopTab(btnEl, label) {
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
@@ -2806,22 +3027,27 @@
         }
         if (btnEl) btnEl.classList.add('active');
         if (label === 'Business Master') {
-            switchCfgView(currentPrimaryTab || 'master');
+            var targetPrimary = currentPrimaryTab || 'master';
+            var masterPane = document.getElementById('cfgViewMaster');
+            var wasOnOtherView = (targetPrimary === 'master' && masterPane && !masterPane.classList.contains('active'));
+            switchCfgView(targetPrimary);
+            if (wasOnOtherView) pushCfgHistory(currentCfgSection, targetPrimary);
             if (currentCfgSection === 'job') openBusinessMasterModal();
             else if (currentCfgSection === 'party') { resetPartyForm(); openPartyMasterModal(); }
         } else if (label === 'Mapping') {
-            if (currentCfgSection === 'party') {
-                switchCfgView('partyMapping');
-            } else {
-                switchCfgView('mapping');
-            }
+            var mapTab = (currentCfgSection === 'party') ? 'partyMapping' : 'mapping';
+            switchCfgView(mapTab);
+            pushCfgHistory(currentCfgSection, mapTab);
         } else if (label === 'Routing') {
             switchCfgView('routing');
             filterRoutingBySelection();
+            pushCfgHistory(currentCfgSection, 'routing');
         } else if (label === 'Party') {
             switchCfgView('party');
+            pushCfgHistory(currentCfgSection, 'party');
         } else if (label === 'Price') {
             switchCfgView('price');
+            pushCfgHistory(currentCfgSection, 'price');
         }
     }
 
@@ -2994,9 +3220,17 @@
     var currentCfgSection = '${activeSection}';
     var currentPrimaryTab = '${activeSection == "party" ? "party" : ((activeSection == "price" || activeSection == "gst") ? "price" : "master")}';
 
-    function switchCfgSection(sectionKey, tabKey, linkEl) {
+    if (window.history && window.history.replaceState) {
+        window.history.replaceState(
+            { cfgSection: currentCfgSection, cfgTab: '${activeTab}', url: window.location.pathname + window.location.search },
+            '',
+            window.location.href
+        );
+    }
+
+    function applyCfgSectionUi(sectionKey, tabKey, linkEl) {
         currentCfgSection = sectionKey;
-        currentPrimaryTab = tabKey;
+        currentPrimaryTab = (sectionKey === 'party') ? 'party' : ((sectionKey === 'price' || sectionKey === 'gst') ? 'price' : 'master');
         var titleMap = { job: 'Job Details', party: 'Party Details', price: 'Price Details', gst: 'GST Details' };
         var btnMap = {
             job: '<i class="bi bi-briefcase-fill"></i> Business Master',
@@ -3010,15 +3244,9 @@
         if (primaryBtn) primaryBtn.innerHTML = btnMap[sectionKey] || btnMap.job;
         var links = document.querySelectorAll('#cfgSubMenu a');
         for (var i = 0; i < links.length; i++) {
-            links[i].style.color = '#bfdbfe';
-            links[i].style.fontWeight = '500';
-        }
-        if (linkEl) {
-            linkEl.style.color = '#ffffff';
-            linkEl.style.fontWeight = '700';
-            if (window.history && window.history.pushState) {
-                window.history.pushState(null, '', linkEl.getAttribute('href'));
-            }
+            var isTarget = linkEl ? (links[i] === linkEl) : (links[i].getAttribute('href') || '').indexOf('section=' + sectionKey) !== -1;
+            links[i].style.color = isTarget ? '#ffffff' : '#bfdbfe';
+            links[i].style.fontWeight = isTarget ? '700' : '500';
         }
         var priceHeading = document.querySelector('#cfgViewPrice .master-panel:nth-child(2) h2');
         if (priceHeading) {
@@ -3027,12 +3255,38 @@
                 : '<i class="bi bi-currency-rupee"></i> 2. Price Details';
         }
         var btns = document.querySelectorAll('.cfg-top-btn');
+        var activeBtnId = (tabKey === 'mapping' || tabKey === 'partyMapping')
+            ? 'cfgBtnMapping'
+            : (tabKey === 'routing' ? 'cfgBtnRouting' : 'cfgBtnBusinessMaster');
         for (var j = 0; j < btns.length; j++) {
-            btns[j].classList.toggle('active', j === 0);
+            btns[j].classList.toggle('active', btns[j].id === activeBtnId);
         }
         switchCfgView(tabKey);
+        if (tabKey === 'routing') filterRoutingBySelection();
+    }
+
+    function switchCfgSection(sectionKey, tabKey, linkEl) {
+        applyCfgSectionUi(sectionKey, tabKey, linkEl);
+        if (linkEl) {
+            pushCfgHistory(sectionKey, tabKey, linkEl.getAttribute('href'));
+        }
         return false;
     }
+
+    window.addEventListener('popstate', function(e) {
+        if (typeof closeAllCfgModalsInstant === 'function') closeAllCfgModalsInstant();
+        var st = e.state;
+        if (st && st.cfgTab) {
+            applyCfgSectionUi(st.cfgSection || currentCfgSection || 'job', st.cfgTab, null);
+        } else {
+            try {
+                var sp = new URLSearchParams(window.location.search);
+                var sKey = sp.get('section') || currentCfgSection || 'job';
+                var tKey = sp.get('tab') || (sKey === 'party' ? 'party' : ((sKey === 'price' || sKey === 'gst') ? 'price' : 'master'));
+                applyCfgSectionUi(sKey, tKey, null);
+            } catch (ignored) {}
+        }
+    });
 
     document.addEventListener('click', function(e) {
         var link = e.target.closest('#bizMasterList a[href], #jobMasterList a[href]');
@@ -3052,9 +3306,7 @@
                 var m = url.match(/jobId=(\d+)/);
                 selectedRoutingJobId = m ? m[1] : '';
                 selectedRoutingPartyName = '';
-                if (window.history && window.history.pushState) {
-                    window.history.pushState(null, '', url);
-                }
+                pushCfgHistory(currentCfgSection || 'job', 'master', url);
             })
             .catch(function() {
                 window.location.href = url;

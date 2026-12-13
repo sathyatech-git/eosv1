@@ -772,6 +772,165 @@
             color: var(--slate-500);
             padding: 8px 4px;
         }
+        /* Business Mapping Popup Switch & Cards */
+        .bmap-header-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 14px;
+        }
+        .bmap-switch-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+        .bmap-switch-lbl {
+            cursor: pointer;
+            color: rgba(255, 255, 255, 0.72);
+            transition: color 0.2s ease;
+            user-select: none;
+        }
+        .bmap-switch-lbl.active { color: #ffffff; }
+        .bmap-switch {
+            position: relative;
+            width: 48px;
+            height: 24px;
+            border-radius: 999px;
+            border: 1.5px solid rgba(255, 255, 255, 0.5);
+            background: rgba(255, 255, 255, 0.16);
+            cursor: pointer;
+            padding: 0;
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+        .bmap-switch.is-exist {
+            background: #f97316;
+            border-color: #fdba74;
+        }
+        .bmap-switch-knob {
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 17px;
+            height: 17px;
+            border-radius: 50%;
+            background: #ffffff;
+            box-shadow: 0 2px 6px rgba(7, 30, 73, 0.3);
+            transition: transform 0.28s var(--ease-fluid);
+        }
+        .bmap-switch.is-exist .bmap-switch-knob {
+            transform: translateX(24px);
+        }
+        .bmap-section { margin-bottom: 14px; }
+        .bmap-section-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 9px;
+            flex-wrap: wrap;
+        }
+        .bmap-search-wrap {
+            flex: 1 1 200px;
+            max-width: 280px;
+        }
+        .bmap-hint {
+            font-size: 12px;
+            color: var(--slate-400);
+            font-weight: 500;
+        }
+        .bmap-cards-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+            max-height: 148px;
+            overflow-y: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
+            padding: 3px 2px;
+            transition: opacity 0.22s var(--ease-fluid), transform 0.28s var(--ease-fluid);
+            will-change: opacity, transform;
+        }
+        .bmap-cards-grid::-webkit-scrollbar { width: 5px; }
+        .bmap-cards-grid::-webkit-scrollbar-track { background: transparent; }
+        .bmap-cards-grid::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
+        .bmap-cards-grid.is-leaving {
+            opacity: 0;
+            transform: translateY(6px) scale(0.985);
+        }
+        @keyframes bmapCardIn {
+            from { opacity: 0; transform: translateY(6px) scale(0.95); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .bmap-card {
+            border: 1.5px solid var(--slate-200);
+            border-radius: 12px;
+            background: #f8fbff;
+            color: var(--navy-900);
+            padding: 7px 12px;
+            font-family: inherit;
+            font-size: 12.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            animation: bmapCardIn 0.24s var(--ease-fluid) backwards;
+            transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s var(--ease-fluid), transform 0.2s var(--ease-fluid);
+        }
+        .bmap-card:hover {
+            border-color: #93b8f3;
+            background: #ffffff;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 14px -8px rgba(11, 46, 107, 0.24);
+        }
+        .bmap-card:active { transform: scale(0.96); }
+        .bmap-card-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 7px;
+            background: #e2ecf9;
+            color: var(--blue-600);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12.5px;
+            flex-shrink: 0;
+            transition: background-color 0.22s ease, color 0.22s ease;
+        }
+        .bmap-card.active {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            color: #0b2e6b;
+            box-shadow: 0 8px 18px -10px rgba(18, 84, 196, 0.45);
+        }
+        .bmap-card.active .bmap-card-icon {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .bmap-card.is-unmap {
+            border-color: #fca5a5;
+            background: #fef2f2;
+            color: #b91c1c;
+        }
+        .bmap-card.is-unmap .bmap-card-icon {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+        .bmap-card-del {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 20px;
+            height: 20px;
+            border-radius: 6px;
+            background: #fee2e2;
+            color: #dc2626;
+            font-size: 11px;
+            margin-left: 2px;
+            transition: background-color 0.16s ease;
+        }
+        .bmap-card-del:hover { background: #fecaca; }
         .master-panel-sub {
             font-size: 11px;
             color: #bfdbfe;
@@ -2221,6 +2380,75 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
+<!-- Business Mapping Popup (New / Exist toggle + Business Type cards + Job Name cards) -->
+<div class="cfg-modal-overlay" id="businessMappingModal" role="dialog" aria-modal="true" aria-labelledby="bmapModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 720px;">
+        <div class="approval-card-header">
+            <h2 id="bmapModalTitle"><i class="bi bi-diagram-3-fill"></i> Business Mapping</h2>
+            <div class="bmap-header-right">
+                <div class="bmap-switch-wrap">
+                    <span class="bmap-switch-lbl active" id="bmapLblNew" onclick="setBmapMode('new')">New</span>
+                    <button type="button" class="bmap-switch" id="bmapModeSwitch" role="switch" aria-checked="false" aria-label="Toggle New or Exist mapping" onclick="toggleBmapMode()">
+                        <span class="bmap-switch-knob"></span>
+                    </button>
+                    <span class="bmap-switch-lbl" id="bmapLblExist" onclick="setBmapMode('exist')">Exist</span>
+                </div>
+                <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMappingModal', false)" aria-label="Close">&times;</button>
+            </div>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveMappingModal')}" method="POST" class="form-body" id="bmapForm">
+            <input type="hidden" id="bmapModeInput" name="mode" value="new"/>
+            <input type="hidden" id="bmapBizIdInput" name="businessTypeId" value="${selectedBiz?.id ?: (businessTypes ? businessTypes[0]?.id : '')}"/>
+            <input type="hidden" id="bmapJobIdsInput" name="jobIds" value=""/>
+
+            <div class="bmap-section">
+                <div class="bmap-section-head">
+                    <span class="form-label">Business Type</span>
+                    <div class="bm-search-wrap bmap-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="bmapBizSearchInput" class="bm-search-input" placeholder="Search business type..." autocomplete="off"/>
+                        <button type="button" id="bmapBizSearchClear" class="bm-search-clear" aria-label="Clear business type search">&times;</button>
+                    </div>
+                </div>
+                <div class="bmap-cards-grid" id="bmapBizCards">
+                    <g:if test="${businessTypes}">
+                        <g:each in="${businessTypes}" var="bt" status="bIdx">
+                            <button type="button" class="bmap-card ${(selectedBiz ? selectedBiz.id == bt.id : bIdx == 0) ? 'active' : ''}"
+                                    data-biz-id="${bt.id}" data-label="${bt.label}" onclick="selectBmapBiz('${bt.id}')">
+                                <span class="bmap-card-icon"><i class="bi ${bt.icon ?: 'bi-briefcase-fill'}"></i></span>
+                                <span>${bt.label}</span>
+                            </button>
+                        </g:each>
+                        <span class="bmap-hint" id="bmapBizEmpty" style="display: none; padding: 8px 2px;">No matching business type</span>
+                    </g:if>
+                    <g:else>
+                        <span class="bmap-hint">No Business Types available</span>
+                    </g:else>
+                </div>
+            </div>
+
+            <div class="bmap-section" style="margin-bottom: 6px;">
+                <div class="bmap-section-head">
+                    <span class="form-label">Job Name</span>
+                    <div class="bm-search-wrap bmap-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="bmapJobSearchInput" class="bm-search-input" placeholder="Search job name..." autocomplete="off"/>
+                        <button type="button" id="bmapJobSearchClear" class="bm-search-clear" aria-label="Clear job search">&times;</button>
+                    </div>
+                </div>
+                <div class="bmap-cards-grid" id="bmapJobCards"></div>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('businessMappingModal', false)">Cancel</button>
+                <button type="submit" id="bmapSubmitBtn" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <!-- Business Master Popup: Single-Page Form -->
 <div class="cfg-modal-overlay" id="businessMasterModal" role="dialog" aria-modal="true" aria-labelledby="bmModalTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 600px;">
@@ -2435,7 +2663,7 @@
 
 <script>
     function closeAllCfgModalsInstant() {
-        var modalIds = ['businessMasterModal', 'addBizModal', 'addJobModal', 'addFieldModal'];
+        var modalIds = ['businessMasterModal', 'businessMappingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal'];
         for (var i = 0; i < modalIds.length; i++) {
             var id = modalIds[i];
             if (cfgModalTimers[id]) {
@@ -2494,7 +2722,7 @@
         }
     }
 
-    ['businessMasterModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
+    ['businessMasterModal', 'businessMappingModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -2795,6 +3023,7 @@
             if (closeAllEosSelects()) return;
             closeRemoveModal();
             toggleCfgModal('businessMasterModal', false);
+            toggleCfgModal('businessMappingModal', false);
             toggleCfgModal('addBizModal', false);
             toggleCfgModal('addJobModal', false);
             toggleCfgModal('addFieldModal', false);
@@ -3020,6 +3249,210 @@
         window.history.pushState({ cfgSection: sectionKey, cfgTab: tabKey, url: nextUrl }, '', nextUrl);
     }
 
+    var bmapUnmappedJobs = [
+        <g:each in="${unmappedJobs}" var="uj" status="uIdx">
+        { id: '${uj.id}', label: '${uj.label?.encodeAsJavaScript()}', deleteUrl: '${createLink(controller: "configuration", action: "deleteJobName", id: uj.id, params: [section: "job", tab: "master"]).encodeAsJavaScript()}' }${uIdx < (unmappedJobs.size() - 1) ? ',' : ''}
+        </g:each>
+    ];
+    var bmapMappedJobs = [
+        <g:each in="${mappedJobs}" var="mj" status="mIdx">
+        { id: '${mj.id}', bizId: '${mj.businessType?.id ?: ""}', label: '${mj.label?.encodeAsJavaScript()}' }${mIdx < (mappedJobs.size() - 1) ? ',' : ''}
+        </g:each>
+    ];
+    var bmapMode = 'new';
+    var bmapSelectedBizId = '${selectedBiz?.id ?: (businessTypes ? businessTypes[0]?.id : "")}';
+    var bmapSelectedJobIds = {};
+    var bmapUnmapJobIds = {};
+    var bmapRenderTimer = null;
+
+    function syncBmapHiddenJobs() {
+        var ids = [];
+        var src = (bmapMode === 'exist') ? bmapUnmapJobIds : bmapSelectedJobIds;
+        for (var k in src) {
+            if (src[k]) ids.push(k);
+        }
+        var inp = document.getElementById('bmapJobIdsInput');
+        if (inp) inp.value = ids.join(',');
+    }
+
+    function filterBmapBizCards() {
+        var searchEl = document.getElementById('bmapBizSearchInput');
+        var clearEl = document.getElementById('bmapBizSearchClear');
+        var emptyEl = document.getElementById('bmapBizEmpty');
+        var cards = document.querySelectorAll('#bmapBizCards .bmap-card');
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        if (clearEl) clearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) === 0;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = (cards.length > 0 && visible === 0) ? 'inline-block' : 'none';
+    }
+
+    var bmapBizSearchEl = document.getElementById('bmapBizSearchInput');
+    var bmapBizClearEl = document.getElementById('bmapBizSearchClear');
+    var bmapJobSearchEl = document.getElementById('bmapJobSearchInput');
+    var bmapJobClearEl = document.getElementById('bmapJobSearchClear');
+    if (bmapBizSearchEl) bmapBizSearchEl.addEventListener('input', filterBmapBizCards);
+    if (bmapBizClearEl) {
+        bmapBizClearEl.addEventListener('click', function() {
+            if (bmapBizSearchEl) bmapBizSearchEl.value = '';
+            filterBmapBizCards();
+            if (bmapBizSearchEl) bmapBizSearchEl.focus();
+        });
+    }
+    if (bmapJobSearchEl) {
+        bmapJobSearchEl.addEventListener('input', function() {
+            renderBmapJobCards(false);
+        });
+    }
+    if (bmapJobClearEl) {
+        bmapJobClearEl.addEventListener('click', function() {
+            if (bmapJobSearchEl) bmapJobSearchEl.value = '';
+            renderBmapJobCards(false);
+            if (bmapJobSearchEl) bmapJobSearchEl.focus();
+        });
+    }
+
+    function renderBmapJobCards(animate) {
+        var wrap = document.getElementById('bmapJobCards');
+        if (!wrap) return;
+
+        var doRender = function() {
+            wrap.innerHTML = '';
+            var baseList = (bmapMode === 'exist')
+                ? bmapMappedJobs.filter(function(j) { return String(j.bizId) === String(bmapSelectedBizId); })
+                : bmapUnmappedJobs;
+
+            var q = bmapJobSearchEl ? bmapJobSearchEl.value.trim().toLowerCase() : '';
+            if (bmapJobClearEl) bmapJobClearEl.classList.toggle('show', q.length > 0);
+
+            var list = q
+                ? baseList.filter(function(j) { return (j.label || '').toLowerCase().indexOf(q) === 0; })
+                : baseList;
+
+            if (!list.length) {
+                var emptySpan = document.createElement('span');
+                emptySpan.className = 'bmap-hint';
+                emptySpan.style.padding = '8px 2px';
+                emptySpan.textContent = q ? 'No matching job name' : 'No job names available';
+                wrap.appendChild(emptySpan);
+                syncBmapHiddenJobs();
+                return;
+            }
+
+            for (var i = 0; i < list.length; i++) {
+                (function(item, idx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    var isActive = (bmapMode === 'exist') ? !bmapUnmapJobIds[item.id] : !!bmapSelectedJobIds[item.id];
+                    var isUnmap = (bmapMode === 'exist') && !!bmapUnmapJobIds[item.id];
+                    btn.className = 'bmap-card' + (isActive ? ' active' : '') + (isUnmap ? ' is-unmap' : '');
+                    btn.style.animationDelay = Math.min(idx * 22, 160) + 'ms';
+
+                    var iconWrap = document.createElement('span');
+                    iconWrap.className = 'bmap-card-icon';
+                    var ic = document.createElement('i');
+                    ic.className = isUnmap ? 'bi bi-x-circle' : (isActive ? 'bi bi-check-lg' : 'bi bi-card-checklist');
+                    iconWrap.appendChild(ic);
+                    btn.appendChild(iconWrap);
+
+                    var sp = document.createElement('span');
+                    sp.textContent = item.label;
+                    btn.appendChild(sp);
+
+                    if (bmapMode === 'new' && item.deleteUrl) {
+                        var delSpan = document.createElement('span');
+                        delSpan.className = 'bmap-card-del';
+                        delSpan.title = 'Delete ' + item.label;
+                        delSpan.innerHTML = '<i class="bi bi-trash3"></i>';
+                        delSpan.addEventListener('click', function(ev) {
+                            ev.stopPropagation();
+                            openRemoveModal(item.deleteUrl, 'Unmapped Job', item.label);
+                        });
+                        btn.appendChild(delSpan);
+                    }
+
+                    btn.addEventListener('click', function() {
+                        if (bmapMode === 'exist') {
+                            bmapUnmapJobIds[item.id] = !bmapUnmapJobIds[item.id];
+                        } else {
+                            bmapSelectedJobIds[item.id] = !bmapSelectedJobIds[item.id];
+                        }
+                        syncBmapHiddenJobs();
+                        renderBmapJobCards(false);
+                    });
+
+                    wrap.appendChild(btn);
+                })(list[i], i);
+            }
+            syncBmapHiddenJobs();
+        };
+
+        if (animate) {
+            if (bmapRenderTimer) clearTimeout(bmapRenderTimer);
+            wrap.classList.add('is-leaving');
+            bmapRenderTimer = setTimeout(function() {
+                doRender();
+                wrap.offsetHeight;
+                wrap.classList.remove('is-leaving');
+            }, 125);
+        } else {
+            doRender();
+        }
+    }
+
+    function setBmapMode(mode) {
+        bmapMode = (mode === 'exist') ? 'exist' : 'new';
+        var inpMode = document.getElementById('bmapModeInput');
+        if (inpMode) inpMode.value = bmapMode;
+        var sw = document.getElementById('bmapModeSwitch');
+        var lblNew = document.getElementById('bmapLblNew');
+        var lblExist = document.getElementById('bmapLblExist');
+        var isExist = (bmapMode === 'exist');
+        if (sw) {
+            sw.classList.toggle('is-exist', isExist);
+            sw.setAttribute('aria-checked', isExist ? 'true' : 'false');
+        }
+        if (lblNew) lblNew.classList.toggle('active', !isExist);
+        if (lblExist) lblExist.classList.toggle('active', isExist);
+        bmapSelectedJobIds = {};
+        bmapUnmapJobIds = {};
+        renderBmapJobCards(true);
+    }
+
+    function toggleBmapMode() {
+        setBmapMode(bmapMode === 'new' ? 'exist' : 'new');
+    }
+
+    function selectBmapBiz(bizId) {
+        bmapSelectedBizId = bizId;
+        var inp = document.getElementById('bmapBizIdInput');
+        if (inp) inp.value = bizId;
+        var cards = document.querySelectorAll('#bmapBizCards .bmap-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-id') === String(bizId));
+        }
+        if (bmapMode === 'exist') {
+            bmapUnmapJobIds = {};
+            renderBmapJobCards(true);
+        }
+    }
+
+    function openBusinessMappingModal() {
+        bmapSelectedJobIds = {};
+        bmapUnmapJobIds = {};
+        if (bmapBizSearchEl) bmapBizSearchEl.value = '';
+        if (bmapJobSearchEl) bmapJobSearchEl.value = '';
+        filterBmapBizCards();
+        if (bmapSelectedBizId) selectBmapBiz(bmapSelectedBizId);
+        setBmapMode('new');
+        toggleCfgModal('businessMappingModal', true);
+    }
+
     function selectCfgTopTab(btnEl, label) {
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
@@ -3035,9 +3468,12 @@
             if (currentCfgSection === 'job') openBusinessMasterModal();
             else if (currentCfgSection === 'party') { resetPartyForm(); openPartyMasterModal(); }
         } else if (label === 'Mapping') {
-            var mapTab = (currentCfgSection === 'party') ? 'partyMapping' : 'mapping';
-            switchCfgView(mapTab);
-            pushCfgHistory(currentCfgSection, mapTab);
+            if (currentCfgSection === 'party') {
+                switchCfgView('partyMapping');
+                pushCfgHistory(currentCfgSection, 'partyMapping');
+            } else {
+                openBusinessMappingModal();
+            }
         } else if (label === 'Routing') {
             switchCfgView('routing');
             filterRoutingBySelection();

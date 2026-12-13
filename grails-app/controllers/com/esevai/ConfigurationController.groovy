@@ -94,7 +94,7 @@ class ConfigurationController {
                 details: "User [${user.username}] saved Business Master: ${result.message}"
             ).save(flush: true)
             flash.message = result.message
-            Map redir = [tab: result.suggestTab ?: 'master']
+            Map redir = [section: 'job', tab: 'master']
             if (cfg?.id) redir.bizId = cfg.id
             redirect(action: 'index', params: redir)
         } else {
@@ -129,6 +129,62 @@ class ConfigurationController {
             flash.error = result.message
         }
         redirect(action: 'index', params: [tab: 'mapping', mapFilter: 'existing'])
+    }
+
+    @Transactional
+    def saveMappingModal() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        String mode = (params.mode ?: 'new').toString().trim().toLowerCase()
+        Long bizId = params.long('businessTypeId')
+        List<Long> jobIdList = (params.jobIds?.toString() ?: '')
+            .split(',')
+            .collect { it.trim() }
+            .findAll { it }
+            .collect {
+                try { Long.parseLong(it) } catch (NumberFormatException ignored) { null }
+            }
+            .findAll { it != null }
+
+        if (!jobIdList) {
+            flash.error = (mode == 'exist') ? 'Select at least one job to unmap.' : 'Select at least one New job to map.'
+            redirect(action: 'index', params: [section: 'job', tab: 'master', bizId: bizId])
+            return
+        }
+
+        int successCount = 0
+        String lastErr = null
+        if (mode == 'exist') {
+            jobIdList.each { Long jId ->
+                Map res = businessTypeService.unmapJobName(jId)
+                if (res.success) successCount++
+                else lastErr = res.message
+            }
+            if (successCount > 0) {
+                flash.message = "Moved ${successCount} job(s) back to New."
+            } else {
+                flash.error = lastErr ?: 'Could not unmap selected jobs.'
+            }
+        } else {
+            if (!bizId) {
+                flash.error = 'Please select a Business Type.'
+                redirect(action: 'index', params: [section: 'job', tab: 'master'])
+                return
+            }
+            jobIdList.each { Long jId ->
+                Map res = businessTypeService.mapJobNameToBusinessType(jId, bizId)
+                if (res.success) successCount++
+                else lastErr = res.message
+            }
+            if (successCount > 0) {
+                BusinessTypeConfig bt = BusinessTypeConfig.get(bizId)
+                flash.message = "Mapped ${successCount} job(s) to ${bt?.label ?: 'Business Type'}."
+            } else {
+                flash.error = lastErr ?: 'Could not map selected jobs.'
+            }
+        }
+        redirect(action: 'index', params: [section: 'job', tab: 'master', bizId: bizId])
     }
 
     @Transactional

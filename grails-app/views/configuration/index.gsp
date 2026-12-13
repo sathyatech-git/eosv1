@@ -452,7 +452,7 @@
             border-radius: 999px;
             background: #f97316;
             box-shadow: 0 4px 12px -4px rgba(249, 115, 22, 0.65);
-            transition: transform 0.32s var(--ease-fluid), width 0.32s var(--ease-fluid), opacity 0.2s ease;
+            transition: transform 0.2s var(--ease-fluid), width 0.2s var(--ease-fluid), opacity 0.16s ease;
             pointer-events: none;
             z-index: 1;
             opacity: 0;
@@ -506,6 +506,56 @@
         .routing-modal-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
         .routing-modal-scroll::-webkit-scrollbar-track { background: transparent; }
         .routing-modal-scroll::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
+        .routing-hdr-search {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .routing-hdr-search i.bi-search {
+            position: absolute;
+            left: 11px;
+            color: rgba(219, 234, 254, 0.85);
+            font-size: 12px;
+            pointer-events: none;
+        }
+        .routing-hdr-input {
+            width: 215px;
+            height: 32px;
+            padding: 0 26px 0 30px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 500;
+            outline: none;
+            transition: background-color 0.2s ease, border-color 0.2s ease, width 0.24s var(--ease-fluid);
+        }
+        .routing-hdr-input::placeholder { color: rgba(219, 234, 254, 0.78); }
+        .routing-hdr-input:focus {
+            background: rgba(255, 255, 255, 0.22);
+            border-color: rgba(255, 255, 255, 0.65);
+            width: 245px;
+        }
+        .routing-hdr-clear {
+            position: absolute;
+            right: 7px;
+            width: 17px;
+            height: 17px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            font-size: 11.5px;
+            line-height: 1;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            padding: 0;
+        }
+        .routing-hdr-clear.show { display: inline-flex; }
         .cfg-table-wrap { width: 100%; flex: 1; min-height: 0; overflow-y: auto; overflow-x: auto; border-radius: 0 0 15px 15px; }
         .cfg-table { width: 100%; border-collapse: collapse; font-size: 13px; }
         .cfg-table th {
@@ -2295,8 +2345,13 @@
 <div class="cfg-modal-overlay" id="businessRoutingModal" role="dialog" aria-modal="true" aria-labelledby="routingModalTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 1020px;">
         <div class="approval-card-header" style="flex-wrap: wrap;">
-            <h2 id="routingModalTitle"><i class="bi bi-signpost-split-fill"></i> Service Routing (Insource &amp; Outsource)</h2>
-            <div class="bmap-header-right" style="flex-wrap: wrap;">
+            <h2 id="routingModalTitle"><i class="bi bi-signpost-split-fill"></i> Service Routing</h2>
+            <div class="bmap-header-right" style="flex-wrap: wrap; gap: 10px;">
+                <div class="routing-hdr-search">
+                    <i class="bi bi-search"></i>
+                    <input type="text" id="routingSearchInput" class="routing-hdr-input" placeholder="Search job, business, party..." autocomplete="off"/>
+                    <button type="button" id="routingSearchClear" class="routing-hdr-clear" aria-label="Clear routing search">&times;</button>
+                </div>
                 <div class="cfg-toggle-group" id="routingToggleGroup" role="tablist" aria-label="Routing filter">
                     <span class="cfg-toggle-thumb" aria-hidden="true"></span>
                     <button type="button" class="cfg-toggle-pill ${(params.routeFilter ?: 'all') == 'all' ? 'active' : ''}" id="routeTabAll" onclick="filterRoutingRows('all', this)">
@@ -2332,7 +2387,7 @@
                             <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
                             <g:set var="pmEntry" value="${priceMasters?.find { it.jobNameConfig?.id == rj.id }}"/>
                             <g:set var="resolvedPrice" value="${(rj.defaultFee != null && rj.defaultFee > 0) ? rj.defaultFee : (pmEntry?.fixRate ?: 0)}"/>
-                            <tr class="routing-row" data-routing="${rMode.toLowerCase()}" data-job-id="${rj.id}" data-party-name="${(rj.partnerName ?: '').toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
+                            <tr class="routing-row" data-routing="${rMode.toLowerCase()}" data-job-id="${rj.id}" data-party-name="${(rj.partnerName ?: '').toLowerCase()}" data-search="${(rj.label ?: '').toLowerCase()} ${(rj.businessType?.label ?: '').toLowerCase()} ${(rj.partnerName ?: '').toLowerCase()}" style="${(params.routeFilter && params.routeFilter != 'all' && params.routeFilter != rMode.toLowerCase()) ? 'display: none;' : ''}">
                                 <td>
                                     <div style="font-weight: 700; color: var(--navy-900);">${rj.label}</div>
                                     <div style="margin-top: 3px;">
@@ -3209,7 +3264,52 @@
         }, 120);
     }
 
-    var routeFilterTimer = null;
+    function getActiveRoutingMode() {
+        var activePill = document.querySelector('#routingToggleGroup .cfg-toggle-pill.active');
+        if (activePill && activePill.id === 'routeTabInsource') return 'insource';
+        if (activePill && activePill.id === 'routeTabOutsource') return 'outsource';
+        return 'all';
+    }
+
+    function applyRoutingFilters(modeOverride) {
+        var mode = modeOverride || getActiveRoutingMode();
+        var searchEl = document.getElementById('routingSearchInput');
+        var clearEl = document.getElementById('routingSearchClear');
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        if (clearEl) clearEl.classList.toggle('show', q.length > 0);
+
+        var rows = document.querySelectorAll('#routingTable .routing-row');
+        var visible = 0;
+        for (var r = 0; r < rows.length; r++) {
+            var rType = rows[r].getAttribute('data-routing') || 'insource';
+            var rSearch = rows[r].getAttribute('data-search') || '';
+            var matchMode = (mode === 'all' || rType === mode);
+            var matchSearch = (!q || rSearch.indexOf(q) !== -1);
+            var show = matchMode && matchSearch;
+            rows[r].style.display = show ? '' : 'none';
+            if (show) visible++;
+        }
+        var emptyRow = document.getElementById('routingEmptyRow');
+        if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
+        for (var f = 0; f < filterInputs.length; f++) {
+            filterInputs[f].value = mode;
+        }
+    }
+
+    var routingSearchEl = document.getElementById('routingSearchInput');
+    var routingClearEl = document.getElementById('routingSearchClear');
+    if (routingSearchEl) {
+        routingSearchEl.addEventListener('input', function() { applyRoutingFilters(); });
+    }
+    if (routingClearEl) {
+        routingClearEl.addEventListener('click', function() {
+            if (routingSearchEl) routingSearchEl.value = '';
+            applyRoutingFilters();
+            if (routingSearchEl) routingSearchEl.focus();
+        });
+    }
+
     function filterRoutingRows(mode, pillEl) {
         var pills = document.querySelectorAll('#businessRoutingModal .cfg-toggle-pill');
         for (var i = 0; i < pills.length; i++) {
@@ -3217,36 +3317,7 @@
         }
         if (pillEl) pillEl.classList.add('active');
         positionToggleThumb(document.getElementById('routingToggleGroup'), false);
-
-        var tbody = document.querySelector('#routingTable tbody');
-        var applyRows = function() {
-            var rows = document.querySelectorAll('#routingTable .routing-row');
-            var visible = 0;
-            for (var r = 0; r < rows.length; r++) {
-                var rType = rows[r].getAttribute('data-routing') || 'insource';
-                var show = (mode === 'all' || rType === mode);
-                rows[r].style.display = show ? '' : 'none';
-                if (show) visible++;
-            }
-            var emptyRow = document.getElementById('routingEmptyRow');
-            if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
-            var filterInputs = document.querySelectorAll('#routingTable .route-filter-input');
-            for (var f = 0; f < filterInputs.length; f++) {
-                filterInputs[f].value = mode;
-            }
-        };
-
-        if (!tbody) {
-            applyRows();
-            return;
-        }
-        if (routeFilterTimer) clearTimeout(routeFilterTimer);
-        tbody.classList.add('is-leaving');
-        routeFilterTimer = setTimeout(function() {
-            applyRows();
-            tbody.offsetHeight;
-            tbody.classList.remove('is-leaving');
-        }, 115);
+        applyRoutingFilters(mode);
     }
 
     window.addEventListener('resize', function() { syncAllToggleThumbs(true); });
@@ -3492,7 +3563,7 @@
         bmapSelectedJobIds = {};
         bmapUnmapJobIds = {};
         updateBmapCounts();
-        renderBmapJobCards(true);
+        renderBmapJobCards(false);
     }
 
     function openBusinessMappingModal() {
@@ -3527,20 +3598,8 @@
     }
 
     function openBusinessRoutingModal() {
-        var activePill = document.querySelector('#routingToggleGroup .cfg-toggle-pill.active');
-        var mode = (activePill && activePill.id === 'routeTabInsource')
-            ? 'insource'
-            : ((activePill && activePill.id === 'routeTabOutsource') ? 'outsource' : 'all');
-        var rows = document.querySelectorAll('#routingTable .routing-row');
-        var visible = 0;
-        for (var r = 0; r < rows.length; r++) {
-            var rType = rows[r].getAttribute('data-routing') || 'insource';
-            var show = (mode === 'all' || rType === mode);
-            rows[r].style.display = show ? '' : 'none';
-            if (show) visible++;
-        }
-        var emptyRow = document.getElementById('routingEmptyRow');
-        if (emptyRow) emptyRow.style.display = visible === 0 ? '' : 'none';
+        if (routingSearchEl) routingSearchEl.value = '';
+        applyRoutingFilters();
         toggleCfgModal('businessRoutingModal', true);
         if (typeof requestAnimationFrame === 'function') {
             requestAnimationFrame(function() { positionToggleThumb(document.getElementById('routingToggleGroup'), true); });

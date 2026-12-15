@@ -16,7 +16,12 @@ class JobNameConfig implements Serializable {
     String routingType = 'INSOURCE' // 'INSOURCE' or 'OUTSOURCE'
     String partnerName
     BigDecimal serviceCharge = 0.00
+    BigDecimal partyRate = 0.00
     Boolean gstApplied = false
+    Boolean routingConfigured = false
+    BigDecimal sgstPercent = 0.00
+    BigDecimal igstPercent = 0.00
+    BigDecimal cgstPercent = 0.00
     Integer displayOrder = 1
     Boolean active = true
 
@@ -32,7 +37,12 @@ class JobNameConfig implements Serializable {
         routingType blank: false, inList: ['INSOURCE', 'OUTSOURCE']
         partnerName nullable: true, blank: true, maxSize: 160
         serviceCharge nullable: true, min: 0.0
+        partyRate nullable: true, min: 0.0
         gstApplied nullable: true
+        routingConfigured nullable: true
+        sgstPercent nullable: true, min: 0.0
+        igstPercent nullable: true, min: 0.0
+        cgstPercent nullable: true, min: 0.0
         displayOrder nullable: false
         active nullable: false
     }

@@ -302,12 +302,6 @@ class BusinessTypeService {
                         session.createNativeQuery("ALTER TABLE job_name_config MODIFY COLUMN business_type_id BIGINT NULL").executeUpdate()
                     }
                 } catch (Exception ignored) {}
-                if (JobNameConfig.count() == 0) {
-                    BusinessTypeConfig.list(sort: 'displayOrder', order: 'asc').each { BusinessTypeConfig cfg ->
-                        List<Map> services = parseServices(cfg.servicesJson, cfg.label, cfg.defaultFee)
-                        seedJobNamesForConfig(cfg, services)
-                    }
-                }
                 initialJobSeedChecked = true
             }
         }
@@ -1001,21 +995,54 @@ class BusinessTypeService {
     Map updateJobRouting(Long jobId, Map params) {
         JobNameConfig jn = jobId ? JobNameConfig.get(jobId) : null
         if (!jn || !jn.active) {
-            return [success: false, message: 'Job Name not found.']
+            return [success: false, message: 'Please select a valid Job Name.']
         }
         String rType = (params.routingType ?: 'INSOURCE').toString().trim().toUpperCase()
         if (!['INSOURCE', 'OUTSOURCE'].contains(rType)) rType = 'INSOURCE'
 
-        BigDecimal fee = parseBigDecimalOrDefault(params.defaultFee, jn.defaultFee ?: 20.00)
+        def rawFee = params.containsKey('serviceRate') ? params.serviceRate : params.defaultFee
+        BigDecimal fee = parseBigDecimalOrDefault(rawFee, jn.defaultFee ?: 0.00G)
         if (fee == null) {
-            return [success: false, message: 'Please enter a valid price amount.']
+            return [success: false, message: 'Please enter a valid Service Rate amount.']
         }
+
+        BigDecimal partyRate = (rType == 'OUTSOURCE')
+            ? parseBigDecimalOrDefault(params.partyRate, 0.00G)
+            : 0.00G
+        if (partyRate == null) {
+            return [success: false, message: 'Please enter a valid Party Rate amount.']
+        }
+
+        boolean gstApplied = params.gstApplied != null &&
+            ['true', 'on', '1', 'yes'].contains(params.gstApplied.toString().trim().toLowerCase())
+
+        BigDecimal sgst = gstApplied ? (parseBigDecimalOrDefault(params.sgstPercent, 0.00G) ?: 0.00G) : 0.00G
+        BigDecimal igst = gstApplied ? (parseBigDecimalOrDefault(params.igstPercent, 0.00G) ?: 0.00G) : 0.00G
+        BigDecimal cgst = gstApplied ? (parseBigDecimalOrDefault(params.cgstPercent, 0.00G) ?: 0.00G) : 0.00G
+        if (sgst > 100.0G) sgst = 100.0G
+        if (igst > 100.0G) igst = 100.0G
+        if (cgst > 100.0G) cgst = 100.0G
+
         String partner = params.partnerName?.toString()?.trim()
         jn.routingType = rType
         jn.defaultFee = fee
+        jn.partyRate = partyRate
+        if (params.containsKey('serviceCharge')) {
+            BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
+            if (sc != null) jn.serviceCharge = sc
+        }
         jn.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
+        jn.gstApplied = gstApplied
+        jn.routingConfigured = true
+        jn.sgstPercent = sgst
+        jn.igstPercent = igst
+        jn.cgstPercent = cgst
         jn.save(flush: true, failOnError: true)
-        return [success: true, message: "Routing updated for '${jn.label}' (${rType == 'OUTSOURCE' ? 'Outsource' : 'Insource'})."]
+        return [
+            success: true,
+            jobName: jn,
+            message: "Routing saved for '${jn.label}' (${rType == 'OUTSOURCE' ? 'Outsource' : 'Insource'})."
+        ]
     }
 
     Map removeJobName(Long id) {

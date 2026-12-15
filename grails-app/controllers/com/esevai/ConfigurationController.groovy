@@ -1,7 +1,9 @@
 package com.esevai
 
+import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import org.hibernate.FetchMode
+import java.math.RoundingMode
 
 class ConfigurationController {
 
@@ -50,12 +52,26 @@ class ConfigurationController {
         List<JobNameConfig> unmappedJobs = businessTypeService.listUnmappedJobNames()
         List<JobNameConfig> mappedJobs = businessTypeService.listMappedJobNames()
         List<JobNameConfig> routingJobs = businessTypeService.listAllActiveJobNames()
+        List<PriceMaster> priceMasters = PriceMaster.list()
+        List<PartyJobMapping> partyJobMappings = PartyJobMapping.list()
+        String storeName = user.shop?.shopName ?: ESevaiShop.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName ?: ESevaiShop.list([max: 1, sort: 'id', order: 'asc'])?.getAt(0)?.shopName ?: 'E-Sevai Store'
+        Map<Long, PriceMaster> pmByJobId = priceMasters.findAll { it.jobNameConfig?.id }.collectEntries { [(it.jobNameConfig.id): it] }
+        Map<Long, List<String>> mappedPartiesByJobId = [:].withDefault { [] }
+        partyJobMappings.each { PartyJobMapping pjm ->
+            if (pjm.jobNameConfig?.id && pjm.party?.partyName) {
+                mappedPartiesByJobId[pjm.jobNameConfig.id] << pjm.party.partyName
+            }
+        }
+        List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
+            buildJobRoutingPayload(rj, pmByJobId[rj.id], mappedPartiesByJobId[rj.id])
+        }
         String activeTab = ['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master'
         String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (activeTab == 'party' ? 'party' : (activeTab == 'price' ? 'price' : 'job'))
 
         render(view: 'index', model: [
             user: user,
             shop: user.shop,
+            storeName: storeName,
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
             activeSection: activeSection,
@@ -68,9 +84,10 @@ class ConfigurationController {
             unmappedJobs: unmappedJobs,
             mappedJobs: mappedJobs,
             routingJobs: routingJobs,
+            routingPayloads: routingPayloads,
             partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
-            partyJobMappings: PartyJobMapping.list(),
-            priceMasters: PriceMaster.list(),
+            partyJobMappings: partyJobMappings,
+            priceMasters: priceMasters,
             jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
             fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
             iconOptions: ICON_OPTIONS,
@@ -187,24 +204,130 @@ class ConfigurationController {
         redirect(action: 'index', params: [section: 'job', tab: 'master', bizId: bizId])
     }
 
+    def fetchJobRoutingDetails(Long jobId) {
+        User sessionUser = session.loggedInUser as User
+        if (!sessionUser?.id) {
+            render([success: false, message: 'Unauthorized'] as JSON)
+            return
+        }
+        JobNameConfig rj = jobId ? JobNameConfig.get(jobId) : null
+        if (!rj || !rj.active) {
+            render([success: false, message: 'Job not found'] as JSON)
+            return
+        }
+        PriceMaster pm = PriceMaster.findByJobNameConfig(rj)
+        List<String> mappedParties = PartyJobMapping.findAllByJobNameConfig(rj)*.party*.partyName?.findAll { it } ?: []
+        Map payload = buildJobRoutingPayload(rj, pm, mappedParties)
+        render(([success: true, data: payload] as JSON))
+    }
+
+    private Map buildJobRoutingPayload(JobNameConfig rj, PriceMaster pmEntry, List<String> mappedParties) {
+        ServiceRateMapping srm = rj?.label
+            ? ServiceRateMapping.findByServiceNameAndThirdPartyIsNullAndActive(rj.label, true)
+            : null
+
+        BigDecimal svcRate = (rj.defaultFee != null && rj.defaultFee > 0)
+            ? rj.defaultFee
+            : ((pmEntry?.fixRate != null && pmEntry.fixRate > 0)
+                ? pmEntry.fixRate
+                : (srm?.basePrice ?: (rj.defaultFee ?: 0.00G)))
+
+        BigDecimal partyRate = (rj.partyRate != null && rj.partyRate > 0)
+            ? rj.partyRate
+            : ((rj.serviceCharge != null && rj.serviceCharge > 0) ? rj.serviceCharge : 0.00G)
+
+        BigDecimal pmSgst = 0.00G
+        BigDecimal pmIgst = 0.00G
+        BigDecimal pmCgst = 0.00G
+        if (pmEntry?.gstPercent != null && pmEntry.gstPercent > 0) {
+            if (pmEntry.igst != null && pmEntry.igst > 0) {
+                pmIgst = pmEntry.gstPercent.setScale(2, RoundingMode.HALF_UP)
+            } else {
+                pmCgst = (pmEntry.gstPercent / 2.0G).setScale(2, RoundingMode.HALF_UP)
+                pmSgst = (pmEntry.gstPercent - pmCgst).setScale(2, RoundingMode.HALF_UP)
+            }
+        } else if (srm?.gstMapping?.gstPercent != null && srm.gstMapping.gstPercent > 0) {
+            BigDecimal c = (srm.gstMapping.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            BigDecimal s = (srm.gstMapping.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            if ((c + s) > 0) {
+                pmCgst = c
+                pmSgst = s
+            } else {
+                pmIgst = srm.gstMapping.gstPercent.setScale(2, RoundingMode.HALF_UP)
+            }
+        }
+
+        boolean hasSavedTaxPct = (rj.sgstPercent != null && rj.sgstPercent > 0) ||
+            (rj.igstPercent != null && rj.igstPercent > 0) ||
+            (rj.cgstPercent != null && rj.cgstPercent > 0)
+
+        BigDecimal sgst = 0.00G
+        BigDecimal igst = 0.00G
+        BigDecimal cgst = 0.00G
+        boolean gstApplied
+
+        if (rj.routingConfigured == true) {
+            gstApplied = (rj.gstApplied == true)
+            if (gstApplied && !hasSavedTaxPct && (pmSgst + pmIgst + pmCgst) > 0) {
+                sgst = pmSgst
+                igst = pmIgst
+                cgst = pmCgst
+            } else {
+                sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            }
+        } else {
+            sgst = pmSgst
+            igst = pmIgst
+            cgst = pmCgst
+            gstApplied = ((sgst + igst + cgst) > 0) || (rj.gstApplied == true)
+        }
+
+        return [
+            id: rj.id?.toString(),
+            label: rj.label ?: '',
+            bizId: rj.businessType?.id ? rj.businessType.id.toString() : '',
+            bizLabel: rj.businessType?.label ?: '',
+            routingType: (rj.routingType ?: 'INSOURCE').toUpperCase(),
+            partnerName: rj.partnerName ?: '',
+            serviceRate: svcRate.setScale(2, RoundingMode.HALF_UP),
+            partyRate: partyRate.setScale(2, RoundingMode.HALF_UP),
+            gstApplied: gstApplied,
+            sgstPercent: sgst,
+            igstPercent: igst,
+            cgstPercent: cgst,
+            pmSgst: pmSgst,
+            pmIgst: pmIgst,
+            pmCgst: pmCgst,
+            mappedParties: mappedParties ?: []
+        ]
+    }
+
     @Transactional
     def saveRouting() {
         User user = resolveCurrentUser()
         if (!user) return
 
         Map result = businessTypeService.updateJobRouting(params.long('jobId'), params)
+        JobNameConfig jobCfg = result.jobName as JobNameConfig
         if (result.success) {
-            JobNameConfig jobCfg = JobNameConfig.get(params.long('jobId'))
-            if (jobCfg) {
-                jobCfg.serviceCharge = params.serviceCharge ? new BigDecimal(params.serviceCharge.toString()) : 0.00G
-                jobCfg.gstApplied = params.boolean('gstApplied') ?: false
-                jobCfg.save(flush: true)
-            }
+            new AuditLog(
+                user: user,
+                action: 'JOB_ROUTING_UPDATED',
+                entityName: 'JobNameConfig',
+                entityId: jobCfg?.id,
+                details: "User [${user.username}] ${result.message}"
+            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
         }
-        redirect(action: 'index', params: [section: 'job', tab: 'master', openRouting: 'true', routeFilter: params.routeFilter ?: 'all'])
+        Map redir = [section: params.section ?: 'job', tab: 'master']
+        if (jobCfg?.businessType?.id) redir.bizId = jobCfg.businessType.id
+        else if (params.long('businessTypeId')) redir.bizId = params.long('businessTypeId')
+        if (jobCfg?.id) redir.jobId = jobCfg.id
+        redirect(action: 'index', params: redir)
     }
 
     @Transactional

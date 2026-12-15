@@ -274,7 +274,7 @@ class BusinessTypeService {
         boolean showCustomerOptional = (customerMode == 'OPTIONAL')
         boolean usesQuantity = isTruthy(params.usesQuantity)
 
-        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, 20.00)
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, 0.00)
         if (defaultFee == null) {
             return [success: false, message: 'Please enter a valid default fee amount.']
         }
@@ -365,7 +365,7 @@ class BusinessTypeService {
             target.usesQuantity = isTruthy(params.usesQuantity)
         }
         if (params.containsKey('defaultFee')) {
-            BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, target.defaultFee ?: 20.00)
+            BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, target.defaultFee ?: 0.00)
             if (defaultFee == null) {
                 return [success: false, message: 'Please enter a valid default fee amount.']
             }
@@ -419,6 +419,58 @@ class BusinessTypeService {
         return [success: true, message: "Business type '${removedLabel}' removed."]
     }
 
+    Map convertBusinessTypeToJobName(Long id, Map params) {
+        BusinessTypeConfig config = id ? BusinessTypeConfig.get(id) : null
+        if (!config || !config.active) {
+            return [success: false, message: 'Business type not found.']
+        }
+
+        String label = params.label?.toString()?.trim()
+        if (!label) {
+            return [success: false, message: 'Please enter a Job Name.']
+        }
+
+        String code = buildCode(label, 80)
+        if (!code) {
+            return [success: false, message: 'Job Name must contain letters or numbers.']
+        }
+
+        JobNameConfig duplicate = JobNameConfig.findByBusinessTypeIsNullAndCodeAndActive(code, true)
+        if (duplicate) {
+            return [success: false, message: "Job Name '${label}' already exists in Mapping (New)."]
+        }
+
+        String oldLabel = config.label
+        String desc = config.subLabel ?: ''
+        BigDecimal fee = config.defaultFee ?: 0.00
+
+        JobNameConfig.findAllByBusinessType(config).each { JobNameConfig child ->
+            child.businessType = null
+            child.save(flush: true)
+        }
+
+        long usedCount = JobOrder.countByBusinessType(config.code)
+        if (usedCount > 0) {
+            config.active = false
+            config.save(flush: true, failOnError: true)
+        } else {
+            config.delete(flush: true)
+        }
+
+        Integer maxOrder = (JobNameConfig.findAllByBusinessTypeIsNull().collect { it.displayOrder ?: 0 }.max() ?: 0)
+        JobNameConfig existingInactive = JobNameConfig.findByBusinessTypeIsNullAndCodeAndActive(code, false)
+        JobNameConfig jn = existingInactive ?: new JobNameConfig(businessType: null, code: code)
+        jn.label = label
+        jn.description = desc
+        jn.defaultFee = fee
+        jn.routingType = jn.routingType ?: 'INSOURCE'
+        jn.displayOrder = existingInactive ? (jn.displayOrder ?: (maxOrder + 1)) : (maxOrder + 1)
+        jn.active = true
+        jn.save(flush: true, failOnError: true)
+
+        return [success: true, jobName: jn, message: "Changed '${oldLabel}' from Business Type to Job Name '${label}'."]
+    }
+
     Map addJobName(Map params) {
         Long bizId = parseLongId(params.businessTypeId)
         BusinessTypeConfig biz = bizId ? BusinessTypeConfig.get(bizId) : null
@@ -441,7 +493,7 @@ class BusinessTypeService {
             return [success: false, message: "Job Name '${label}' already exists under ${biz.label}."]
         }
 
-        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, biz.defaultFee ?: 20.00)
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, biz.defaultFee ?: 0.00)
         if (defaultFee == null) {
             return [success: false, message: 'Please enter a valid default fee amount.']
         }
@@ -491,7 +543,7 @@ class BusinessTypeService {
             return [success: false, message: "Job Name '${label}' already exists under ${biz.label}."]
         }
 
-        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+        BigDecimal defaultFee = parseBigDecimalOrDefault(params.defaultFee, jn.defaultFee ?: biz.defaultFee ?: 0.00)
         if (defaultFee == null) {
             return [success: false, message: 'Please enter a valid default fee amount.']
         }
@@ -551,7 +603,7 @@ class BusinessTypeService {
                     code: jCode,
                     label: jLabel,
                     description: desc ?: '',
-                    defaultFee: 20.00,
+                    defaultFee: 0.00,
                     routingType: 'INSOURCE',
                     displayOrder: maxOrder,
                     active: true
@@ -596,7 +648,7 @@ class BusinessTypeService {
                     code: jCode,
                     label: jLabel,
                     description: existingBiz.subLabel ?: '',
-                    defaultFee: existingBiz.defaultFee ?: 20.00,
+                    defaultFee: existingBiz.defaultFee ?: 0.00,
                     routingType: 'INSOURCE',
                     displayOrder: maxOrder,
                     active: true
@@ -645,7 +697,7 @@ class BusinessTypeService {
             if (!jn.displayOrder || jn.displayOrder < 1) jn.displayOrder = maxOrder + 1
             jn.save(flush: true, failOnError: true)
             if (JobFieldConfig.countByJobNameAndActive(jn, true) == 0) {
-                seedTemplateFieldsForJobName(biz, jn, jn.defaultFee ?: biz.defaultFee ?: 20.00)
+                seedTemplateFieldsForJobName(biz, jn, jn.defaultFee ?: biz.defaultFee ?: 0.00)
             }
             return [success: true, message: "'${jn.label}' mapped to ${biz.label}."]
         }
@@ -653,7 +705,7 @@ class BusinessTypeService {
         JobNameConfig target = JobNameConfig.findByBusinessTypeAndCode(biz, jn.code) ?: new JobNameConfig(businessType: biz, code: jn.code)
         target.label = jn.label
         target.description = jn.description
-        target.defaultFee = jn.defaultFee ?: biz.defaultFee ?: 20.00
+        target.defaultFee = jn.defaultFee ?: biz.defaultFee ?: 0.00
         target.routingType = jn.routingType ?: 'INSOURCE'
         target.partnerName = jn.partnerName
         target.serviceCharge = jn.serviceCharge ?: 0.00G
@@ -663,7 +715,7 @@ class BusinessTypeService {
         target.save(flush: true, failOnError: true)
 
         if (JobFieldConfig.countByJobNameAndActive(target, true) == 0) {
-            seedTemplateFieldsForJobName(biz, target, target.defaultFee ?: biz.defaultFee ?: 20.00)
+            seedTemplateFieldsForJobName(biz, target, target.defaultFee ?: biz.defaultFee ?: 0.00)
         }
         return [success: true, message: "'${target.label}' mapped to ${biz.label}."]
     }
@@ -674,14 +726,16 @@ class BusinessTypeService {
             return [success: false, message: 'Job Name not found.']
         }
         String label = jn.label
+        Long bizId = jn.businessType?.id
         long mappedCopies = JobNameConfig.countByCodeAndBusinessTypeIsNotNullAndActive(jn.code, true)
-        if (mappedCopies > 1 && jn.businessType != null) {
+        long unmappedCopies = JobNameConfig.countByCodeAndBusinessTypeIsNullAndActive(jn.code, true)
+        if ((mappedCopies > 1 || unmappedCopies > 0) && jn.businessType != null) {
             removeJobName(jn.id)
         } else {
             jn.businessType = null
             jn.save(flush: true, failOnError: true)
         }
-        return [success: true, message: "'${label}' unmapped."]
+        return [success: true, message: "'${label}' unmapped.", businessTypeId: bizId]
     }
 
     Map updateJobRouting(Long jobId, Map params) {

@@ -497,26 +497,31 @@
             justify-content: center;
         }
         .route-modal-dialog {
-            max-width: 660px !important;
+            width: min(960px, calc(100vw - 32px)) !important;
+            max-width: 960px !important;
+            height: 465px;
+            display: flex;
+            flex-direction: column;
             overflow: visible !important;
             border: 1px solid rgba(203, 217, 238, 0.9);
             box-shadow: 0 28px 65px -16px rgba(11, 46, 107, 0.42);
-            transition: max-width 0.34s var(--ease-fluid), opacity 0.24s ease, transform 0.32s var(--ease-fluid) !important;
-        }
-        .route-modal-dialog.has-tax {
-            max-width: 960px !important;
+            transition: opacity 0.24s ease, transform 0.32s var(--ease-fluid) !important;
         }
         .route-modal-dialog .form-body {
-            padding: 20px 22px 18px;
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 18px 22px 16px;
+        }
+        .route-modal-dialog .route-bottom-bar {
+            margin-top: auto;
         }
         .route-form-layout {
             display: grid;
-            grid-template-columns: minmax(0, 1fr);
+            grid-template-columns: minmax(0, 1.35fr) minmax(295px, 0.95fr);
             gap: 18px;
             align-items: start;
-        }
-        .route-form-layout.has-tax {
-            grid-template-columns: minmax(0, 1.35fr) minmax(295px, 0.95fr);
         }
         .route-fields-grid {
             display: grid;
@@ -625,15 +630,13 @@
             background: linear-gradient(180deg, #f8fbff 0%, #f1f6fe 100%);
             border: 1.5px solid #d5e2f5;
             border-radius: 15px;
-            padding: 15px 16px;
+            padding: 14px 16px;
             box-shadow: 0 10px 26px -14px rgba(11, 46, 107, 0.18);
-            display: none;
-            flex-direction: column;
-            gap: 10px;
-        }
-        .route-tax-card.show {
             display: flex;
-            animation: routeTaxSlideIn 0.28s var(--ease-fluid) both;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 8px;
+            height: 274px;
         }
         .route-tax-title {
             margin: 0;
@@ -662,34 +665,47 @@
             grid-template-columns: 60px minmax(0, 1fr) minmax(0, 1fr);
             gap: 10px;
             align-items: center;
-            padding: 0 10px;
+            padding: 7px 10px;
+            border-bottom: 1px solid #e4edf9;
+        }
+        .route-tax-row:last-child {
+            border-bottom: none;
         }
         .route-tax-name {
             font-size: 12.5px;
             font-weight: 700;
             color: var(--slate-700);
         }
-        .route-pct-wrap {
+        .route-tax-pct {
+            text-align: center;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--navy-900);
+            font-variant-numeric: tabular-nums;
+        }
+        .route-tax-amt-text {
+            text-align: right;
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--navy-900);
+            font-variant-numeric: tabular-nums;
+        }
+        .route-amt-wrap {
             position: relative;
             display: flex;
             align-items: center;
+            width: 100%;
         }
-        .route-pct-wrap input {
-            padding-right: 22px;
-            height: 33px;
-            font-size: 12.5px;
-        }
-        .route-pct-sym {
+        .route-amt-sym {
             position: absolute;
-            right: 9px;
-            font-size: 11.5px;
+            left: 11px;
+            font-size: 13px;
             font-weight: 700;
-            color: var(--slate-500);
+            color: #1e3a6d;
             pointer-events: none;
         }
-        .route-tax-amt {
-            height: 33px !important;
-            font-size: 12.5px !important;
+        .route-amt-wrap .route-num-input {
+            padding-left: 24px;
         }
         .route-total-tax-bar {
             display: flex;
@@ -730,47 +746,56 @@
             align-items: center;
             gap: 8px;
         }
+        .route-right-col {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
         .route-bottom-bar {
-            margin-top: 14px;
-            padding-top: 14px;
+            margin-top: 12px;
+            padding-top: 12px;
             border-top: 1px solid var(--slate-200);
             display: flex;
             align-items: center;
-            justify-content: space-between;
+            justify-content: flex-end;
             gap: 14px;
             flex-wrap: wrap;
         }
         .route-grand-total-wrap {
-            display: inline-flex;
+            display: flex;
             align-items: center;
-            gap: 12px;
-            flex-wrap: wrap;
+            width: 100%;
         }
         .route-grand-pill {
-            display: inline-flex;
+            display: flex;
             align-items: center;
+            justify-content: space-between;
             gap: 12px;
-            background: linear-gradient(135deg, #f0f6ff 0%, #e5effe 100%);
-            border: 1.5px solid #bfdbfe;
+            width: 100%;
+            background: linear-gradient(135deg, #0b2e6b 0%, #165bc9 100%);
+            border: 1.5px solid #1248a3;
             border-radius: 12px;
-            padding: 6px 8px 6px 14px;
-            box-shadow: 0 6px 16px -8px rgba(18, 84, 196, 0.25);
+            padding: 8px 10px 8px 16px;
+            box-shadow: 0 10px 22px -10px rgba(11, 46, 107, 0.55);
         }
         .route-grand-pill span.lbl {
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 800;
-            color: var(--navy-900);
+            letter-spacing: 0.01em;
+            color: #ffffff;
         }
         .route-grand-val {
-            min-width: 96px;
+            min-width: 104px;
             text-align: right;
-            font-size: 15px;
+            font-size: 15.5px;
             font-weight: 800;
             color: #0b2e6b;
-            background: #dbeafe;
+            background: #ffffff;
             padding: 5px 12px;
             border-radius: 8px;
             font-variant-numeric: tabular-nums;
+            box-shadow: 0 2px 6px rgba(7, 30, 73, 0.16);
             transition: background-color 0.2s ease, transform 0.2s var(--ease-fluid);
         }
         .route-modal-dialog .eos-select-menu {
@@ -855,8 +880,34 @@
             cursor: not-allowed;
             opacity: 0.78;
         }
+        .route-modal-dialog .eos-select.is-disabled .eos-select-trigger {
+            background: #f1f5fb;
+            border-color: #dce6f5;
+            color: #1e3a6d;
+            cursor: default;
+            opacity: 1;
+        }
+        .route-modal-dialog .eos-select.is-disabled .eos-select-caret {
+            display: none;
+        }
         @media (max-width: 860px) {
-            .route-form-layout.has-tax { grid-template-columns: 1fr; }
+            .route-modal-dialog { height: auto; max-height: 92vh; }
+            .route-form-layout { grid-template-columns: 1fr; }
+            #businessMasterModal .cfg-modal-dialog,
+            #addBizModal .cfg-modal-dialog,
+            #businessMappingModal .cfg-modal-dialog,
+            #addJobModal .cfg-modal-dialog,
+            #addFieldModal .cfg-modal-dialog {
+                height: auto;
+                max-height: 92vh;
+            }
+            #businessMasterModal .form-body,
+            #addBizModal .form-body,
+            #businessMappingModal .form-body,
+            #addJobModal .form-body,
+            #addFieldModal .form-body {
+                overflow-y: auto;
+            }
         }
         @media (max-width: 560px) {
             .route-fields-grid { grid-template-columns: 1fr; }
@@ -1590,8 +1641,7 @@
         .cfg-modal-overlay {
             position: fixed;
             inset: 0;
-            background: rgba(7, 30, 73, 0.54);
-            backdrop-filter: blur(4px);
+            background: rgba(7, 30, 73, 0.56);
             display: none;
             align-items: center;
             justify-content: center;
@@ -1601,7 +1651,7 @@
             -ms-overflow-style: none;
             opacity: 0;
             pointer-events: none;
-            transition: opacity 0.24s ease;
+            transition: opacity 0.14s ease;
             z-index: 200;
         }
         .cfg-modal-overlay::-webkit-scrollbar { display: none; }
@@ -1615,11 +1665,59 @@
             overflow: hidden;
             box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.45);
             opacity: 0;
-            transform: translateY(14px) scale(0.97);
-            transition: opacity 0.24s ease, transform 0.3s var(--ease-fluid);
+            transform: translateY(8px) scale(0.985);
+            transition: opacity 0.14s ease, transform 0.16s var(--ease-fluid);
         }
-        .cfg-modal-dialog .approval-card-header { padding: 11px 18px; }
+        .cfg-modal-dialog .approval-card-header { padding: 11px 18px; flex-shrink: 0; }
         .cfg-modal-overlay.open .cfg-modal-dialog { opacity: 1; transform: translateY(0) scale(1); }
+        #businessMasterModal .cfg-modal-dialog,
+        #addBizModal .cfg-modal-dialog {
+            width: min(600px, calc(100vw - 32px));
+            max-width: 600px !important;
+            height: 295px;
+            display: flex;
+            flex-direction: column;
+        }
+        #businessMappingModal .cfg-modal-dialog {
+            width: min(740px, calc(100vw - 32px));
+            max-width: 740px !important;
+            height: 465px;
+            display: flex;
+            flex-direction: column;
+        }
+        #addJobModal .cfg-modal-dialog {
+            width: min(560px, calc(100vw - 32px));
+            max-width: 560px !important;
+            height: 345px;
+            display: flex;
+            flex-direction: column;
+            overflow: visible;
+        }
+        #addFieldModal .cfg-modal-dialog {
+            width: min(600px, calc(100vw - 32px));
+            max-width: 600px !important;
+            height: 415px;
+            display: flex;
+            flex-direction: column;
+            overflow: visible;
+        }
+        #businessMasterModal .form-body,
+        #addBizModal .form-body,
+        #businessMappingModal .form-body,
+        #addJobModal .form-body,
+        #addFieldModal .form-body {
+            flex: 1;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
+        }
+        #businessMasterModal .form-footer-actions,
+        #addBizModal .form-footer-actions,
+        #businessMappingModal .form-footer-actions,
+        #addJobModal .form-footer-actions,
+        #addFieldModal .form-footer-actions {
+            margin-top: auto;
+        }
         .approval-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
             color: #ffffff;
@@ -1850,8 +1948,7 @@
         .confirm-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(6, 26, 62, 0.55);
-            backdrop-filter: blur(4px);
+            background: rgba(6, 26, 62, 0.58);
             display: none;
             align-items: center;
             justify-content: center;
@@ -2184,8 +2281,8 @@
                                         onclick="openEditJobModal(this)">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
-                                <button type="button" class="btn-icon-del" title="Remove ${jn.label}"
-                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteJobName', id: jn.id)}', 'Job Name', '${jn.label?.encodeAsJavaScript()}')">
+                                <button type="button" class="btn-icon-del" title="Unmap ${jn.label}"
+                                        onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'unmapJob', id: jn.id, params: [tab: 'master', bizId: selectedBiz.id])}', 'Job Mapping', '${jn.label?.encodeAsJavaScript()}')">
                                     <i class="bi bi-trash3"></i>
                                 </button>
                             </div>
@@ -2651,7 +2748,8 @@
                 <div class="route-fields-grid">
                     <div class="form-group">
                         <label class="form-label" for="routeBizSelect">Business Name</label>
-                        <select id="routeBizSelect" name="businessTypeId" class="form-control eos-enhance-select" data-eos-search="Search business name...">
+                        <input type="hidden" name="businessTypeId" id="routeBizIdHidden" value=""/>
+                        <select id="routeBizSelect" class="form-control eos-enhance-select" disabled>
                             <option value="">Select Business Type</option>
                             <g:each in="${businessTypes}" var="bt">
                                 <option value="${bt.id}" data-icon="${bt.icon ?: 'bi-briefcase-fill'}">${bt.label}</option>
@@ -2661,7 +2759,8 @@
 
                     <div class="form-group">
                         <label class="form-label" for="routeJobSelect">Job Name</label>
-                        <select id="routeJobSelect" name="jobId" class="form-control eos-enhance-select" data-eos-search="Search job name..." required>
+                        <input type="hidden" name="jobId" id="routeJobIdHidden" value=""/>
+                        <select id="routeJobSelect" class="form-control eos-enhance-select" disabled>
                             <option value="">Select Job Name</option>
                             <g:each in="${routingJobs}" var="rj">
                                 <option value="${rj.id}">${rj.label}</option>
@@ -2685,14 +2784,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="routeServiceRate">Service Rate</label>
-                        <input type="number" id="routeServiceRate" name="serviceRate" class="form-control route-num-input"
-                               step="0.01" min="0" value="0.00" placeholder="0.00" tabindex="-1" readonly required/>
-                    </div>
-
-                    <div class="form-group">
                         <label class="form-label" for="routePartySelect">Party Name</label>
-                        <select id="routePartySelect" name="partnerName" class="form-control eos-enhance-select route-drop-up">
+                        <select id="routePartySelect" name="partnerName" class="form-control eos-enhance-select">
                             <option value="">Select Party</option>
                             <g:each in="${partyDetails}" var="pt">
                                 <option value="${pt.partyName}">${pt.partyName}</option>
@@ -2701,49 +2794,66 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label" for="routePartyRate">Party Rate</label>
-                        <input type="number" id="routePartyRate" name="partyRate" class="form-control route-num-input"
-                               step="0.01" min="0" value="0.00" placeholder="0.00" tabindex="-1" readonly/>
+                        <label class="form-label" for="routePartyRate">Party Price</label>
+                        <div class="route-amt-wrap">
+                            <span class="route-amt-sym">&#8377;</span>
+                            <input type="number" id="routePartyRate" name="partyRate" class="form-control route-num-input"
+                                   step="0.01" min="0" value="0.00" placeholder="0.00" tabindex="-1" readonly/>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="routeServiceRate">Service Rate</label>
+                        <div class="route-amt-wrap">
+                            <span class="route-amt-sym">&#8377;</span>
+                            <input type="number" id="routeServiceRate" name="serviceRate" class="form-control route-num-input"
+                                   step="0.01" min="0" value="0.00" placeholder="0.00" required/>
+                        </div>
                     </div>
 
                     <div class="form-group">
                         <label class="form-label" for="routeTotalAmount">Total Amount</label>
-                        <input type="text" id="routeTotalAmount" class="form-control route-num-input route-total-input" value="0.00" tabindex="-1" readonly/>
+                        <div class="route-amt-wrap">
+                            <span class="route-amt-sym">&#8377;</span>
+                            <input type="text" id="routeTotalAmount" class="form-control route-num-input route-total-input" value="0.00" tabindex="-1" readonly/>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Right Card: Dynamic Tax Details (shown when GST Applicable is checked) -->
-                <div class="route-tax-card" id="routeTaxCard">
-                    <input type="hidden" id="routeSgstPct" name="sgstPercent" value="0.00"/>
-                    <input type="hidden" id="routeIgstPct" name="igstPercent" value="0.00"/>
-                    <input type="hidden" id="routeCgstPct" name="cgstPercent" value="0.00"/>
-                    <h3 class="route-tax-title">
-                        <span><i class="bi bi-percent" style="color: var(--blue-600); margin-right: 4px;"></i>Tax Details</span>
-                    </h3>
-                    <div class="route-tax-head" id="routeTaxTableHead">
-                        <span>Tax Name</span>
-                        <span style="text-align: center;">Tax %</span>
-                        <span style="text-align: right;">Tax Amount</span>
+                <!-- Right Column: Static Tax Details + Grand Total -->
+                <div class="route-right-col">
+                    <div class="route-tax-card" id="routeTaxCard">
+                        <input type="hidden" id="routeSgstPct" name="sgstPercent" value="0.00"/>
+                        <input type="hidden" id="routeIgstPct" name="igstPercent" value="0.00"/>
+                        <input type="hidden" id="routeCgstPct" name="cgstPercent" value="0.00"/>
+                        <h3 class="route-tax-title">
+                            <span><i class="bi bi-percent" style="color: var(--blue-600); margin-right: 4px;"></i>Tax Details</span>
+                        </h3>
+                        <div class="route-tax-head" id="routeTaxTableHead">
+                            <span>Tax Name</span>
+                            <span style="text-align: center;">Tax %</span>
+                            <span style="text-align: right;">Tax Amount</span>
+                        </div>
+                        <div id="routeTaxRowsWrap" style="display: flex; flex-direction: column; gap: 2px;"></div>
+                        <div class="route-tax-empty" id="routeTaxEmptyMsg" style="display: none;">
+                            <i class="bi bi-info-circle"></i>
+                            <span>No tax configured for this job.</span>
+                        </div>
+                        <div class="route-total-tax-bar" id="routeTotalTaxBar">
+                            <span>Total Tax</span>
+                            <div class="route-total-tax-val" id="routeTotalTax">&#8377;0.00</div>
+                        </div>
                     </div>
-                    <div id="routeTaxRowsWrap" style="display: flex; flex-direction: column; gap: 10px;"></div>
-                    <div class="route-tax-empty" id="routeTaxEmptyMsg" style="display: none;">
-                        <i class="bi bi-info-circle"></i>
-                        <span>No tax configured for this job.</span>
-                    </div>
-                    <div class="route-total-tax-bar" id="routeTotalTaxBar">
-                        <span>Total Tax</span>
-                        <div class="route-total-tax-val" id="routeTotalTax">0.00</div>
+                    <div class="route-grand-total-wrap">
+                        <div class="route-grand-pill">
+                            <span class="lbl">Grand Total</span>
+                            <span class="route-grand-val" id="routeGrandTotal">&#8377;0.00</span>
+                        </div>
                     </div>
                 </div>
             </div>
 
             <div class="route-bottom-bar">
-                <div class="route-grand-total-wrap">
-                    <div class="route-grand-pill">
-                        <span class="lbl">Grand Total</span>
-                        <span class="route-grand-val" id="routeGrandTotal">0.00</span>
-                    </div>
-                </div>
                 <div class="form-footer-actions" style="margin-top: 0;">
                     <button type="button" class="btn-cancel" onclick="toggleCfgModal('businessRoutingModal', false)">Cancel</button>
                     <button type="submit" id="routeSubmitBtn" class="btn-save-cfg">
@@ -2878,35 +2988,43 @@
 
 <!-- Modal 1: Add / Edit Business Type -->
 <div class="cfg-modal-overlay" id="addBizModal" role="dialog" aria-modal="true" aria-labelledby="addBizTitle">
-    <section class="info-card cfg-modal-dialog" style="max-width: 560px;">
+    <section class="info-card cfg-modal-dialog" style="max-width: 600px;">
         <div class="approval-card-header">
-            <h2 id="addBizTitle"><i class="bi bi-briefcase-fill"></i> Edit Business Type</h2>
+            <h2 id="addBizTitle"><i class="bi bi-pencil-square"></i> Edit Business Type</h2>
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addBizModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="addBizForm">
             <input type="hidden" id="bizEditId" name="id" value=""/>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label" for="bizLabel">Business Type Name <span class="req">*</span></label>
-                    <input type="text" id="bizLabel" name="label" class="form-control" placeholder="e.g. Xerox, Printout" required maxlength="80"/>
+            <input type="hidden" id="editBmMasterTypeInput" name="masterType" value="BUSINESS_TYPE"/>
+            <div class="bm-master-section">
+                <div class="bm-master-top">
+                    <span class="form-label">Master Name Type <span class="req">*</span></span>
+                    <div class="bm-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="editBmTypeSearchInput" class="bm-search-input" placeholder="Search" autocomplete="off"/>
+                        <button type="button" id="editBmTypeSearchClear" class="bm-search-clear" aria-label="Clear search">&times;</button>
+                    </div>
                 </div>
-                <div class="form-group">
-                    <label class="form-label" for="bizSubLabel">Description</label>
-                    <input type="text" id="bizSubLabel" name="subLabel" class="form-control" placeholder="e.g. Copies & Price or Quick Service" maxlength="80"/>
+                <div class="bm-cards-row" id="editBmMasterTypeCards">
+                    <button type="button" class="bm-type-card active" data-master-type="BUSINESS_TYPE" data-label="Business Type" onclick="selectEditBmMasterType('BUSINESS_TYPE')">
+                        <span class="bm-type-icon"><i class="bi bi-briefcase-fill"></i></span>
+                        <strong>Business Type</strong>
+                    </button>
+                    <button type="button" class="bm-type-card" data-master-type="JOB_NAME" data-label="Job Name" onclick="selectEditBmMasterType('JOB_NAME')">
+                        <span class="bm-type-icon"><i class="bi bi-card-checklist"></i></span>
+                        <strong>Job Name</strong>
+                    </button>
+                    <span class="bm-cards-empty" id="editBmMasterTypeEmpty">No matching type</span>
                 </div>
-                <div class="form-group full-span">
-                    <label class="form-label" for="bizIcon">Icon</label>
-                    <select id="bizIcon" name="icon" class="form-control eos-enhance-select">
-                        <g:each in="${iconOptions}" var="opt">
-                            <option value="${opt.value}" data-icon="${opt.value}">${opt.label}</option>
-                        </g:each>
-                    </select>
-                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="bizLabel">Description <span class="req">*</span></label>
+                <input type="text" id="bizLabel" name="label" class="form-control" placeholder="Enter Business Type name (e.g. Xerox, Printout)" required maxlength="160"/>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addBizModal', false)">Cancel</button>
                 <button type="submit" id="bizSubmitBtn" class="btn-save-cfg">
-                    <i class="bi bi-check-circle-fill"></i> Update Business Type
+                    <i class="bi bi-check-circle-fill"></i> Save
                 </button>
             </div>
         </form>
@@ -2927,7 +3045,7 @@
                     <label class="form-label" for="jobBizTypeSelect">Business Type <span class="req">*</span></label>
                     <select id="jobBizTypeSelect" name="businessTypeId" class="form-control eos-enhance-select" required>
                         <g:each in="${businessTypes}" var="bt">
-                            <option value="${bt.id}" data-icon="${bt.icon ?: 'bi-briefcase-fill'}" data-default-fee="${bt.defaultFee ?: 20.00}" ${selectedBiz?.id == bt.id ? 'selected' : ''}>${bt.label}</option>
+                            <option value="${bt.id}" data-icon="${bt.icon ?: 'bi-briefcase-fill'}" data-default-fee="${bt.defaultFee ?: 0.00}" ${selectedBiz?.id == bt.id ? 'selected' : ''}>${bt.label}</option>
                         </g:each>
                     </select>
                 </div>
@@ -2937,7 +3055,7 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label" for="jobDefaultFee">Price (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="jobDefaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="${selectedBiz?.defaultFee ?: 20.00}" required/>
+                    <input type="number" id="jobDefaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="${selectedBiz?.defaultFee ?: 0.00}" required/>
                 </div>
                 <div class="form-group full-span">
                     <label class="form-label" for="jobDescription">Description (Optional)</label>
@@ -3117,9 +3235,18 @@
         var form = document.getElementById('removeConfigForm');
         var title = document.getElementById('removeModalTitle');
         var msg = document.getElementById('removeModalMessage');
+        var isUnmap = (actionUrl || '').indexOf('unmapJob') !== -1;
         if (form) form.action = actionUrl;
-        if (title) title.innerHTML = '<i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Remove ' + kindLabel + '?';
-        if (msg) msg.textContent = 'Remove "' + (itemLabel || kindLabel) + '" from Master Configuration?';
+        if (title) {
+            title.innerHTML = isUnmap
+                ? '<i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Unmap Job Name?'
+                : '<i class="bi bi-exclamation-triangle-fill" style="color: #dc2626;"></i> Remove ' + kindLabel + '?';
+        }
+        if (msg) {
+            msg.textContent = isUnmap
+                ? 'Unmap "' + (itemLabel || 'this job') + '" from this Business Type? It will move back to Mapping (New).'
+                : 'Remove "' + (itemLabel || kindLabel) + '" from Master Configuration?';
+        }
         if (modal) modal.classList.add('show');
     }
 
@@ -3330,27 +3457,89 @@
         el.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
+    function selectEditBmMasterType(typeKey) {
+        var inpType = document.getElementById('editBmMasterTypeInput');
+        if (inpType) inpType.value = typeKey;
+        var cards = document.querySelectorAll('#editBmMasterTypeCards .bm-type-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-master-type') === typeKey);
+        }
+        var descInp = document.getElementById('bizLabel');
+        if (descInp) {
+            descInp.placeholder = (typeKey === 'JOB_NAME')
+                ? 'Enter Job Name (e.g. Print Out, Xerox, Color, B/W, A0-A10)'
+                : 'Enter Business Type name (e.g. Xerox, Printout)';
+            descInp.focus();
+        }
+    }
+
+    function filterEditBmMasterTypes() {
+        var searchEl = document.getElementById('editBmTypeSearchInput');
+        var clearEl = document.getElementById('editBmTypeSearchClear');
+        var emptyEl = document.getElementById('editBmMasterTypeEmpty');
+        var cards = document.querySelectorAll('#editBmMasterTypeCards .bm-type-card');
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        if (clearEl) clearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) === 0;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = visible === 0 ? 'inline-block' : 'none';
+    }
+
+    var editBmSearchEl = document.getElementById('editBmTypeSearchInput');
+    var editBmClearEl = document.getElementById('editBmTypeSearchClear');
+    if (editBmSearchEl) editBmSearchEl.addEventListener('input', filterEditBmMasterTypes);
+    if (editBmClearEl) {
+        editBmClearEl.addEventListener('click', function() {
+            if (editBmSearchEl) editBmSearchEl.value = '';
+            filterEditBmMasterTypes();
+            if (editBmSearchEl) editBmSearchEl.focus();
+        });
+    }
+
+    var addBizFormEl = document.getElementById('addBizForm');
+    if (addBizFormEl) {
+        addBizFormEl.addEventListener('submit', function(e) {
+            var descInp = document.getElementById('bizLabel');
+            var descVal = (descInp ? descInp.value : '').trim();
+            if (!descVal) {
+                e.preventDefault();
+                return;
+            }
+        });
+    }
+
     function openCreateBizModal() {
-        document.getElementById('bizEditId').value = '';
-        document.getElementById('bizLabel').value = '';
-        document.getElementById('bizSubLabel').value = '';
-        setEosSelectValue('bizIcon', 'bi-briefcase-fill');
+        if (editBmSearchEl) editBmSearchEl.value = '';
+        filterEditBmMasterTypes();
+        var idInp = document.getElementById('bizEditId');
+        var descInp = document.getElementById('bizLabel');
+        if (idInp) idInp.value = '';
+        if (descInp) descInp.value = '';
+        selectEditBmMasterType('BUSINESS_TYPE');
         document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-briefcase-fill"></i> Add Business Type';
         var btn = document.getElementById('bizSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Business Type';
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save';
         btn.dataset.origHtml = btn.innerHTML;
         toggleCfgModal('addBizModal', true, 'bizLabel');
     }
 
     function openEditBizModal(btnEl) {
         if (!btnEl) return;
-        document.getElementById('bizEditId').value = btnEl.dataset.id || '';
-        document.getElementById('bizLabel').value = btnEl.dataset.label || '';
-        document.getElementById('bizSubLabel').value = btnEl.dataset.subLabel || '';
-        setEosSelectValue('bizIcon', btnEl.dataset.icon || 'bi-briefcase-fill');
+        if (editBmSearchEl) editBmSearchEl.value = '';
+        filterEditBmMasterTypes();
+        var idInp = document.getElementById('bizEditId');
+        var descInp = document.getElementById('bizLabel');
+        if (idInp) idInp.value = btnEl.dataset.id || '';
+        if (descInp) descInp.value = btnEl.dataset.label || '';
+        selectEditBmMasterType('BUSINESS_TYPE');
         document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Business Type';
         var btn = document.getElementById('bizSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Business Type';
+        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save';
         btn.dataset.origHtml = btn.innerHTML;
         toggleCfgModal('addBizModal', true, 'bizLabel');
     }
@@ -3389,18 +3578,8 @@
 
     function openEditJobModal(btnEl) {
         if (!btnEl) return;
-        document.getElementById('jobEditId').value = btnEl.dataset.id || '';
-        jobFeeManuallyEdited = true;
-        setEosSelectValue('jobBizTypeSelect', btnEl.dataset.bizId || '${selectedBiz?.id ?: ''}');
-        document.getElementById('jobNameLabel').value = btnEl.dataset.label || '';
-        var feeNum = parseFloat(btnEl.dataset.defaultFee);
-        document.getElementById('jobDefaultFee').value = isNaN(feeNum) ? '20.00' : feeNum.toFixed(2);
-        document.getElementById('jobDescription').value = btnEl.dataset.description || '';
-        document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Job Name';
-        var btn = document.getElementById('jobSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Job Name';
-        btn.dataset.origHtml = btn.innerHTML;
-        toggleCfgModal('addJobModal', true, 'jobNameLabel');
+        var bizId = btnEl.dataset.bizId || selectedRoutingBizId || '';
+        openBusinessMappingModal(bizId, 'exist');
     }
 
     function openCreateFieldModal() {
@@ -3783,28 +3962,15 @@
         lbl.textContent = taxName;
         row.appendChild(lbl);
 
-        var pctWrap = document.createElement('div');
-        pctWrap.className = 'route-pct-wrap';
-        var pctInp = document.createElement('input');
-        pctInp.type = 'text';
-        pctInp.className = 'form-control route-num-input';
-        pctInp.value = Number(pctVal || 0).toFixed(2);
-        pctInp.tabIndex = -1;
-        pctInp.readOnly = true;
-        var sym = document.createElement('span');
-        sym.className = 'route-pct-sym';
-        sym.textContent = '%';
-        pctWrap.appendChild(pctInp);
-        pctWrap.appendChild(sym);
-        row.appendChild(pctWrap);
+        var pctSpan = document.createElement('span');
+        pctSpan.className = 'route-tax-pct';
+        pctSpan.textContent = Number(pctVal || 0).toFixed(2) + '%';
+        row.appendChild(pctSpan);
 
-        var amtInp = document.createElement('input');
-        amtInp.type = 'text';
-        amtInp.className = 'form-control route-num-input route-tax-amt';
-        amtInp.value = Number(amtVal || 0).toFixed(2);
-        amtInp.tabIndex = -1;
-        amtInp.readOnly = true;
-        row.appendChild(amtInp);
+        var amtSpan = document.createElement('span');
+        amtSpan.className = 'route-tax-amt-text';
+        amtSpan.textContent = '\u20B9' + Number(amtVal || 0).toFixed(2);
+        row.appendChild(amtSpan);
 
         return row;
     }
@@ -3850,24 +4016,18 @@
         var igstAmt = Math.round((baseTotal * igstPct / 100) * 100) / 100;
         var cgstAmt = Math.round((baseTotal * cgstPct / 100) * 100) / 100;
 
-        var dynamicTaxes = [];
-        if (sgstPct > 0) dynamicTaxes.push({ name: 'SGST', pct: sgstPct, amt: sgstAmt });
-        if (igstPct > 0) dynamicTaxes.push({ name: 'IGST', pct: igstPct, amt: igstAmt });
-        if (cgstPct > 0) dynamicTaxes.push({ name: 'CGST', pct: cgstPct, amt: cgstAmt });
-
         if (rowsWrap) {
             rowsWrap.innerHTML = '';
-            if (gstOn && dynamicTaxes.length > 0) {
-                if (taxHead) taxHead.style.display = 'grid';
-                if (totalTaxBar) totalTaxBar.style.display = 'flex';
-                if (emptyMsg) emptyMsg.style.display = 'none';
-                for (var t = 0; t < dynamicTaxes.length; t++) {
-                    rowsWrap.appendChild(buildDynamicTaxRowEl(dynamicTaxes[t].name, dynamicTaxes[t].pct, dynamicTaxes[t].amt));
-                }
-            } else {
-                if (taxHead) taxHead.style.display = 'none';
-                if (totalTaxBar) totalTaxBar.style.display = 'none';
-                if (emptyMsg) emptyMsg.style.display = gstOn ? 'flex' : 'none';
+            if (taxHead) taxHead.style.display = 'grid';
+            if (totalTaxBar) totalTaxBar.style.display = 'flex';
+            if (emptyMsg) emptyMsg.style.display = 'none';
+            var staticTaxes = [
+                { name: 'SGST', pct: gstOn ? sgstPct : 0, amt: gstOn ? sgstAmt : 0 },
+                { name: 'CGST', pct: gstOn ? cgstPct : 0, amt: gstOn ? cgstAmt : 0 },
+                { name: 'IGST', pct: gstOn ? igstPct : 0, amt: gstOn ? igstAmt : 0 }
+            ];
+            for (var t = 0; t < staticTaxes.length; t++) {
+                rowsWrap.appendChild(buildDynamicTaxRowEl(staticTaxes[t].name, staticTaxes[t].pct, staticTaxes[t].amt));
             }
         }
 
@@ -3876,8 +4036,8 @@
 
         var totalTaxEl = document.getElementById('routeTotalTax');
         var grandEl = document.getElementById('routeGrandTotal');
-        if (totalTaxEl) totalTaxEl.textContent = totalTax.toFixed(2);
-        if (grandEl) grandEl.textContent = grandTotal.toFixed(2);
+        if (totalTaxEl) totalTaxEl.textContent = '\u20B9' + totalTax.toFixed(2);
+        if (grandEl) grandEl.textContent = '\u20B9' + grandTotal.toFixed(2);
     }
 
     function applyWorkSourceUi(jobObj) {
@@ -3932,7 +4092,13 @@
         if (!jobObj) {
             if (svcInp) svcInp.value = '0.00';
             if (pRateInp) { pRateInp.value = '0.00'; pRateInp.readOnly = true; }
-            if (workSel) { workSel.value = 'INSOURCE'; refreshEosSelect(workSel); }
+            var svcInp = document.getElementById('routeServiceRate');
+        if (svcInp) {
+            svcInp.addEventListener('input', function() {
+                recalcRoutingTotals();
+            });
+        }
+        if (workSel) { workSel.value = 'INSOURCE'; refreshEosSelect(workSel); }
             if (gstChk) gstChk.checked = false;
             if (sgstInp) sgstInp.value = '0.00';
             if (igstInp) igstInp.value = '0.00';
@@ -3950,6 +4116,12 @@
             populateRouteJobOptions(jobObj.bizId, jobObj.id);
         }
 
+        var svcInp = document.getElementById('routeServiceRate');
+        if (svcInp) {
+            svcInp.addEventListener('input', function() {
+                recalcRoutingTotals();
+            });
+        }
         if (workSel) {
             workSel.value = jobObj.routingType || 'INSOURCE';
             refreshEosSelect(workSel);
@@ -4000,6 +4172,12 @@
                 applyJobRatesToRoutingForm(jobObj);
             });
         }
+        var svcInp = document.getElementById('routeServiceRate');
+        if (svcInp) {
+            svcInp.addEventListener('input', function() {
+                recalcRoutingTotals();
+            });
+        }
         if (workSel) {
             workSel.addEventListener('change', function() {
                 var jobObj = findRouteJobById(jobSel ? jobSel.value : '');
@@ -4034,7 +4212,9 @@
 
         if (formEl) {
             formEl.addEventListener('submit', function(e) {
-                if (!jobSel || !jobSel.value) {
+                var hidJob = document.getElementById('routeJobIdHidden');
+                var jobVal = (hidJob && hidJob.value) || (jobSel && jobSel.value);
+                if (!jobVal) {
                     e.preventDefault();
                     if (typeof showCfgErrorToast === 'function') {
                         showCfgErrorToast('Please choose a Job Name first.');
@@ -4364,25 +4544,33 @@
 
     wireBmapCarousel('bmapBizCards', 'bmapBizPrevBtn', 'bmapBizNextBtn');
 
-    function openBusinessMappingModal() {
+    function openBusinessMappingModal(preBizId, preMode) {
         bmapSelectedJobIds = {};
         bmapUnmapJobIds = {};
         if (bmapBizSearchEl) bmapBizSearchEl.value = '';
         if (bmapJobSearchEl) bmapJobSearchEl.value = '';
         filterBmapBizCards();
-        bmapMode = 'new';
+        if (preBizId) {
+            bmapSelectedBizId = String(preBizId);
+        }
+        bmapMode = (preMode === 'exist') ? 'exist' : 'new';
         var inpMode = document.getElementById('bmapModeInput');
-        if (inpMode) inpMode.value = 'new';
+        if (inpMode) inpMode.value = bmapMode;
         var tabNew = document.getElementById('bmapTabNew');
         var tabExist = document.getElementById('bmapTabExist');
-        if (tabNew) tabNew.classList.add('active');
-        if (tabExist) tabExist.classList.remove('active');
+        var isExist = (bmapMode === 'exist');
+        if (tabNew) tabNew.classList.toggle('active', !isExist);
+        if (tabExist) tabExist.classList.toggle('active', isExist);
         if (bmapSelectedBizId) {
             var inpBiz = document.getElementById('bmapBizIdInput');
             if (inpBiz) inpBiz.value = bmapSelectedBizId;
             var cards = document.querySelectorAll('#bmapBizCards .bmap-card');
             for (var i = 0; i < cards.length; i++) {
-                cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-id') === String(bmapSelectedBizId));
+                var isMatch = cards[i].getAttribute('data-biz-id') === String(bmapSelectedBizId);
+                cards[i].classList.toggle('active', isMatch);
+                if (isMatch && typeof cards[i].scrollIntoView === 'function') {
+                    cards[i].scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+                }
             }
         }
         updateBmapCounts();
@@ -4402,21 +4590,42 @@
 
     function openBusinessRoutingModal() {
         var activeSec = (typeof currentCfgSection !== 'undefined' && currentCfgSection) ? currentCfgSection : '${activeSection}';
-        if (activeSec !== 'job') return;
+        if (activeSec !== 'job') return false;
+
+        var selBizId = (typeof selectedRoutingBizId !== 'undefined') ? String(selectedRoutingBizId || '') : '${selectedBiz?.id ?: ""}';
+        var selJobId = (typeof selectedRoutingJobId !== 'undefined') ? String(selectedRoutingJobId || '') : '${selectedJob?.id ?: ""}';
+        var preJob = findRouteJobById(selJobId);
+        if (!selBizId || !selJobId || !preJob || (preJob.bizId && String(preJob.bizId) !== selBizId)) {
+            if (typeof showCfgErrorToast === 'function') {
+                showCfgErrorToast('Please select both Business Type and Job Name first.');
+            }
+            return false;
+        }
+
         var bizSel = document.getElementById('routeBizSelect');
+        var jobSel = document.getElementById('routeJobSelect');
+        var bizHid = document.getElementById('routeBizIdHidden');
+        var jobHid = document.getElementById('routeJobIdHidden');
         var secInp = document.getElementById('routeSectionInput');
         if (secInp) secInp.value = activeSec;
 
-        var preJob = findRouteJobById(selectedRoutingJobId);
-        var preBizId = (preJob && preJob.bizId) ? String(preJob.bizId) : (selectedRoutingBizId || '');
+        var preBizId = (preJob.bizId) ? String(preJob.bizId) : selBizId;
+        if (bizHid) bizHid.value = preBizId;
+        if (jobHid) jobHid.value = String(preJob.id);
 
         if (bizSel) {
             bizSel.value = preBizId;
+            bizSel.disabled = true;
             refreshEosSelect(bizSel);
         }
-        populateRouteJobOptions(preBizId, preJob ? preJob.id : '');
+        populateRouteJobOptions(preBizId, preJob.id);
+        if (jobSel) {
+            jobSel.disabled = true;
+            refreshEosSelect(jobSel);
+        }
         applyJobRatesToRoutingForm(preJob);
         toggleCfgModal('businessRoutingModal', true);
+        return true;
     }
 
     if (${((params.openRouting == 'true' || activeTab == 'routing') && activeSection == 'job') ? 'true' : 'false'}) {
@@ -4432,6 +4641,15 @@
 
     function selectCfgTopTab(btnEl, label) {
         if (label === 'Routing' && currentCfgSection !== 'job' && currentCfgSection !== 'party') {
+            return;
+        }
+        if (label === 'Routing' && currentCfgSection === 'job') {
+            if (!openBusinessRoutingModal()) {
+                return;
+            }
+            var rBtns = document.querySelectorAll('.cfg-top-btn');
+            for (var r = 0; r < rBtns.length; r++) rBtns[r].classList.remove('active');
+            if (btnEl) btnEl.classList.add('active');
             return;
         }
         var btns = document.querySelectorAll('.cfg-top-btn');
@@ -4456,8 +4674,6 @@
         } else if (label === 'Routing') {
             if (currentCfgSection === 'party') {
                 openPartyRouterModal();
-            } else if (currentCfgSection === 'job') {
-                openBusinessRoutingModal();
             }
         } else if (label === 'Party') {
             switchCfgView('party');
@@ -4840,6 +5056,8 @@
                 var curMaster = document.getElementById('cfgViewMaster');
                 if (newMaster && curMaster) {
                     curMaster.innerHTML = newMaster.innerHTML;
+                    wirePanelSearch('bizListSearch', 'bizMasterList');
+                    wirePanelSearch('jobListSearch', 'jobMasterList');
                 }
                 var m = url.match(/jobId=(\d+)/);
                 var bm = url.match(/bizId=(\d+)/);

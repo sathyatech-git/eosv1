@@ -17,7 +17,7 @@ class BusinessTypeConfig implements Serializable {
     Boolean requiresCustomer = false
     Boolean showCustomerOptional = false
     Boolean usesQuantity = false
-    BigDecimal defaultFee = 20.00
+    BigDecimal defaultFee = 0.00
     String paperSizesCsv
     String defaultPaperSize
     String printSidesCsv

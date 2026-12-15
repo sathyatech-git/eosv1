@@ -44,16 +44,99 @@ class ConfigurationController {
 
         businessTypeService.ensureSeeded()
         boolean isAdmin = user.isAdmin()
+        boolean isMasterAjax = (request.getHeader('X-Requested-With') == 'XMLHttpRequest')
+
         List<BusinessTypeConfig> businessTypes = businessTypeService.listActiveConfigs()
         BusinessTypeConfig selectedBiz = bizId ? businessTypes.find { it.id == bizId } : null
-        List<JobNameConfig> jobNames = selectedBiz ? businessTypeService.listJobNamesForBusinessType(selectedBiz.id) : []
+
+        List<JobNameConfig> routingJobs = JobNameConfig.createCriteria().list {
+            eq('active', true)
+            fetchMode('businessType', FetchMode.JOIN)
+        } as List<JobNameConfig>
+        routingJobs.sort { JobNameConfig a, JobNameConfig b ->
+            ((a.businessType?.displayOrder ?: 9999) <=> (b.businessType?.displayOrder ?: 9999)) ?:
+            ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?:
+            (a.id <=> b.id)
+        }
+
+        Map<Long, Integer> jobNameCounts = [:]
+        List<JobNameConfig> jobNames = []
+        List<JobNameConfig> unmappedJobs = []
+        List<JobNameConfig> mappedJobs = []
+        routingJobs.each { JobNameConfig jn ->
+            Long btId = jn.businessType?.id
+            if (btId != null) {
+                jobNameCounts[btId] = (jobNameCounts[btId] ?: 0) + 1
+                if (selectedBiz && btId == selectedBiz.id) {
+                    jobNames << jn
+                }
+                if (!isMasterAjax) {
+                    mappedJobs << jn
+                }
+            } else if (!isMasterAjax) {
+                unmappedJobs << jn
+            }
+        }
+        if (!isMasterAjax) {
+            unmappedJobs.sort { JobNameConfig a, JobNameConfig b ->
+                ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?: (a.id <=> b.id)
+            }
+        }
+
         JobNameConfig selectedJob = jobId ? jobNames.find { it.id == jobId } : null
+        String activeTab = ['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master'
+        String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (activeTab == 'party' ? 'party' : (activeTab == 'price' ? 'price' : 'job'))
+        String roleTitle = isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
+
+        if (isMasterAjax) {
+            render(view: 'index', model: [
+                user: user,
+                shop: user.shop,
+                storeName: user.shop?.shopName ?: 'E-Sevai Store',
+                isAdmin: isAdmin,
+                roleTitle: roleTitle,
+                activeSection: activeSection,
+                activeTab: activeTab,
+                businessTypes: businessTypes,
+                selectedBiz: selectedBiz,
+                jobNames: jobNames,
+                selectedJob: selectedJob,
+                jobFields: [],
+                unmappedJobs: [],
+                mappedJobs: [],
+                routingJobs: [],
+                routingPayloads: [],
+                partyDetails: [],
+                partyJobMappings: [],
+                priceMasters: [],
+                jobNameCounts: jobNameCounts,
+                fieldCounts: [:],
+                iconOptions: ICON_OPTIONS,
+                fieldTypeOptions: FIELD_TYPE_OPTIONS
+            ])
+            return
+        }
+
         List<JobFieldConfig> jobFields = selectedJob ? businessTypeService.listFieldsForJobName(selectedJob.id) : []
-        List<JobNameConfig> unmappedJobs = businessTypeService.listUnmappedJobNames()
-        List<JobNameConfig> mappedJobs = businessTypeService.listMappedJobNames()
-        List<JobNameConfig> routingJobs = businessTypeService.listAllActiveJobNames()
-        List<PriceMaster> priceMasters = PriceMaster.list()
-        List<PartyJobMapping> partyJobMappings = PartyJobMapping.list()
+        List<PriceMaster> priceMasters = PriceMaster.createCriteria().list {
+            fetchMode('jobNameConfig', FetchMode.JOIN)
+        } as List<PriceMaster>
+        List<PartyJobMapping> partyJobMappings = PartyJobMapping.createCriteria().list {
+            fetchMode('party', FetchMode.JOIN)
+            fetchMode('jobNameConfig', FetchMode.JOIN)
+        } as List<PartyJobMapping>
+        List<ServiceRateMapping> defaultRateMappings = ServiceRateMapping.createCriteria().list {
+            eq('active', true)
+            isNull('thirdParty')
+            fetchMode('gstMapping', FetchMode.JOIN)
+        } as List<ServiceRateMapping>
+        Map<String, ServiceRateMapping> srmByLabel = [:]
+        defaultRateMappings.each { ServiceRateMapping srm ->
+            if (srm.serviceName && !srmByLabel.containsKey(srm.serviceName)) {
+                srmByLabel[srm.serviceName] = srm
+            }
+        }
+
         String storeName = user.shop?.shopName ?: ESevaiShop.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName ?: ESevaiShop.list([max: 1, sort: 'id', order: 'asc'])?.getAt(0)?.shopName ?: 'E-Sevai Store'
         Map<Long, PriceMaster> pmByJobId = priceMasters.findAll { it.jobNameConfig?.id }.collectEntries { [(it.jobNameConfig.id): it] }
         Map<Long, List<String>> mappedPartiesByJobId = [:].withDefault { [] }
@@ -63,17 +146,15 @@ class ConfigurationController {
             }
         }
         List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
-            buildJobRoutingPayload(rj, pmByJobId[rj.id], mappedPartiesByJobId[rj.id])
+            buildJobRoutingPayload(rj, pmByJobId[rj.id], mappedPartiesByJobId[rj.id], srmByLabel[rj.label])
         }
-        String activeTab = ['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master'
-        String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (activeTab == 'party' ? 'party' : (activeTab == 'price' ? 'price' : 'job'))
 
         render(view: 'index', model: [
             user: user,
             shop: user.shop,
             storeName: storeName,
             isAdmin: isAdmin,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
+            roleTitle: roleTitle,
             activeSection: activeSection,
             activeTab: activeTab,
             businessTypes: businessTypes,
@@ -88,8 +169,8 @@ class ConfigurationController {
             partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
             partyJobMappings: partyJobMappings,
             priceMasters: priceMasters,
-            jobNameCounts: businessTypeService.getJobNameCountsByBusinessType(),
-            fieldCounts: selectedBiz ? businessTypeService.getFieldCountsByJobName(selectedBiz.id) : [:],
+            jobNameCounts: jobNameCounts,
+            fieldCounts: [:],
             iconOptions: ICON_OPTIONS,
             fieldTypeOptions: FIELD_TYPE_OPTIONS
         ])
@@ -141,9 +222,23 @@ class ConfigurationController {
 
         Map result = businessTypeService.unmapJobName(id)
         if (result.success) {
+            new AuditLog(
+                user: user,
+                action: 'JOB_NAME_UNMAPPED',
+                entityName: 'JobNameConfig',
+                entityId: id,
+                details: "User [${user.username}] ${result.message}"
+            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
+        }
+        if (params.tab == 'master') {
+            Map redir = [section: 'job', tab: 'master']
+            Long targetBizId = params.long('bizId') ?: (result.businessTypeId as Long)
+            if (targetBizId) redir.bizId = targetBizId
+            redirect(action: 'index', params: redir)
+            return
         }
         redirect(action: 'index', params: [tab: 'mapping', mapFilter: 'existing'])
     }
@@ -217,14 +312,14 @@ class ConfigurationController {
         }
         PriceMaster pm = PriceMaster.findByJobNameConfig(rj)
         List<String> mappedParties = PartyJobMapping.findAllByJobNameConfig(rj)*.party*.partyName?.findAll { it } ?: []
-        Map payload = buildJobRoutingPayload(rj, pm, mappedParties)
-        render(([success: true, data: payload] as JSON))
-    }
-
-    private Map buildJobRoutingPayload(JobNameConfig rj, PriceMaster pmEntry, List<String> mappedParties) {
         ServiceRateMapping srm = rj?.label
             ? ServiceRateMapping.findByServiceNameAndThirdPartyIsNullAndActive(rj.label, true)
             : null
+        Map payload = buildJobRoutingPayload(rj, pm, mappedParties, srm)
+        render(([success: true, data: payload] as JSON))
+    }
+
+    private Map buildJobRoutingPayload(JobNameConfig rj, PriceMaster pmEntry, List<String> mappedParties, ServiceRateMapping srm = null) {
 
         BigDecimal svcRate = (rj.defaultFee != null && rj.defaultFee > 0)
             ? rj.defaultFee
@@ -336,6 +431,26 @@ class ConfigurationController {
         if (!user) return
 
         Long editId = params.long('id')
+        String masterType = params.masterType?.toString()?.trim()?.toUpperCase()
+        if (editId && masterType == 'JOB_NAME') {
+            Map convResult = businessTypeService.convertBusinessTypeToJobName(editId, params)
+            if (convResult.success) {
+                JobNameConfig jn = convResult.jobName as JobNameConfig
+                new AuditLog(
+                    user: user,
+                    action: 'BUSINESS_TYPE_CONVERTED_TO_JOB',
+                    entityName: 'JobNameConfig',
+                    entityId: jn?.id,
+                    details: "User [${user.username}] ${convResult.message}"
+                ).save(flush: true)
+                flash.message = convResult.message
+            } else {
+                flash.error = convResult.message
+            }
+            redirect(action: 'index', params: [section: 'job', tab: 'master'])
+            return
+        }
+
         Map result = editId ? businessTypeService.updateBusinessType(editId, params) : businessTypeService.addBusinessType(params)
         if (result.success) {
             BusinessTypeConfig cfg = result.config as BusinessTypeConfig

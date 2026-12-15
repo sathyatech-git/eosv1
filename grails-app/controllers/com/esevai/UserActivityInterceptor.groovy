@@ -83,7 +83,8 @@ class UserActivityInterceptor {
     private void trackUserActivity() {
         try {
             String uri = request.forwardURI ?: request.requestURI
-            if (!uri || uri.startsWith('/assets') || uri == '/error' || uri == '/notFound' ||
+            if (!uri || request.getHeader('X-Requested-With') == 'XMLHttpRequest' ||
+                uri.startsWith('/assets') || uri == '/error' || uri == '/notFound' ||
                 STATIC_EXT_PATTERN.matcher(uri).matches()) {
                 return
             }

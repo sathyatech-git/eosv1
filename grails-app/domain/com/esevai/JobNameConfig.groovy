@@ -12,7 +12,7 @@ class JobNameConfig implements Serializable {
     String code
     String label
     String description
-    BigDecimal defaultFee = 20.00
+    BigDecimal defaultFee = 0.00
     String routingType = 'INSOURCE' // 'INSOURCE' or 'OUTSOURCE'
     String partnerName
     BigDecimal serviceCharge = 0.00

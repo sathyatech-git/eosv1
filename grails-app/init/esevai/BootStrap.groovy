@@ -37,7 +37,7 @@ class BootStrap {
                 UserRole.create(admin, adminRole, true)
             }
 
-            // 3. Seed Default Business Type Configurations if empty
+            // 3. Ensure BusinessTypeConfig schema compatibility (data comes from DB only)
             businessTypeService.ensureSeeded()
 
             println "\n" + "=" * 70

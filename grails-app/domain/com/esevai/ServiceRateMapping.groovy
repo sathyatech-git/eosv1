@@ -19,7 +19,7 @@ class ServiceRateMapping implements Serializable {
     Date lastUpdated
 
     static constraints = {
-        businessType inList: ['E_SEVAI', 'XEROX_PRINT', 'SCAN_DTP', 'ONLINE_APPLICATION']
+        businessType blank: false, maxSize: 60
         serviceName blank: false, maxSize: 180
         thirdParty nullable: true
         basePrice nullable: false, min: 0.0

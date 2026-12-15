@@ -7,106 +7,8 @@ import java.math.RoundingMode
 @Transactional
 class RateCatalogService {
 
-    static final Map<String, Map> BUSINESS_META = [
-        E_SEVAI: [
-            label: 'E-Sevai Service',
-            icon: 'bi-building-check',
-            requiresCustomer: true,
-            usesQuantity: false
-        ],
-        XEROX_PRINT: [
-            label: 'Xerox & Print',
-            icon: 'bi-printer-fill',
-            requiresCustomer: false,
-            usesQuantity: true
-        ],
-        SCAN_DTP: [
-            label: 'Scan, DTP & Lamination',
-            icon: 'bi-upc-scan',
-            requiresCustomer: false,
-            usesQuantity: true
-        ],
-        ONLINE_APPLICATION: [
-            label: 'Online Form & Billing',
-            icon: 'bi-globe2',
-            requiresCustomer: false,
-            usesQuantity: false
-        ]
-    ]
-
     void ensureCatalogSeeded() {
-        GstMapping gst0 = upsertGst('GST_0', 'Exempt / Govt Fee (0% GST)', '9991', 0.00)
-        GstMapping gst5 = upsertGst('GST_5', 'Essential Service (5% GST)', '9983', 5.00)
-        GstMapping gst12 = upsertGst('GST_12', 'Print & Copy (12% GST)', '4911', 12.00)
-        GstMapping gst18 = upsertGst('GST_18', 'Service Standard (18% GST)', '998399', 18.00)
-
-        ThirdParty tpOwnerCenter = upsertThirdParty('TP_ESEVAI_CENTER', 'Authorized E-Sevai Owner Center', 'ESEVAI_OWNER', null, 1, true)
-        ThirdParty tpTnega = upsertThirdParty('TP_TNEGA', 'TNeGA E-Sevai Portal', 'GOVT_PORTAL', null, 2, true)
-        ThirdParty tpCsc = upsertThirdParty('TP_CSC', 'CSC Digital Seva', 'AGENCY', null, 3, true)
-        ThirdParty tpNsdl = upsertThirdParty('TP_NSDL', 'NSDL / Protean Agency', 'AGENCY', null, 4, true)
-        ThirdParty tpUidai = upsertThirdParty('TP_UIDAI', 'UIDAI Aadhaar Seva', 'GOVT_PORTAL', null, 5, true)
-        ThirdParty tpXerox = upsertThirdParty('TP_XEROX_DESK', 'In-House Print & Xerox Counter', 'PRINT_VENDOR', null, 6, true)
-
         syncApprovedShopsToThirdParties()
-
-        // Default rate mappings per (businessType, serviceName) when thirdParty == null
-        List<Map> defaultRates = [
-            // E_SEVAI
-            [biz: 'E_SEVAI', name: 'Community Certificate', price: 60.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Income Certificate', price: 60.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Nativity Certificate', price: 60.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'First Graduate Certificate', price: 60.00, sc: 40.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Residence Certificate', price: 60.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'OBC / Caste Certificate', price: 60.00, sc: 35.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Patta / Chitta Extract', price: 60.00, sc: 40.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Aadhaar Address Update', price: 50.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'PAN Card Application', price: 107.00, sc: 45.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Smart Ration Card Service', price: 60.00, sc: 35.00, gst: gst18, qty: false],
-            [biz: 'E_SEVAI', name: 'Voter ID Registration', price: 50.00, sc: 25.00, gst: gst5, qty: false],
-            [biz: 'E_SEVAI', name: 'Birth / Death Certificate', price: 60.00, sc: 30.00, gst: gst0, qty: false],
-            [biz: 'E_SEVAI', name: 'Other E-Sevai Service', price: 60.00, sc: 30.00, gst: gst18, qty: false],
-
-            // XEROX_PRINT
-            [biz: 'XEROX_PRINT', name: 'Black & White Xerox', price: 2.00, sc: 0.00, gst: gst12, qty: true],
-            [biz: 'XEROX_PRINT', name: 'Color Xerox', price: 10.00, sc: 2.00, gst: gst12, qty: true],
-            [biz: 'XEROX_PRINT', name: 'Laser Printout (B&W)', price: 5.00, sc: 1.00, gst: gst12, qty: true],
-            [biz: 'XEROX_PRINT', name: 'Color Printout', price: 15.00, sc: 3.00, gst: gst12, qty: true],
-            [biz: 'XEROX_PRINT', name: 'Passport Photo Print', price: 40.00, sc: 10.00, gst: gst12, qty: true],
-            [biz: 'XEROX_PRINT', name: 'Other Print / Copy', price: 5.00, sc: 1.00, gst: gst12, qty: true],
-
-            // SCAN_DTP
-            [biz: 'SCAN_DTP', name: 'Document Scanning (PDF)', price: 15.00, sc: 5.00, gst: gst18, qty: true],
-            [biz: 'SCAN_DTP', name: 'Resume / DTP Typing', price: 40.00, sc: 15.00, gst: gst18, qty: true],
-            [biz: 'SCAN_DTP', name: 'Lamination (A4 / ID Card)', price: 30.00, sc: 5.00, gst: gst12, qty: true],
-            [biz: 'SCAN_DTP', name: 'Spiral Binding', price: 40.00, sc: 10.00, gst: gst12, qty: true],
-            [biz: 'SCAN_DTP', name: 'Other DTP / Scan Work', price: 20.00, sc: 5.00, gst: gst18, qty: true],
-
-            // ONLINE_APPLICATION
-            [biz: 'ONLINE_APPLICATION', name: 'EB / Utility Bill Payment', price: 0.00, sc: 20.00, gst: gst18, qty: false],
-            [biz: 'ONLINE_APPLICATION', name: 'Exam / College Application', price: 100.00, sc: 50.00, gst: gst18, qty: false],
-            [biz: 'ONLINE_APPLICATION', name: 'Ticket Booking (Train / Bus)', price: 50.00, sc: 30.00, gst: gst18, qty: false],
-            [biz: 'ONLINE_APPLICATION', name: 'Scholarship Online Apply', price: 60.00, sc: 40.00, gst: gst5, qty: false],
-            [biz: 'ONLINE_APPLICATION', name: 'FASTag / Recharge Service', price: 0.00, sc: 15.00, gst: gst18, qty: false],
-            [biz: 'ONLINE_APPLICATION', name: 'Other Online Portal Work', price: 50.00, sc: 30.00, gst: gst18, qty: false]
-        ]
-
-        defaultRates.each { Map r ->
-            upsertRate(r.biz as String, r.name as String, null, r.price as BigDecimal, r.sc as BigDecimal, r.gst as GstMapping, r.qty as Boolean)
-        }
-
-        // 3rd-party specific mapped price / service charge / GST overrides
-        upsertRate('E_SEVAI', 'Community Certificate', tpTnega, 60.00, 20.00, gst0, false)
-        upsertRate('E_SEVAI', 'Community Certificate', tpCsc, 60.00, 35.00, gst18, false)
-        upsertRate('E_SEVAI', 'Income Certificate', tpTnega, 60.00, 20.00, gst0, false)
-        upsertRate('E_SEVAI', 'Income Certificate', tpCsc, 60.00, 35.00, gst18, false)
-        upsertRate('E_SEVAI', 'PAN Card Application', tpNsdl, 107.00, 50.00, gst18, false)
-        upsertRate('E_SEVAI', 'PAN Card Application', tpCsc, 107.00, 40.00, gst18, false)
-        upsertRate('E_SEVAI', 'PAN Card Application', tpOwnerCenter, 107.00, 45.00, gst18, false)
-        upsertRate('E_SEVAI', 'Aadhaar Address Update', tpUidai, 50.00, 25.00, gst0, false)
-        upsertRate('XEROX_PRINT', 'Black & White Xerox', tpXerox, 2.00, 0.00, gst12, true)
-        upsertRate('XEROX_PRINT', 'Black & White Xerox', tpOwnerCenter, 2.50, 2.00, gst12, true)
-        upsertRate('XEROX_PRINT', 'Color Xerox', tpXerox, 10.00, 0.00, gst12, true)
-        upsertRate('ONLINE_APPLICATION', 'EB / Utility Bill Payment', tpCsc, 0.00, 15.00, gst18, false)
     }
 
     void syncApprovedShopsToThirdParties() {
@@ -213,8 +115,17 @@ class RateCatalogService {
             ]
         }
 
+        Map<String, Map> businessTypesMeta = BusinessTypeConfig.findAllByActive(true, [sort: 'displayOrder', order: 'asc']).collectEntries { BusinessTypeConfig cfg ->
+            [(cfg.code): [
+                label: cfg.label,
+                icon: cfg.icon ?: 'bi-briefcase-fill',
+                requiresCustomer: cfg.requiresCustomer == true,
+                usesQuantity: cfg.usesQuantity == true
+            ]]
+        }
+
         return [
-            businessTypes: BUSINESS_META,
+            businessTypes: businessTypesMeta,
             thirdParties: thirdPartyList,
             servicesByBusiness: servicesByBiz,
             rates: rateLookup
@@ -231,22 +142,7 @@ class RateCatalogService {
         }
     }
 
-    private GstMapping upsertGst(String code, String name, String sacHsnCode, BigDecimal pct) {
-        GstMapping gst = GstMapping.findByCode(code)
-        if (!gst) {
-            BigDecimal half = (pct / 2.00).setScale(2, RoundingMode.HALF_UP)
-            gst = new GstMapping(
-                code: code,
-                name: name,
-                sacHsnCode: sacHsnCode,
-                gstPercent: pct,
-                cgstPercent: half,
-                sgstPercent: half,
-                active: true
-            ).save(flush: true, failOnError: true)
-        }
-        return gst
-    }
+}
 
     private ThirdParty upsertThirdParty(String code, String name, String partyType, ESevaiShop shop, int priority, boolean active) {
         ThirdParty tp = shop ? ThirdParty.findByLinkedShop(shop) : ThirdParty.findByCode(code)
@@ -270,21 +166,5 @@ class RateCatalogService {
         return tp
     }
 
-    private void upsertRate(String bizType, String serviceName, ThirdParty tp, BigDecimal basePrice, BigDecimal serviceCharge, GstMapping gst, Boolean usesQty) {
-        ServiceRateMapping existing = tp
-            ? ServiceRateMapping.findByBusinessTypeAndServiceNameAndThirdParty(bizType, serviceName, tp)
-            : ServiceRateMapping.findByBusinessTypeAndServiceNameAndThirdPartyIsNull(bizType, serviceName)
-        if (!existing) {
-            new ServiceRateMapping(
-                businessType: bizType,
-                serviceName: serviceName,
-                thirdParty: tp,
-                basePrice: basePrice,
-                serviceCharge: serviceCharge,
-                gstMapping: gst,
-                usesQuantity: usesQty,
-                active: true
-            ).save(flush: true, failOnError: true)
-        }
-    }
+}
 }

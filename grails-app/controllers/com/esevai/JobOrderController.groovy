@@ -8,13 +8,6 @@ class JobOrderController {
 
     BusinessTypeService businessTypeService
 
-    private static final Map<String, String> LEGACY_BUSINESS_LABELS = [
-        E_SEVAI: 'E-Sevai Service',
-        XEROX_PRINT: 'Xerox & Print',
-        SCAN_DTP: 'Scan, DTP & Lamination',
-        ONLINE_APPLICATION: 'Online Form & Billing'
-    ]
-
     def index() {
         User user = resolveCurrentUser()
         if (!user) return
@@ -23,9 +16,7 @@ class JobOrderController {
         boolean isAdmin = user.isAdmin()
         List<JobOrder> jobOrders = fetchJobOrdersForUser(user, isAdmin)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
-        Map<String, String> allBusinessLabels = [:]
-        allBusinessLabels.putAll(LEGACY_BUSINESS_LABELS)
-        allBusinessLabels.putAll(businessTypeService.getAllLabelsMap())
+        Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
         String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
 

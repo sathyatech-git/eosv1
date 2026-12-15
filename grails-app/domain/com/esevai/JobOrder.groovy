@@ -8,7 +8,7 @@ class JobOrder implements Serializable {
     }
 
     String jobNumber
-    String businessType = 'PHOTOCOPY'
+    String businessType
     String customerName
     String customerMobile
     String serviceName

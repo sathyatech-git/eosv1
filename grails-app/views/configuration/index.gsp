@@ -4401,9 +4401,11 @@
     }
 
     function openBusinessRoutingModal() {
+        var activeSec = (typeof currentCfgSection !== 'undefined' && currentCfgSection) ? currentCfgSection : '${activeSection}';
+        if (activeSec !== 'job') return;
         var bizSel = document.getElementById('routeBizSelect');
         var secInp = document.getElementById('routeSectionInput');
-        if (secInp) secInp.value = currentCfgSection || 'job';
+        if (secInp) secInp.value = activeSec;
 
         var preJob = findRouteJobById(selectedRoutingJobId);
         var preBizId = (preJob && preJob.bizId) ? String(preJob.bizId) : (selectedRoutingBizId || '');
@@ -4417,7 +4419,7 @@
         toggleCfgModal('businessRoutingModal', true);
     }
 
-    if (${(params.openRouting == 'true' || activeTab == 'routing') ? 'true' : 'false'}) {
+    if (${((params.openRouting == 'true' || activeTab == 'routing') && activeSection == 'job') ? 'true' : 'false'}) {
         openBusinessRoutingModal();
         if (window.history && typeof window.history.replaceState === 'function' && window.location.search.indexOf('openRouting=true') !== -1) {
             try {
@@ -4429,6 +4431,9 @@
     }
 
     function selectCfgTopTab(btnEl, label) {
+        if (label === 'Routing' && currentCfgSection !== 'job' && currentCfgSection !== 'party') {
+            return;
+        }
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
             btns[i].classList.remove('active');
@@ -4451,7 +4456,7 @@
         } else if (label === 'Routing') {
             if (currentCfgSection === 'party') {
                 openPartyRouterModal();
-            } else {
+            } else if (currentCfgSection === 'job') {
                 openBusinessRoutingModal();
             }
         } else if (label === 'Party') {

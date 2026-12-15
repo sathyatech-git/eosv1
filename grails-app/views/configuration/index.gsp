@@ -899,22 +899,105 @@
             color: var(--slate-400);
             font-weight: 500;
         }
+        .bmap-carousel-wrap {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 2px;
+            width: 100%;
+            min-width: 0;
+        }
+        .bmap-nav-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 1px solid var(--slate-200);
+            background: #ffffff;
+            color: var(--navy-900);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            flex-shrink: 0;
+            box-shadow: 0 4px 10px -4px rgba(11, 46, 107, 0.18);
+            transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease, opacity 0.2s ease, transform 0.18s var(--ease-fluid);
+        }
+        .bmap-nav-btn:hover:not(:disabled) {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            color: var(--blue-600);
+        }
+        .bmap-nav-btn:active:not(:disabled) { transform: scale(0.93); }
+        .bmap-nav-btn:disabled {
+            opacity: 0.38;
+            cursor: default;
+            box-shadow: none;
+        }
         .bmap-cards-grid {
             display: flex;
-            flex-wrap: wrap;
-            gap: 9px;
-            max-height: 148px;
-            overflow-y: auto;
-            scrollbar-width: thin;
-            scrollbar-color: #cbd9ee transparent;
-            padding: 3px 2px;
+            align-items: stretch;
+            flex-wrap: nowrap;
+            gap: 8px;
+            flex: 1 1 0%;
+            width: 0;
+            min-width: 0;
+            overflow-x: auto;
+            scroll-behavior: smooth;
+            padding: 2px 1px;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
             transition: opacity 0.22s var(--ease-fluid), transform 0.28s var(--ease-fluid);
             will-change: opacity, transform;
         }
-        .bmap-cards-grid::-webkit-scrollbar { width: 5px; }
-        .bmap-cards-grid::-webkit-scrollbar-track { background: transparent; }
-        .bmap-cards-grid::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
-        .bmap-cards-grid.is-leaving {
+        .bmap-cards-grid::-webkit-scrollbar { display: none; width: 0; height: 0; }
+        .bmap-job-grid {
+            width: 100%;
+            min-width: 0;
+            margin-top: 2px;
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: 1fr;
+            gap: 8px;
+            align-items: stretch;
+            align-content: start;
+            max-height: 176px;
+            overflow-y: auto;
+            scroll-behavior: smooth;
+            scrollbar-width: thin;
+            scrollbar-color: #cbd9ee transparent;
+            padding: 3px 5px 3px 2px;
+            transition: opacity 0.22s var(--ease-fluid), transform 0.28s var(--ease-fluid);
+            will-change: opacity, transform;
+        }
+        .bmap-job-grid::-webkit-scrollbar { width: 5px; }
+        .bmap-job-grid::-webkit-scrollbar-track { background: transparent; }
+        .bmap-job-grid::-webkit-scrollbar-thumb { background: #cbd9ee; border-radius: 999px; }
+        .bmap-job-grid .bmap-card {
+            width: 100%;
+            height: 100%;
+            min-height: 40px;
+            min-width: 0;
+            white-space: normal;
+            text-align: left;
+            justify-content: flex-start;
+            align-items: center;
+            padding: 7px 10px;
+        }
+        .bmap-job-grid .bmap-card > span:last-child {
+            white-space: normal;
+            overflow-wrap: anywhere;
+            word-break: break-word;
+            line-height: 1.25;
+            min-width: 0;
+            text-align: left;
+        }
+        .bmap-job-grid .bmap-hint {
+            grid-column: 1 / -1;
+            padding: 8px 2px;
+        }
+        .bmap-cards-grid.is-leaving,
+        .bmap-job-grid.is-leaving {
             opacity: 0;
             transform: translateY(6px) scale(0.985);
         }
@@ -922,49 +1005,51 @@
             from { opacity: 0; transform: translateY(6px) scale(0.95); }
             to { opacity: 1; transform: translateY(0) scale(1); }
         }
-        .bmap-cards-grid.is-entering .bmap-card {
+        .bmap-cards-grid.is-entering .bmap-card,
+        .bmap-job-grid.is-entering .bmap-card {
             animation: bmapCardIn 0.24s var(--ease-fluid) backwards;
         }
         .bmap-card {
+            flex: 0 0 auto;
             border: 1.5px solid var(--slate-200);
-            border-radius: 12px;
+            border-radius: 10px;
             background: #f8fbff;
             color: var(--navy-900);
-            padding: 7px 12px;
+            padding: 6px 11px;
             font-family: inherit;
             font-size: 12.5px;
             font-weight: 700;
+            white-space: nowrap;
             display: inline-flex;
             align-items: center;
-            gap: 8px;
+            gap: 7px;
             cursor: pointer;
-            transition: border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s var(--ease-fluid), transform 0.2s var(--ease-fluid);
+            transition: border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-fluid);
         }
         .bmap-card:hover {
             border-color: #93b8f3;
             background: #ffffff;
             transform: translateY(-1px);
-            box-shadow: 0 6px 14px -8px rgba(11, 46, 107, 0.24);
         }
         .bmap-card:active { transform: scale(0.96); }
         .bmap-card-icon {
-            width: 24px;
-            height: 24px;
+            width: 26px;
+            height: 26px;
             border-radius: 7px;
             background: #e2ecf9;
             color: var(--blue-600);
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 12.5px;
+            font-size: 13px;
             flex-shrink: 0;
-            transition: background-color 0.22s ease, color 0.22s ease;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
         .bmap-card.active {
             border-color: var(--blue-600);
             background: #eff6ff;
             color: #0b2e6b;
-            box-shadow: 0 8px 18px -10px rgba(18, 84, 196, 0.45);
+            box-shadow: 0 6px 16px -8px rgba(18, 84, 196, 0.35);
         }
         .bmap-card.active .bmap-card-icon {
             background: linear-gradient(135deg, #165bc9, #0b2e6b);
@@ -1585,6 +1670,7 @@
         @media (max-width: 560px) {
             .user-welcome-text, .profile-caret { display: none; }
             .profile-menu-trigger { min-width: 0; max-width: none; padding: 2px; border-radius: 50%; }
+            .bmap-job-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
     </style>
 </head>
@@ -2489,20 +2575,24 @@
                         <button type="button" id="bmapBizSearchClear" class="bm-search-clear" aria-label="Clear business type search">&times;</button>
                     </div>
                 </div>
-                <div class="bmap-cards-grid" id="bmapBizCards">
-                    <g:if test="${businessTypes}">
-                        <g:each in="${businessTypes}" var="bt" status="bIdx">
-                            <button type="button" class="bmap-card ${(selectedBiz ? selectedBiz.id == bt.id : bIdx == 0) ? 'active' : ''}"
-                                    data-biz-id="${bt.id}" data-label="${bt.label}" onclick="selectBmapBiz('${bt.id}')">
-                                <span class="bmap-card-icon"><i class="bi ${bt.icon ?: 'bi-briefcase-fill'}"></i></span>
-                                <span>${bt.label}</span>
-                            </button>
-                        </g:each>
-                        <span class="bmap-hint" id="bmapBizEmpty" style="display: none; padding: 8px 2px;">No matching business type</span>
-                    </g:if>
-                    <g:else>
-                        <span class="bmap-hint">No Business Types available</span>
-                    </g:else>
+                <div class="bmap-carousel-wrap">
+                    <button type="button" class="bmap-nav-btn" id="bmapBizPrevBtn" aria-label="Previous business types" title="Scroll left"><i class="bi bi-chevron-left"></i></button>
+                    <div class="bmap-cards-grid" id="bmapBizCards">
+                        <g:if test="${businessTypes}">
+                            <g:each in="${businessTypes}" var="bt" status="bIdx">
+                                <button type="button" class="bmap-card ${(selectedBiz ? selectedBiz.id == bt.id : bIdx == 0) ? 'active' : ''}"
+                                        data-biz-id="${bt.id}" data-label="${bt.label}" onclick="selectBmapBiz('${bt.id}')">
+                                    <span class="bmap-card-icon"><i class="bi ${bt.icon ?: 'bi-briefcase-fill'}"></i></span>
+                                    <span>${bt.label}</span>
+                                </button>
+                            </g:each>
+                            <span class="bmap-hint" id="bmapBizEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching business type</span>
+                        </g:if>
+                        <g:else>
+                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Business Types available</span>
+                        </g:else>
+                    </div>
+                    <button type="button" class="bmap-nav-btn" id="bmapBizNextBtn" aria-label="Next business types" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
                 </div>
             </div>
 
@@ -2515,7 +2605,7 @@
                         <button type="button" id="bmapJobSearchClear" class="bm-search-clear" aria-label="Clear job search">&times;</button>
                     </div>
                 </div>
-                <div class="bmap-cards-grid" id="bmapJobCards"></div>
+                <div class="bmap-job-grid" id="bmapJobCards"></div>
             </div>
 
             <div class="form-footer-actions">
@@ -3423,6 +3513,9 @@
             if (match) visible++;
         }
         if (emptyEl) emptyEl.style.display = (cards.length > 0 && visible === 0) ? 'inline-block' : 'none';
+        var bizGrid = document.getElementById('bmapBizCards');
+        if (bizGrid) bizGrid.scrollLeft = 0;
+        refreshBmapNavArrows();
     }
 
     var bmapBizSearchEl = document.getElementById('bmapBizSearchInput');
@@ -3470,10 +3563,11 @@
             if (!list.length) {
                 var emptySpan = document.createElement('span');
                 emptySpan.className = 'bmap-hint';
-                emptySpan.style.padding = '8px 2px';
                 emptySpan.textContent = q ? 'No matching job name' : 'No job names available';
                 wrap.appendChild(emptySpan);
                 syncBmapHiddenJobs();
+                wrap.scrollTop = 0;
+                refreshBmapNavArrows();
                 return;
             }
 
@@ -3481,6 +3575,7 @@
                 (function(item, idx) {
                     var btn = document.createElement('button');
                     btn.type = 'button';
+                    btn.title = item.label || '';
                     var isActive = (bmapMode === 'exist') ? !bmapUnmapJobIds[item.id] : !!bmapSelectedJobIds[item.id];
                     var isUnmap = (bmapMode === 'exist') && !!bmapUnmapJobIds[item.id];
                     btn.className = 'bmap-card' + (isActive ? ' active' : '') + (isUnmap ? ' is-unmap' : '');
@@ -3519,6 +3614,8 @@
                 })(list[i], i);
             }
             syncBmapHiddenJobs();
+            wrap.scrollTop = 0;
+            refreshBmapNavArrows();
         };
 
         if (animate) {
@@ -3566,6 +3663,64 @@
         renderBmapJobCards(false);
     }
 
+    function updateBmapCarouselState(gridId, prevBtnId, nextBtnId) {
+        var grid = document.getElementById(gridId);
+        var prevBtn = document.getElementById(prevBtnId);
+        var nextBtn = document.getElementById(nextBtnId);
+        if (!grid) return;
+        if (grid.clientWidth <= 0) {
+            if (prevBtn) prevBtn.disabled = true;
+            if (nextBtn) nextBtn.disabled = false;
+            return;
+        }
+        var maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+        if (prevBtn) prevBtn.disabled = grid.scrollLeft <= 2;
+        if (nextBtn) nextBtn.disabled = (maxScroll <= 2) || (grid.scrollLeft >= maxScroll - 2);
+    }
+
+    function wireBmapCarousel(gridId, prevBtnId, nextBtnId) {
+        var grid = document.getElementById(gridId);
+        var prevBtn = document.getElementById(prevBtnId);
+        var nextBtn = document.getElementById(nextBtnId);
+        if (!grid || !prevBtn || !nextBtn) return;
+        var sync = function() { updateBmapCarouselState(gridId, prevBtnId, nextBtnId); };
+        var stepScroll = function(dir) {
+            var maxScroll = Math.max(0, grid.scrollWidth - grid.clientWidth);
+            var step = Math.max(220, Math.round(grid.clientWidth * 0.65));
+            var targetLeft = Math.max(0, Math.min(maxScroll, grid.scrollLeft + (dir * step)));
+            if (typeof grid.scrollTo === 'function') {
+                grid.scrollTo({ left: targetLeft, behavior: 'smooth' });
+            } else {
+                grid.scrollLeft = targetLeft;
+            }
+            setTimeout(sync, 340);
+        };
+        prevBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            stepScroll(-1);
+        });
+        nextBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            stepScroll(1);
+        });
+        grid.addEventListener('scroll', sync, { passive: true });
+    }
+
+    function refreshBmapNavArrows() {
+        var runSync = function() {
+            updateBmapCarouselState('bmapBizCards', 'bmapBizPrevBtn', 'bmapBizNextBtn');
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(runSync);
+        } else {
+            runSync();
+        }
+    }
+
+    wireBmapCarousel('bmapBizCards', 'bmapBizPrevBtn', 'bmapBizNextBtn');
+
     function openBusinessMappingModal() {
         bmapSelectedJobIds = {};
         bmapUnmapJobIds = {};
@@ -3591,10 +3746,15 @@
         renderBmapJobCards(false);
         toggleCfgModal('businessMappingModal', true);
         if (typeof requestAnimationFrame === 'function') {
-            requestAnimationFrame(function() { positionToggleThumb(document.getElementById('bmapToggleGroup'), true); });
+            requestAnimationFrame(function() {
+                positionToggleThumb(document.getElementById('bmapToggleGroup'), true);
+                refreshBmapNavArrows();
+            });
         } else {
             positionToggleThumb(document.getElementById('bmapToggleGroup'), true);
+            refreshBmapNavArrows();
         }
+        setTimeout(refreshBmapNavArrows, 280);
     }
 
     function openBusinessRoutingModal() {

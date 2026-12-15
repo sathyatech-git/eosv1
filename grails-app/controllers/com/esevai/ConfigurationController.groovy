@@ -9,35 +9,6 @@ class ConfigurationController {
 
     BusinessTypeService businessTypeService
 
-    private static final List<Map> ICON_OPTIONS = [
-        [value: 'bi-briefcase-fill', label: 'General Service'],
-        [value: 'bi-files', label: 'Photocopy / Files'],
-        [value: 'bi-printer-fill', label: 'Printer / Printout'],
-        [value: 'bi-cash-coin', label: 'Money / Cash'],
-        [value: 'bi-award-fill', label: 'Certificates'],
-        [value: 'bi-layers-fill', label: 'Lamination / Layers'],
-        [value: 'bi-camera-fill', label: 'Photos / Camera'],
-        [value: 'bi-book-fill', label: 'Book Binding'],
-        [value: 'bi-shield-check', label: 'Claims / Welfare'],
-        [value: 'bi-person-badge-fill', label: 'Identity Card'],
-        [value: 'bi-file-earmark-richtext-fill', label: 'Printing Jobs'],
-        [value: 'bi-file-earmark-word-fill', label: 'Document Preparing'],
-        [value: 'bi-receipt', label: 'Bill Payments'],
-        [value: 'bi-globe2', label: 'Online Services'],
-        [value: 'bi-ticket-perforated-fill', label: 'Ticket Booking'],
-        [value: 'bi-truck', label: 'Courier / Delivery'],
-        [value: 'bi-bank', label: 'Banking / CSC']
-    ]
-
-    private static final List<Map> FIELD_TYPE_OPTIONS = [
-        [value: 'TEXT', label: 'Text Input'],
-        [value: 'NUMBER', label: 'Number'],
-        [value: 'TEL', label: 'Mobile Number (10 digits)'],
-        [value: 'DATE', label: 'Date Picker'],
-        [value: 'SELECT', label: 'Dropdown Select'],
-        [value: 'TEXTAREA', label: 'Multi-line Notes']
-    ]
-
     def index(Long bizId, Long jobId, String tab, String section) {
         User user = resolveCurrentUser()
         if (!user) return
@@ -101,7 +72,6 @@ class ConfigurationController {
                 selectedBiz: selectedBiz,
                 jobNames: jobNames,
                 selectedJob: selectedJob,
-                jobFields: [],
                 unmappedJobs: [],
                 mappedJobs: [],
                 routingJobs: [],
@@ -109,15 +79,11 @@ class ConfigurationController {
                 partyDetails: [],
                 partyJobMappings: [],
                 priceMasters: [],
-                jobNameCounts: jobNameCounts,
-                fieldCounts: [:],
-                iconOptions: ICON_OPTIONS,
-                fieldTypeOptions: FIELD_TYPE_OPTIONS
+                jobNameCounts: jobNameCounts
             ])
             return
         }
 
-        List<JobFieldConfig> jobFields = selectedJob ? businessTypeService.listFieldsForJobName(selectedJob.id) : []
         List<PriceMaster> priceMasters = PriceMaster.createCriteria().list {
             fetchMode('jobNameConfig', FetchMode.JOIN)
         } as List<PriceMaster>
@@ -161,7 +127,6 @@ class ConfigurationController {
             selectedBiz: selectedBiz,
             jobNames: jobNames,
             selectedJob: selectedJob,
-            jobFields: jobFields,
             unmappedJobs: unmappedJobs,
             mappedJobs: mappedJobs,
             routingJobs: routingJobs,
@@ -169,10 +134,7 @@ class ConfigurationController {
             partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
             partyJobMappings: partyJobMappings,
             priceMasters: priceMasters,
-            jobNameCounts: jobNameCounts,
-            fieldCounts: [:],
-            iconOptions: ICON_OPTIONS,
-            fieldTypeOptions: FIELD_TYPE_OPTIONS
+            jobNameCounts: jobNameCounts
         ])
     }
 

@@ -622,10 +622,6 @@
             opacity: 1;
         }
         .route-gst-checkbox:active { transform: scale(0.92); }
-        @keyframes routeTaxSlideIn {
-            from { opacity: 0; transform: translateX(12px) scale(0.97); }
-            to { opacity: 1; transform: translateX(0) scale(1); }
-        }
         .route-tax-card {
             background: linear-gradient(180deg, #f8fbff 0%, #f1f6fe 100%);
             border: 1.5px solid #d5e2f5;
@@ -733,18 +729,6 @@
             padding: 4px 10px;
             border-radius: 7px;
             font-variant-numeric: tabular-nums;
-        }
-        .route-tax-empty {
-            padding: 14px 12px;
-            border-radius: 10px;
-            background: #edf4ff;
-            border: 1px dashed #bfdbfe;
-            color: var(--slate-600);
-            font-size: 12px;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 8px;
         }
         .route-right-col {
             display: flex;
@@ -895,17 +879,13 @@
             .route-form-layout { grid-template-columns: 1fr; }
             #businessMasterModal .cfg-modal-dialog,
             #addBizModal .cfg-modal-dialog,
-            #businessMappingModal .cfg-modal-dialog,
-            #addJobModal .cfg-modal-dialog,
-            #addFieldModal .cfg-modal-dialog {
+            #businessMappingModal .cfg-modal-dialog {
                 height: auto;
                 max-height: 92vh;
             }
             #businessMasterModal .form-body,
             #addBizModal .form-body,
-            #businessMappingModal .form-body,
-            #addJobModal .form-body,
-            #addFieldModal .form-body {
+            #businessMappingModal .form-body {
                 overflow-y: auto;
             }
         }
@@ -1685,27 +1665,9 @@
             display: flex;
             flex-direction: column;
         }
-        #addJobModal .cfg-modal-dialog {
-            width: min(560px, calc(100vw - 32px));
-            max-width: 560px !important;
-            height: 345px;
-            display: flex;
-            flex-direction: column;
-            overflow: visible;
-        }
-        #addFieldModal .cfg-modal-dialog {
-            width: min(600px, calc(100vw - 32px));
-            max-width: 600px !important;
-            height: 415px;
-            display: flex;
-            flex-direction: column;
-            overflow: visible;
-        }
         #businessMasterModal .form-body,
         #addBizModal .form-body,
-        #businessMappingModal .form-body,
-        #addJobModal .form-body,
-        #addFieldModal .form-body {
+        #businessMappingModal .form-body {
             flex: 1;
             min-height: 0;
             display: flex;
@@ -1713,9 +1675,7 @@
         }
         #businessMasterModal .form-footer-actions,
         #addBizModal .form-footer-actions,
-        #businessMappingModal .form-footer-actions,
-        #addJobModal .form-footer-actions,
-        #addFieldModal .form-footer-actions {
+        #businessMappingModal .form-footer-actions {
             margin-top: auto;
         }
         .approval-card-header {
@@ -2835,10 +2795,6 @@
                             <span style="text-align: right;">Tax Amount</span>
                         </div>
                         <div id="routeTaxRowsWrap" style="display: flex; flex-direction: column; gap: 2px;"></div>
-                        <div class="route-tax-empty" id="routeTaxEmptyMsg" style="display: none;">
-                            <i class="bi bi-info-circle"></i>
-                            <span>No tax configured for this job.</span>
-                        </div>
                         <div class="route-total-tax-bar" id="routeTotalTaxBar">
                             <span>Total Tax</span>
                             <div class="route-total-tax-val" id="routeTotalTax">&#8377;0.00</div>
@@ -3031,99 +2987,6 @@
     </section>
 </div>
 
-<!-- Modal 2: Add / Edit Job Name -->
-<div class="cfg-modal-overlay" id="addJobModal" role="dialog" aria-modal="true" aria-labelledby="addJobTitle">
-    <section class="info-card cfg-modal-dialog" style="max-width: 540px;">
-        <div class="approval-card-header">
-            <h2 id="addJobTitle"><i class="bi bi-card-checklist"></i> Edit Job Name</h2>
-            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addJobModal', false)" aria-label="Close">&times;</button>
-        </div>
-        <form action="${createLink(controller: 'configuration', action: 'saveJobName')}" method="POST" class="form-body" id="addJobForm">
-            <input type="hidden" id="jobEditId" name="id" value=""/>
-            <div class="form-grid">
-                <div class="form-group full-span">
-                    <label class="form-label" for="jobBizTypeSelect">Business Type <span class="req">*</span></label>
-                    <select id="jobBizTypeSelect" name="businessTypeId" class="form-control eos-enhance-select" required>
-                        <g:each in="${businessTypes}" var="bt">
-                            <option value="${bt.id}" data-icon="${bt.icon ?: 'bi-briefcase-fill'}" data-default-fee="${bt.defaultFee ?: 0.00}" ${selectedBiz?.id == bt.id ? 'selected' : ''}>${bt.label}</option>
-                        </g:each>
-                    </select>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="jobNameLabel">Job Name <span class="req">*</span></label>
-                    <input type="text" id="jobNameLabel" name="label" class="form-control" placeholder="e.g. Print Out, Xerox, Color" required maxlength="120"/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="jobDefaultFee">Price (&#8377;) <span class="req">*</span></label>
-                    <input type="number" id="jobDefaultFee" name="defaultFee" class="form-control" step="0.01" min="0" value="${selectedBiz?.defaultFee ?: 0.00}" required/>
-                </div>
-                <div class="form-group full-span">
-                    <label class="form-label" for="jobDescription">Description (Optional)</label>
-                    <input type="text" id="jobDescription" name="description" class="form-control" placeholder="Short description" maxlength="160"/>
-                </div>
-            </div>
-            <div class="form-footer-actions">
-                <button type="button" class="btn-cancel" onclick="toggleCfgModal('addJobModal', false)">Cancel</button>
-                <button type="submit" id="jobSubmitBtn" class="btn-save-cfg">
-                    <i class="bi bi-check-circle-fill"></i> Update Job Name
-                </button>
-            </div>
-        </form>
-    </section>
-</div>
-
-<!-- Modal 3: Add / Edit Input Field -->
-<div class="cfg-modal-overlay" id="addFieldModal" role="dialog" aria-modal="true" aria-labelledby="addFieldTitle">
-    <section class="info-card cfg-modal-dialog" style="max-width: 580px;">
-        <div class="approval-card-header">
-            <h2 id="addFieldTitle"><i class="bi bi-input-cursor-text"></i> Add Input Field</h2>
-            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('addFieldModal', false)" aria-label="Close">&times;</button>
-        </div>
-        <form action="${createLink(controller: 'configuration', action: 'saveField')}" method="POST" class="form-body" id="addFieldForm">
-            <input type="hidden" id="fieldEditId" name="id" value=""/>
-            <input type="hidden" id="fieldJobNameId" name="jobNameId" value="${selectedJob?.id ?: ''}"/>
-            <input type="hidden" id="fieldBizId" name="businessTypeId" value="${selectedBiz?.id ?: ''}"/>
-            <div class="form-grid">
-                <div class="form-group">
-                    <label class="form-label" for="fieldLabelInput">Field Label <span class="req">*</span></label>
-                    <input type="text" id="fieldLabelInput" name="fieldLabel" class="form-control" placeholder="e.g. Sheet Size, Aadhaar No." required maxlength="100"/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="fieldTypeSelect">Input Type <span class="req">*</span></label>
-                    <select id="fieldTypeSelect" name="fieldType" class="form-control eos-enhance-select">
-                        <g:each in="${fieldTypeOptions}" var="opt">
-                            <option value="${opt.value}">${opt.label}</option>
-                        </g:each>
-                    </select>
-                </div>
-                <div class="form-group full-span" id="fieldOptionsGroup" style="display: none;">
-                    <label class="form-label" for="fieldOptionsCsv">Dropdown Options (comma-separated) <span class="req">*</span></label>
-                    <input type="text" id="fieldOptionsCsv" name="optionsCsv" class="form-control" placeholder="e.g. A4, A3, A2, A1, A0, Legal" maxlength="500"/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="fieldDefaultValue">Default Value (Optional)</label>
-                    <input type="text" id="fieldDefaultValue" name="defaultValue" class="form-control" placeholder="e.g. A4 or 1" maxlength="160"/>
-                </div>
-                <div class="form-group">
-                    <label class="form-label" for="fieldPlaceholder">Placeholder (Optional)</label>
-                    <input type="text" id="fieldPlaceholder" name="placeholder" class="form-control" placeholder="Hint text shown inside input" maxlength="160"/>
-                </div>
-                <div class="form-group full-span">
-                    <label class="check-item" style="padding: 8px 10px; border: 1px solid var(--slate-200); border-radius: 9px; background: #f8fbff;">
-                        <input type="checkbox" id="fieldRequiredInput" name="required" value="true"/> Required field in Job Order form
-                    </label>
-                </div>
-            </div>
-            <div class="form-footer-actions">
-                <button type="button" class="btn-cancel" onclick="toggleCfgModal('addFieldModal', false)">Cancel</button>
-                <button type="submit" id="fieldSubmitBtn" class="btn-save-cfg">
-                    <i class="bi bi-check-circle-fill"></i> Save Input Field
-                </button>
-            </div>
-        </form>
-    </section>
-</div>
-
 <!-- Remove Confirmation Modal -->
 <div class="confirm-backdrop" id="removeConfigModal" role="dialog" aria-modal="true" aria-labelledby="removeModalTitle">
     <div class="confirm-modal">
@@ -3162,7 +3025,7 @@
 
 <script>
     function closeAllCfgModalsInstant() {
-        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'];
+        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'];
         for (var i = 0; i < modalIds.length; i++) {
             var id = modalIds[i];
             if (cfgModalTimers[id]) {
@@ -3221,7 +3084,7 @@
         }
     }
 
-    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
+    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -3513,21 +3376,6 @@
         });
     }
 
-    function openCreateBizModal() {
-        if (editBmSearchEl) editBmSearchEl.value = '';
-        filterEditBmMasterTypes();
-        var idInp = document.getElementById('bizEditId');
-        var descInp = document.getElementById('bizLabel');
-        if (idInp) idInp.value = '';
-        if (descInp) descInp.value = '';
-        selectEditBmMasterType('BUSINESS_TYPE');
-        document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-briefcase-fill"></i> Add Business Type';
-        var btn = document.getElementById('bizSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save';
-        btn.dataset.origHtml = btn.innerHTML;
-        toggleCfgModal('addBizModal', true, 'bizLabel');
-    }
-
     function openEditBizModal(btnEl) {
         if (!btnEl) return;
         if (editBmSearchEl) editBmSearchEl.value = '';
@@ -3544,89 +3392,10 @@
         toggleCfgModal('addBizModal', true, 'bizLabel');
     }
 
-    var jobFeeManuallyEdited = false;
-    var jobDefaultFeeEl = document.getElementById('jobDefaultFee');
-    if (jobDefaultFeeEl) {
-        jobDefaultFeeEl.addEventListener('input', function() {
-            jobFeeManuallyEdited = true;
-        });
-    }
-    var jobBizSelectEl = document.getElementById('jobBizTypeSelect');
-    if (jobBizSelectEl) {
-        jobBizSelectEl.addEventListener('change', function() {
-            var opt = jobBizSelectEl.options[jobBizSelectEl.selectedIndex];
-            var editId = document.getElementById('jobEditId');
-            if (opt && (!editId || !editId.value) && !jobFeeManuallyEdited && jobDefaultFeeEl) {
-                var defFee = parseFloat(opt.getAttribute('data-default-fee'));
-                if (!isNaN(defFee)) jobDefaultFeeEl.value = defFee.toFixed(2);
-            }
-        });
-    }
-
-    function openCreateJobModal() {
-        document.getElementById('jobEditId').value = '';
-        jobFeeManuallyEdited = false;
-        setEosSelectValue('jobBizTypeSelect', '${selectedBiz?.id ?: ''}');
-        document.getElementById('jobNameLabel').value = '';
-        document.getElementById('jobDescription').value = '';
-        document.getElementById('addJobTitle').innerHTML = '<i class="bi bi-card-checklist"></i> Add Job Name';
-        var btn = document.getElementById('jobSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Job Name';
-        btn.dataset.origHtml = btn.innerHTML;
-        toggleCfgModal('addJobModal', true, 'jobNameLabel');
-    }
-
     function openEditJobModal(btnEl) {
         if (!btnEl) return;
         var bizId = btnEl.dataset.bizId || selectedRoutingBizId || '';
         openBusinessMappingModal(bizId, 'exist');
-    }
-
-    function openCreateFieldModal() {
-        document.getElementById('fieldEditId').value = '';
-        document.getElementById('fieldLabelInput').value = '';
-        setEosSelectValue('fieldTypeSelect', 'TEXT');
-        document.getElementById('fieldOptionsCsv').value = '';
-        document.getElementById('fieldDefaultValue').value = '';
-        document.getElementById('fieldPlaceholder').value = '';
-        document.getElementById('fieldRequiredInput').checked = false;
-        syncFieldOptionsVisibility();
-        document.getElementById('addFieldTitle').innerHTML = '<i class="bi bi-input-cursor-text"></i> Add Input Field';
-        var btn = document.getElementById('fieldSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save Input Field';
-        btn.dataset.origHtml = btn.innerHTML;
-        toggleCfgModal('addFieldModal', true, 'fieldLabelInput');
-    }
-
-    function openEditFieldModal(btnEl) {
-        if (!btnEl) return;
-        document.getElementById('fieldEditId').value = btnEl.dataset.id || '';
-        document.getElementById('fieldLabelInput').value = btnEl.dataset.label || '';
-        setEosSelectValue('fieldTypeSelect', btnEl.dataset.type || 'TEXT');
-        document.getElementById('fieldOptionsCsv').value = btnEl.dataset.options || '';
-        document.getElementById('fieldDefaultValue').value = btnEl.dataset.defaultValue || '';
-        document.getElementById('fieldPlaceholder').value = btnEl.dataset.placeholder || '';
-        document.getElementById('fieldRequiredInput').checked = btnEl.dataset.required === 'true';
-        syncFieldOptionsVisibility();
-        document.getElementById('addFieldTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Input Field';
-        var btn = document.getElementById('fieldSubmitBtn');
-        btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Update Input Field';
-        btn.dataset.origHtml = btn.innerHTML;
-        toggleCfgModal('addFieldModal', true, 'fieldLabelInput');
-    }
-
-    var fieldTypeSelectEl = document.getElementById('fieldTypeSelect');
-    var fieldOptionsGroupEl = document.getElementById('fieldOptionsGroup');
-    var fieldOptionsCsvEl = document.getElementById('fieldOptionsCsv');
-    function syncFieldOptionsVisibility() {
-        if (!fieldTypeSelectEl || !fieldOptionsGroupEl) return;
-        var isSelect = fieldTypeSelectEl.value === 'SELECT';
-        fieldOptionsGroupEl.style.display = isSelect ? '' : 'none';
-        if (fieldOptionsCsvEl) fieldOptionsCsvEl.required = isSelect;
-    }
-    if (fieldTypeSelectEl) {
-        fieldTypeSelectEl.addEventListener('change', syncFieldOptionsVisibility);
-        syncFieldOptionsVisibility();
     }
 
     function wirePanelSearch(inputId, listId) {
@@ -3659,8 +3428,6 @@
             toggleCfgModal('businessMappingModal', false);
             toggleCfgModal('businessRoutingModal', false);
             toggleCfgModal('addBizModal', false);
-            toggleCfgModal('addJobModal', false);
-            toggleCfgModal('addFieldModal', false);
         }
     });
 
@@ -3768,7 +3535,6 @@
 
     function syncAllToggleThumbs(instant) {
         positionToggleThumb(document.getElementById('mappingToggleGroup'), instant);
-        positionToggleThumb(document.getElementById('routingToggleGroup'), instant);
         positionToggleThumb(document.getElementById('bmapToggleGroup'), instant);
     }
 
@@ -3776,9 +3542,7 @@
         var views = {
             master: document.getElementById('cfgViewMaster'),
             mapping: document.getElementById('cfgViewMapping'),
-            routing: document.getElementById('cfgViewRouting'),
             party: document.getElementById('cfgViewParty'),
-            partyMapping: document.getElementById('cfgViewPartyMapping'),
             price: document.getElementById('cfgViewPrice')
         };
         for (var k in views) {
@@ -3978,13 +3742,9 @@
     function syncRouteGstUi() {
         var gstChk = document.getElementById('routeGstApplicable');
         var gstLbl = document.getElementById('routeGstInlineLbl');
-        var modalDlg = document.getElementById('routeModalDialog');
-        var formLayout = document.getElementById('routeFormLayout');
         var taxCard = document.getElementById('routeTaxCard');
         var checked = !!(gstChk && gstChk.checked);
         if (gstLbl) gstLbl.classList.toggle('is-checked', checked);
-        if (modalDlg) modalDlg.classList.toggle('has-tax', checked);
-        if (formLayout) formLayout.classList.toggle('has-tax', checked);
         if (taxCard) taxCard.classList.toggle('show', checked);
     }
 
@@ -4009,7 +3769,6 @@
 
         var taxHead = document.getElementById('routeTaxTableHead');
         var rowsWrap = document.getElementById('routeTaxRowsWrap');
-        var emptyMsg = document.getElementById('routeTaxEmptyMsg');
         var totalTaxBar = document.getElementById('routeTotalTaxBar');
 
         var sgstAmt = Math.round((baseTotal * sgstPct / 100) * 100) / 100;
@@ -4020,7 +3779,6 @@
             rowsWrap.innerHTML = '';
             if (taxHead) taxHead.style.display = 'grid';
             if (totalTaxBar) totalTaxBar.style.display = 'flex';
-            if (emptyMsg) emptyMsg.style.display = 'none';
             var staticTaxes = [
                 { name: 'SGST', pct: gstOn ? sgstPct : 0, amt: gstOn ? sgstAmt : 0 },
                 { name: 'CGST', pct: gstOn ? cgstPct : 0, amt: gstOn ? cgstAmt : 0 },
@@ -4965,10 +4723,6 @@
     var selectedRoutingBizId = '${selectedBiz?.id ?: ''}';
     var selectedRoutingPartyName = '';
 
-    function filterRoutingBySelection() {
-        // Handled dynamically inside Job Details Routing popup
-    }
-
     var currentCfgSection = '${activeSection}';
     var currentPrimaryTab = '${activeSection == "party" ? "party" : ((activeSection == "price" || activeSection == "gst") ? "price" : "master")}';
 
@@ -5014,7 +4768,6 @@
             btns[j].classList.toggle('active', btns[j].id === activeBtnId);
         }
         switchCfgView(tabKey);
-        if (tabKey === 'routing') filterRoutingBySelection();
     }
 
     function switchCfgSection(sectionKey, tabKey, linkEl) {

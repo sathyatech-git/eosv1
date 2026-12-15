@@ -142,8 +142,6 @@ class RateCatalogService {
         }
     }
 
-}
-
     private ThirdParty upsertThirdParty(String code, String name, String partyType, ESevaiShop shop, int priority, boolean active) {
         ThirdParty tp = shop ? ThirdParty.findByLinkedShop(shop) : ThirdParty.findByCode(code)
         if (!tp) tp = ThirdParty.findByCode(code)
@@ -165,6 +163,4 @@ class RateCatalogService {
         }
         return tp
     }
-
-}
 }

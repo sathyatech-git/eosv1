@@ -475,6 +475,26 @@ class ConfigurationController {
     }
 
     @Transactional
+    def savePartyRouter() {
+        User user = resolveCurrentUser()
+        if (!user) return
+
+        JobNameConfig jobCfg = params.long('jobId') ? JobNameConfig.get(params.long('jobId')) : null
+        if (!jobCfg) {
+            flash.error = 'Please select a job first.'
+            redirect(action: 'index', params: [section: 'party', tab: 'party'])
+            return
+        }
+
+        jobCfg.serviceCharge = params.serviceCharge ? new BigDecimal(params.serviceCharge.toString()) : 0.00G
+        jobCfg.gstApplied = params.boolean('gstApplied') ?: false
+        jobCfg.save(flush: true)
+
+        flash.message = "Saved Party Router for '${jobCfg.label}'."
+        redirect(action: 'index', params: [section: 'party', tab: 'party'])
+    }
+
+    @Transactional
     def savePriceMaster() {
         User user = resolveCurrentUser()
         if (!user) return

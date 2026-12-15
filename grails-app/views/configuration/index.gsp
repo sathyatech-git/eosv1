@@ -2121,6 +2121,11 @@
                     <div class="empty-state" id="partyMapEmpty">Select a party to view mapped jobs.</div>
                     <g:each in="${routingJobs}" var="rj">
                         <div class="master-row party-map-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
+                             data-job-id="${rj.id}"
+                             data-biz-label="${rj.businessType?.label ?: 'Unmapped'}"
+                             data-job-label="${rj.label}"
+                             data-service-rate="${rj.serviceCharge != null ? rj.serviceCharge : (rj.defaultFee ?: 0)}"
+                             data-gst-applied="${rj.gstApplied ? 'true' : 'false'}"
                              style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                              onclick="selectPartyJobRow(this, '${rj.id}')">
                             <div style="min-width:0; flex:1;">
@@ -2137,49 +2142,6 @@
                 </div>
             </div>
 
-        <!-- Party Master Modal -->
-        <div id="partyMasterModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
-            <div style="background:#ffffff; border-radius:16px; width:100%; max-width:460px; box-shadow:0 20px 45px rgba(15,23,42,0.28); overflow:hidden;">
-                <div style="background:linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%); color:#ffffff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between;">
-                    <h3 style="margin:0; font-size:15px; font-weight:700;"><i class="bi bi-people-fill"></i> Party Details</h3>
-                    <button type="button" onclick="closePartyMasterModal()" style="background:none; border:none; color:#ffffff; font-size:20px; cursor:pointer; line-height:1;">&times;</button>
-                </div>
-                <g:form controller="configuration" action="saveParty" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:10px;">
-                    <input type="hidden" name="id" id="partyId" value=""/>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name *</label>
-                        <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Vendor / Partner name" required/>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Contact Person</label>
-                        <input type="text" name="contactPerson" id="partyContact" class="cfg-inline-input" style="width:100%;" placeholder="Contact person"/>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Mobile *</label>
-                        <input type="text" name="mobileNumber" id="partyMobile" class="cfg-inline-input" style="width:100%;" placeholder="10-digit mobile" required/>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Email</label>
-                        <input type="email" name="email" id="partyEmail" class="cfg-inline-input" style="width:100%;" placeholder="email@example.com"/>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GSTIN</label>
-                        <input type="text" name="gstin" id="partyGstin" class="cfg-inline-input" style="width:100%; text-transform:uppercase;" placeholder="Optional GSTIN"/>
-                    </div>
-                    <div>
-                        <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Address / City</label>
-                        <input type="text" name="address" id="partyAddress" class="cfg-inline-input" style="width:100%;" placeholder="Address or city"/>
-                    </div>
-                    <div style="display:flex; gap:8px; margin-top:6px;">
-                        <button type="submit" class="btn-mini-action primary" style="height:38px; flex:1; justify-content:center;">
-                            <i class="bi bi-check-circle-fill"></i> <span id="partySubmitLabel">Save Party</span>
-                        </button>
-                        <button type="button" class="btn-mini-action" style="height:38px; background:#e2e8f0; color:#334155;" onclick="closePartyMasterModal()">Cancel</button>
-                    </div>
-                </g:form>
-            </div>
-        </div>
-
             <!-- Box 3: Routing (empty until party selected) -->
             <div class="master-panel">
                 <div class="master-panel-head">
@@ -2193,6 +2155,11 @@
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
                         <div class="master-row party-route-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
+                             data-job-id="${rj.id}"
+                             data-biz-label="${rj.businessType?.label ?: 'Unmapped'}"
+                             data-job-label="${rj.label}"
+                             data-service-rate="${rj.serviceCharge != null ? rj.serviceCharge : (rj.defaultFee ?: 0)}"
+                             data-gst-applied="${rj.gstApplied ? 'true' : 'false'}"
                              style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                              onclick="selectPartyJobRow(this, '${rj.id}')">
                             <div style="min-width:0;">
@@ -2210,74 +2177,6 @@
                 </div>
             </div>
         </section>
-        </div>
-
-        <!-- View 4B: Party Mapping Modal (Matches Business Mapping Dialog) -->
-        <div id="partyMappingModal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
-            <div style="background:#ffffff; border-radius:16px; width:100%; max-width:720px; max-height:86vh; display:flex; flex-direction:column; box-shadow:0 24px 55px rgba(15,23,42,0.32); overflow:hidden;">
-                <div style="background:linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%); color:#ffffff; padding:14px 18px; display:flex; align-items:center; justify-content:space-between; gap:12px;">
-                    <h3 style="margin:0; font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
-                        <i class="bi bi-diagram-3-fill"></i> Party Mapping
-                    </h3>
-                    <div style="display:flex; align-items:center; gap:12px;">
-                        <div style="display:flex; align-items:center; gap:8px; background:rgba(255,255,255,0.14); padding:4px 12px; border-radius:999px;">
-                            <span style="font-size:12px; font-weight:700; color:#ffffff;">New</span>
-                            <label class="gst-switch" style="margin:0;">
-                                <input type="checkbox" id="pmapModeToggle" onchange="onPmapModeChange()"/>
-                                <span class="gst-slider"></span>
-                            </label>
-                            <span style="font-size:12px; font-weight:700; color:#ffffff;">Exist</span>
-                        </div>
-                        <button type="button" onclick="closePartyMappingModal()" style="background:none; border:none; color:#ffffff; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
-                    </div>
-                </div>
-                <g:form controller="configuration" action="savePartyMappingBatch" method="POST" id="pmapBatchForm" style="padding:18px; display:flex; flex-direction:column; gap:16px; overflow-y:auto; flex:1;">
-                    <input type="hidden" name="partyId" id="pmapPartyId" value=""/>
-                    <input type="hidden" name="mode" id="pmapModeInput" value="new"/>
-
-                    <div>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
-                            <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Party</span>
-                            <input type="text" class="cfg-inline-input" placeholder="Search party..." oninput="filterPmapPills('.pmap-party-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
-                        </div>
-                        <div style="display:flex; flex-wrap:wrap; gap:8px;" id="pmapPartyPills">
-                            <g:each in="${partyDetails}" var="pt">
-                                <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
-                                        onclick="selectPmapParty(this, '${pt.id}')"
-                                        style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease;">
-                                    ${pt.partyName}
-                                </button>
-                            </g:each>
-                        </div>
-                    </div>
-
-                    <div>
-                        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
-                            <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Job Name</span>
-                            <input type="text" class="cfg-inline-input" placeholder="Search job name..." oninput="filterPmapPills('.pmap-job-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
-                        </div>
-                        <div id="pmapJobEmpty" style="font-size:12.5px; color:var(--slate-500); padding:10px 0;">Select a Party above to view jobs.</div>
-                        <div style="display:none; flex-wrap:wrap; gap:8px; max-height:210px; overflow-y:auto;" id="pmapJobPills">
-                            <g:each in="${routingJobs}" var="rj">
-                                <g:set var="mappedPartyIds" value="${partyJobMappings?.findAll { it.jobNameConfig?.id == rj.id }?.collect { it.party?.id } ?: []}"/>
-                                <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
-                                       style="display:inline-flex; align-items:center; gap:7px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease;">
-                                    <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="accent-color:#165bc9;"/>
-                                    <span>${rj.label}</span>
-                                </label>
-                            </g:each>
-                        </div>
-                    </div>
-
-                    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:auto; padding-top:12px; border-top:1px solid var(--slate-200);">
-                        <button type="button" class="btn-mini-action" style="height:36px; padding:0 18px; background:#e2e8f0; color:#334155;"
-                                onclick="closePartyMappingModal()">Cancel</button>
-                        <button type="submit" class="btn-mini-action primary" style="height:36px; padding:0 22px;">
-                            <i class="bi bi-check-circle-fill"></i> Save
-                        </button>
-                    </div>
-                </g:form>
-            </div>
         </div>
 
         <!-- View 5: Price Details / GST Details (3-Box Layout) -->
@@ -2402,6 +2301,11 @@
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
                         <div class="master-row party-route-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
+                             data-job-id="${rj.id}"
+                             data-biz-label="${rj.businessType?.label ?: 'Unmapped'}"
+                             data-job-label="${rj.label}"
+                             data-service-rate="${rj.serviceCharge != null ? rj.serviceCharge : (rj.defaultFee ?: 0)}"
+                             data-gst-applied="${rj.gstApplied ? 'true' : 'false'}"
                              style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                              onclick="selectPartyJobRow(this, '${rj.id}')">
                             <div style="min-width:0;">
@@ -2832,7 +2736,7 @@
 
 <script>
     function closeAllCfgModalsInstant() {
-        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal'];
+        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'];
         for (var i = 0; i < modalIds.length; i++) {
             var id = modalIds[i];
             if (cfgModalTimers[id]) {
@@ -2891,7 +2795,7 @@
         }
     }
 
-    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal'].forEach(function(id) {
+    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'addJobModal', 'addFieldModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -3800,7 +3704,11 @@
                 openBusinessMappingModal();
             }
         } else if (label === 'Routing') {
-            openBusinessRoutingModal();
+            if (currentCfgSection === 'party') {
+                openPartyRouterModal();
+            } else {
+                openBusinessRoutingModal();
+            }
         } else if (label === 'Party') {
             switchCfgView('party');
             pushCfgHistory(currentCfgSection, 'party');
@@ -3811,14 +3719,17 @@
     }
 
     function openPartyMappingModal() {
-        var m = document.getElementById('partyMappingModal');
-        if (m) m.style.display = 'flex';
+        toggleCfgModal('partyMappingModal', true);
         refreshPmapJobs();
+        if (typeof positionToggleThumb === 'function') {
+            requestAnimationFrame(function() {
+                positionToggleThumb(document.getElementById('pmapToggleGroup'), true);
+            });
+        }
     }
 
     function closePartyMappingModal() {
-        var m = document.getElementById('partyMappingModal');
-        if (m) m.style.display = 'none';
+        toggleCfgModal('partyMappingModal', false);
     }
 
     function filterPmapPills(selector, query) {
@@ -3846,26 +3757,33 @@
         refreshPmapJobs();
     }
 
-    function onPmapModeChange() {
-        var isExist = document.getElementById('pmapModeToggle').checked;
-        document.getElementById('pmapModeInput').value = isExist ? 'exist' : 'new';
+    function setPmapMode(mode, pillEl) {
+        document.getElementById('pmapModeInput').value = mode;
+        var pills = document.querySelectorAll('#pmapToggleGroup .cfg-toggle-pill');
+        for (var i = 0; i < pills.length; i++) pills[i].classList.remove('active');
+        if (pillEl) pillEl.classList.add('active');
+        if (typeof positionToggleThumb === 'function') {
+            positionToggleThumb(document.getElementById('pmapToggleGroup'), false);
+        }
         refreshPmapJobs();
     }
 
     function refreshPmapJobs() {
         var partyId = document.getElementById('pmapPartyId').value;
-        var isExist = document.getElementById('pmapModeToggle').checked;
+        var isExist = document.getElementById('pmapModeInput').value === 'exist';
         var emptyEl = document.getElementById('pmapJobEmpty');
         var listEl = document.getElementById('pmapJobPills');
         if (emptyEl) emptyEl.style.display = 'none';
-        if (listEl) listEl.style.display = 'flex';
+        if (listEl) listEl.style.display = 'grid';
 
         var jobs = document.querySelectorAll('.pmap-job-pill');
+        var newCnt = 0, existCnt = 0;
         for (var i = 0; i < jobs.length; i++) {
             var mappedAttr = jobs[i].getAttribute('data-mapped-parties') || '';
             var mapped = mappedAttr ? mappedAttr.split(',') : [];
             var cb = jobs[i].querySelector('input[type="checkbox"]');
             if (!partyId) {
+                if (mapped.length > 0) existCnt++; else newCnt++;
                 if (isExist) {
                     jobs[i].style.display = mapped.length > 0 ? 'inline-flex' : 'none';
                 } else {
@@ -3874,6 +3792,7 @@
                 if (cb) cb.checked = false;
             } else {
                 var isMapped = mapped.indexOf(String(partyId)) !== -1;
+                if (isMapped) existCnt++; else newCnt++;
                 if (isExist) {
                     jobs[i].style.display = isMapped ? 'inline-flex' : 'none';
                     if (cb) cb.checked = isMapped;
@@ -3884,6 +3803,10 @@
             }
             if (cb) stylePmapJobPill(cb);
         }
+        var cNew = document.getElementById('pmapCountNew');
+        var cExist = document.getElementById('pmapCountExist');
+        if (cNew) cNew.textContent = newCnt;
+        if (cExist) cExist.textContent = existCnt;
     }
 
     function stylePmapJobPill(cb) {
@@ -3988,21 +3911,45 @@
         if (routeSubEl) routeSubEl.textContent = partyName;
     }
 
+    var selectedPartyJobData = null;
+
     function selectPartyJobRow(rowEl, jobId) {
         var all = document.querySelectorAll('.party-map-row, .party-route-row');
         for (var i = 0; i < all.length; i++) all[i].style.borderColor = '';
         if (rowEl) rowEl.style.borderColor = '#165bc9';
         selectedRoutingJobId = jobId ? String(jobId) : '';
+        selectedPartyJobData = rowEl ? {
+            jobId: jobId,
+            bizLabel: rowEl.getAttribute('data-biz-label') || '',
+            jobLabel: rowEl.getAttribute('data-job-label') || '',
+            serviceRate: rowEl.getAttribute('data-service-rate') || '0',
+            gstApplied: rowEl.getAttribute('data-gst-applied') === 'true'
+        } : null;
+    }
+
+    function openPartyRouterModal() {
+        if (!selectedPartyJobData || !selectedPartyJobData.jobId) {
+            alert('Please select a job from 2. Mapping or 3. Routing first.');
+            return;
+        }
+        document.getElementById('prJobId').value = selectedPartyJobData.jobId;
+        document.getElementById('prBizType').value = selectedPartyJobData.bizLabel;
+        document.getElementById('prJobName').value = selectedPartyJobData.jobLabel;
+        document.getElementById('prServiceRate').value = selectedPartyJobData.serviceRate;
+        document.getElementById('prGstApplied').checked = selectedPartyJobData.gstApplied;
+        toggleCfgModal('partyRouterModal', true, 'prServiceRate');
+    }
+
+    function closePartyRouterModal() {
+        toggleCfgModal('partyRouterModal', false);
     }
 
     function openPartyMasterModal() {
-        var m = document.getElementById('partyMasterModal');
-        if (m) m.style.display = 'flex';
+        toggleCfgModal('partyMasterModal', true, 'partyName');
     }
 
     function closePartyMasterModal() {
-        var m = document.getElementById('partyMasterModal');
-        if (m) m.style.display = 'none';
+        toggleCfgModal('partyMasterModal', false);
     }
 
     function editParty(id, name, contact, mobile, email, gstin, address) {
@@ -4115,6 +4062,8 @@
     }
 
     function switchCfgSection(sectionKey, tabKey, linkEl) {
+        if (typeof closePartyMasterModal === 'function') closePartyMasterModal();
+        if (typeof closePartyMappingModal === 'function') closePartyMappingModal();
         applyCfgSectionUi(sectionKey, tabKey, linkEl);
         if (linkEl) {
             pushCfgHistory(sectionKey, tabKey, linkEl.getAttribute('href'));
@@ -4269,5 +4218,157 @@
     })();
 </script>
 
+<!-- Party Master Modal -->
+<div class="cfg-modal-overlay" id="partyMasterModal" role="dialog" aria-modal="true" style="z-index: 9999;">
+    <div class="cfg-modal-dialog" style="background:#ffffff; max-width:460px;">
+        <div class="approval-card-header">
+            <h3 style="margin:0; font-size:15px; font-weight:700;"><i class="bi bi-people-fill"></i> Party Details</h3>
+            <button type="button" onclick="closePartyMasterModal()" style="background:none; border:none; color:#ffffff; font-size:20px; cursor:pointer; line-height:1;">&times;</button>
+        </div>
+        <g:form controller="configuration" action="saveParty" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:10px;">
+            <input type="hidden" name="id" id="partyId" value=""/>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name *</label>
+                <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Vendor / Partner name" required/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Contact Person</label>
+                <input type="text" name="contactPerson" id="partyContact" class="cfg-inline-input" style="width:100%;" placeholder="Contact person"/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Mobile *</label>
+                <input type="text" name="mobileNumber" id="partyMobile" class="cfg-inline-input" style="width:100%;" placeholder="10-digit mobile" required/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Email</label>
+                <input type="email" name="email" id="partyEmail" class="cfg-inline-input" style="width:100%;" placeholder="email@example.com"/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GSTIN</label>
+                <input type="text" name="gstin" id="partyGstin" class="cfg-inline-input" style="width:100%; text-transform:uppercase;" placeholder="Optional GSTIN"/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Address / City</label>
+                <input type="text" name="address" id="partyAddress" class="cfg-inline-input" style="width:100%;" placeholder="Address or city"/>
+            </div>
+            <div style="display:flex; gap:8px; margin-top:6px;">
+                <button type="submit" class="btn-mini-action primary" style="height:38px; flex:1; justify-content:center;">
+                    <i class="bi bi-check-circle-fill"></i> <span id="partySubmitLabel">Save Party</span>
+                </button>
+                <button type="button" class="btn-mini-action" style="height:38px; background:#e2e8f0; color:#334155;" onclick="closePartyMasterModal()">Cancel</button>
+            </div>
+        </g:form>
+    </div>
+</div>
+
+<!-- Party Mapping Modal -->
+<div class="cfg-modal-overlay" id="partyMappingModal" role="dialog" aria-modal="true" style="z-index: 9999;">
+    <div class="cfg-modal-dialog" style="background:#ffffff; max-width:720px; max-height:86vh; display:flex; flex-direction:column;">
+        <div class="approval-card-header">
+            <h3 style="margin:0; font-size:15.5px; font-weight:700; display:flex; align-items:center; gap:8px;">
+                <i class="bi bi-diagram-3-fill"></i> Party Mapping
+            </h3>
+            <div style="display:flex; align-items:center; gap:12px;">
+                <div class="cfg-toggle-group" id="pmapToggleGroup" role="tablist" aria-label="Party mapping mode">
+                    <span class="cfg-toggle-thumb" aria-hidden="true"></span>
+                    <button type="button" class="cfg-toggle-pill active" id="pmapTabNew" onclick="setPmapMode('new', this)">
+                        New <span class="cfg-toggle-count" id="pmapCountNew">0</span>
+                    </button>
+                    <button type="button" class="cfg-toggle-pill" id="pmapTabExist" onclick="setPmapMode('exist', this)">
+                        Exist <span class="cfg-toggle-count" id="pmapCountExist">0</span>
+                    </button>
+                </div>
+                <button type="button" onclick="closePartyMappingModal()" style="background:none; border:none; color:#ffffff; font-size:22px; cursor:pointer; line-height:1;">&times;</button>
+            </div>
+        </div>
+        <g:form controller="configuration" action="savePartyMappingBatch" method="POST" id="pmapBatchForm" style="padding:18px; display:flex; flex-direction:column; gap:16px; overflow-y:auto; flex:1;">
+            <input type="hidden" name="partyId" id="pmapPartyId" value=""/>
+            <input type="hidden" name="mode" id="pmapModeInput" value="new"/>
+
+            <div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                    <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Party</span>
+                    <input type="text" class="cfg-inline-input" placeholder="Search party..." oninput="filterPmapPills('.pmap-party-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;" id="pmapPartyPills">
+                    <g:each in="${partyDetails}" var="pt">
+                        <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
+                                onclick="selectPmapParty(this, '${pt.id}')"
+                                style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease;">
+                            ${pt.partyName}
+                        </button>
+                    </g:each>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                    <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Job Name</span>
+                    <input type="text" class="cfg-inline-input" placeholder="Search job name..." oninput="filterPmapPills('.pmap-job-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
+                </div>
+                <div id="pmapJobEmpty" style="font-size:12.5px; color:var(--slate-500); padding:10px 0;">Select a Party above to view jobs.</div>
+                <div style="display:none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; height:210px; align-content:start; overflow-y:auto;" id="pmapJobPills">
+                    <g:each in="${routingJobs}" var="rj">
+                        <g:set var="mappedPartyIds" value="${partyJobMappings?.findAll { it.jobNameConfig?.id == rj.id }?.collect { it.party?.id } ?: []}"/>
+                        <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
+                               style="display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
+                            <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="accent-color:#165bc9; flex-shrink:0;"/>
+                            <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${rj.label}</span>
+                        </label>
+                    </g:each>
+                </div>
+            </div>
+
+            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:auto; padding-top:12px; border-top:1px solid var(--slate-200);">
+                <button type="button" class="btn-mini-action" style="height:36px; padding:0 18px; background:#e2e8f0; color:#334155;"
+                        onclick="closePartyMappingModal()">Cancel</button>
+                <button type="submit" class="btn-mini-action primary" style="height:36px; padding:0 22px;">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </g:form>
+    </div>
+</div>
+<!-- Party Master Router Modal -->
+<div class="cfg-modal-overlay" id="partyRouterModal" role="dialog" aria-modal="true" style="z-index: 9999;">
+    <div class="cfg-modal-dialog" style="background:#ffffff; max-width:520px;">
+        <div class="approval-card-header">
+            <h3 style="margin:0; font-size:15px; font-weight:700;"><i class="bi bi-signpost-split-fill"></i> Party Master Router</h3>
+            <button type="button" onclick="closePartyRouterModal()" style="background:none; border:none; color:#ffffff; font-size:20px; cursor:pointer; line-height:1;">&times;</button>
+        </div>
+        <g:form controller="configuration" action="savePartyRouter" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:14px;">
+            <input type="hidden" name="jobId" id="prJobId" value=""/>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Business Type</label>
+                    <input type="text" id="prBizType" class="cfg-inline-input" style="width:100%; background:#f1f5f9; color:#334155;" readonly/>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Job Name</label>
+                    <input type="text" id="prJobName" class="cfg-inline-input" style="width:100%; background:#f1f5f9; color:#334155;" readonly/>
+                </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:center;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Service Rate (&#8377;)</label>
+                    <input type="number" name="serviceCharge" id="prServiceRate" class="cfg-inline-input" style="width:100%;" step="0.01" min="0" value="0" required/>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:6px;">Is GST Applied</label>
+                    <label class="gst-switch" style="margin:0;">
+                        <input type="checkbox" name="gstApplied" id="prGstApplied" value="true"/>
+                        <span class="gst-slider"></span>
+                    </label>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px; padding-top:12px; border-top:1px solid var(--slate-200);">
+                <button type="button" class="btn-mini-action" style="height:36px; padding:0 18px; background:#e2e8f0; color:#334155;" onclick="closePartyRouterModal()">Cancel</button>
+                <button type="submit" class="btn-mini-action primary" style="height:36px; padding:0 22px;">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </g:form>
+    </div>
+</div>
 </body>
 </html>

@@ -648,9 +648,9 @@
                     <i class="bi bi-chevron-down" style="font-size:12px; width:auto;"></i>
                 </a>
                 <ul id="cfgSubMenu" style="list-style:none; margin:0; padding:4px 0 6px 0; background:rgba(0,0,0,0.16); display:none;">
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" style="padding:9px 14px 9px 36px; font-size:13px; color:#bfdbfe;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'job', tab: 'master'])}" style="padding:9px 14px 9px 36px; font-size:13px; color:#bfdbfe;"><i class="bi bi-briefcase-fill" style="font-size:13px;"></i> Job Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'party', tab: 'party'])}" style="padding:9px 14px 9px 36px; font-size:13px; color:#bfdbfe;"><i class="bi bi-people-fill" style="font-size:13px;"></i> Party Details</a></li>
-                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" style="padding:9px 14px 9px 36px; font-size:13px; color:#bfdbfe;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'price'])}" style="padding:9px 14px 9px 36px; font-size:13px; color:#bfdbfe;"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
                 </ul>
             </li>

@@ -2116,9 +2116,10 @@
                     <i class="bi bi-chevron-down" style="font-size:12px; width:auto;"></i>
                 </a>
                 <ul id="cfgSubMenu" style="list-style:none; margin:0; padding:4px 0 6px 0; background:rgba(0,0,0,0.16); display:block;">
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'job', tab: 'master'])}" class="${activeSection == 'job' ? 'active' : ''}" onclick="return switchCfgSection('job', 'master', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-briefcase-fill" style="font-size:13px;"></i> Job Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'party', tab: 'party'])}" class="${activeSection == 'party' ? 'active' : ''}" onclick="return switchCfgSection('party', 'party', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-people-fill" style="font-size:13px;"></i> Party Details</a></li>
-                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'gst'])}" class="${activeSection == 'gst' ? 'active' : ''}" onclick="return switchCfgSection('gst', 'gst', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
                 </ul>
             </li>
@@ -4446,14 +4447,26 @@
     function stylePmapJobPill(cb) {
         var lbl = cb.closest('.pmap-job-pill');
         if (!lbl) return;
+        var iconBox = lbl.querySelector('.pmap-job-icon');
+        var origIcon = iconBox ? (iconBox.getAttribute('data-icon') || 'bi-card-list') : 'bi-card-list';
         if (cb.checked) {
             lbl.style.background = '#eff6ff';
             lbl.style.borderColor = '#165bc9';
             lbl.style.color = '#1e3a8a';
+            if (iconBox) {
+                iconBox.style.background = '#165bc9';
+                iconBox.style.color = '#ffffff';
+                iconBox.innerHTML = '<i class="bi bi-check-lg"></i>';
+            }
         } else {
             lbl.style.background = '#ffffff';
             lbl.style.borderColor = '#cbd5e1';
             lbl.style.color = 'var(--slate-800)';
+            if (iconBox) {
+                iconBox.style.background = '#eff6ff';
+                iconBox.style.color = '#165bc9';
+                iconBox.innerHTML = '<i class="bi ' + origIcon + '"></i>';
+            }
         }
     }
 
@@ -4922,8 +4935,12 @@
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="mappedPartyIds" value="${rj.mayyam?.id ? [rj.mayyam.id] : []}"/>
                         <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
-                               style="display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
-                            <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="accent-color:#165bc9; flex-shrink:0;"/>
+                               style="display:inline-flex; align-items:center; gap:9px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
+                            <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="display:none;"/>
+                            <span class="pmap-job-icon" data-icon="${rj.businessType?.icon ?: 'bi-card-list'}"
+                                  style="width:24px; height:24px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:#eff6ff; color:#165bc9; font-size:13px; transition:all 0.15s ease;">
+                                <i class="bi ${rj.businessType?.icon ?: 'bi-card-list'}"></i>
+                            </span>
                             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${rj.label}</span>
                         </label>
                     </g:each>

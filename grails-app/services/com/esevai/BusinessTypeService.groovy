@@ -6,7 +6,16 @@ import grails.gorm.transactions.Transactional
 class BusinessTypeService {
 
     void ensureSeeded() {
-        // Schema is managed directly via domain mappings; no static demo data is seeded.
+        if (JobNameConfig.count() == 0) {
+            BusinessTypeConfig bt1 = BusinessTypeConfig.findByCode('PHOTOCOPY') ?: new BusinessTypeConfig(code: 'PHOTOCOPY', label: 'Photocopy', subLabel: 'Xerox & Scanning', icon: 'bi-files', defaultFee: 10.00G, displayOrder: 1, active: true).save(flush: true, failOnError: true)
+            BusinessTypeConfig bt2 = BusinessTypeConfig.findByCode('PRINTOUT') ?: new BusinessTypeConfig(code: 'PRINTOUT', label: 'Printout', subLabel: 'B&W and Color Prints', icon: 'bi-printer-fill', defaultFee: 5.00G, displayOrder: 2, active: true).save(flush: true, failOnError: true)
+
+            JobNameConfig j1 = new JobNameConfig(code: 'COLOR_XEROX', label: 'Color Xerox', defaultFee: 10.00G, serviceCharge: 2.00G, gstApplied: true, routingType: 'INSOURCE', displayOrder: 1, active: true).save(flush: true, failOnError: true)
+            JobNameConfig j2 = new JobNameConfig(code: 'LASER_PRINTOUT', label: 'Laser Printout (B&W)', defaultFee: 5.00G, serviceCharge: 1.00G, gstApplied: false, routingType: 'INSOURCE', displayOrder: 2, active: true).save(flush: true, failOnError: true)
+
+            new BusinessJobMapping(businessType: bt1, jobName: j1, displayOrder: 1, active: true).save(flush: true, failOnError: true)
+            new BusinessJobMapping(businessType: bt2, jobName: j2, displayOrder: 1, active: true).save(flush: true, failOnError: true)
+        }
     }
 
     private void seedTemplateFieldsForJobName(BusinessTypeConfig cfg, JobNameConfig jn, BigDecimal unitPriceDefault) {

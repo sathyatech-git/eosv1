@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
     <meta charset="utf-8"/>
@@ -2544,42 +2544,66 @@
         </section>
         </div>
 
-        <!-- View 5: Price Details / Tax Details -->
-        <!-- View 5: Price Details (Read-Only Job Overview Table) -->
+        <!-- View 5: Price Details (Floating Card-Row Table Design) -->
         <div class="cfg-view-pane ${activeTab == 'price' ? 'active' : ''}" id="cfgViewPrice">
-            <section class="cfg-section-card">
+            <g:set var="pTotal" value="${routingJobs?.size() ?: 0}"/>
+            <g:set var="pInsource" value="${routingJobs?.count { (it.routingType ?: 'INSOURCE').toUpperCase() == 'INSOURCE' } ?: 0}"/>
+            <g:set var="pOutsource" value="${pTotal - pInsource}"/>
+            <g:set var="pGst" value="${routingJobs?.count { it.gstApplied == true } ?: 0}"/>
+            <div style="display:flex; flex-direction:column; flex:1; min-height:0;">
                 <g:if test="${routingJobs}">
-                    <div class="cfg-table-wrap">
-                        <table class="cfg-table">
+                    <div class="cfg-table-wrap" style="padding: 2px 4px;">
+                        <table id="priceOverviewTable" style="width:100%; border-collapse:separate; border-spacing:0 8px; font-size:13px;">
                             <thead>
                                 <tr>
-                                    <th>Job Name (Business Type)</th>
-                                    <th>Routing Mode</th>
-                                    <th>Party Details</th>
-                                    <th>Price (&#8377;)</th>
-                                    <th>Service Rate (&#8377;)</th>
-                                    <th style="text-align:center;">GST</th>
+                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Job Name &amp; Business Type</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Routing</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Party Details</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Price</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Service Rate</th>
+                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:center;">GST</th>
                                 </tr>
                             </thead>
                             <tbody>
                                 <g:each in="${routingJobs}" var="rj">
                                     <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                                    <g:set var="bizLabel" value="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"/>
+                                    <g:set var="bizIcon" value="${bizIconsByJobId?.get(rj.id) ?: 'bi-briefcase-fill'}"/>
                                     <g:set var="partyDisplay" value="${rj.mayyam?.partyName ?: rj.partnerName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop')}"/>
-                                    <tr>
-                                        <td style="font-weight:700; color:var(--navy-900);">
-                                            ${rj.label}
-                                            <span style="font-weight:500; color:var(--slate-500); font-size:12px;">(${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'})</span>
+                                    <g:set var="feeVal" value="${(rj.defaultFee != null ? rj.defaultFee : 0.0G) as BigDecimal}"/>
+                                    <g:set var="svcVal" value="${(rj.serviceCharge != null ? rj.serviceCharge : 0.0G) as BigDecimal}"/>
+                                    <tr style="background:#ffffff; box-shadow:0 3px 10px -4px rgba(15,23,42,0.1); transition:transform 0.15s ease, box-shadow 0.15s ease;"
+                                        onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 8px 18px -6px rgba(22,91,201,0.18)';"
+                                        onmouseout="this.style.transform=''; this.style.boxShadow='0 3px 10px -4px rgba(15,23,42,0.1)';">
+                                        <td style="padding:13px 16px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; border-left:4px solid ${rMode == 'OUTSOURCE' ? '#f97316' : '#165bc9'}; border-radius:12px 0 0 12px;">
+                                            <div style="display:flex; align-items:center; gap:11px;">
+                                                <span style="width:34px; height:34px; border-radius:9px; background:linear-gradient(135deg,#eff6ff,#dbeafe); color:#165bc9; display:inline-flex; align-items:center; justify-content:center; font-size:15px; flex-shrink:0;">
+                                                    <i class="bi ${bizIcon ?: 'bi-briefcase-fill'}"></i>
+                                                </span>
+                                                <div>
+                                                    <div style="font-weight:700; color:var(--navy-900); font-size:13.5px;">${rj.label}</div>
+                                                    <div style="font-size:11.5px; color:var(--slate-500); margin-top:1px;">${bizLabel}</div>
+                                                </div>
+                                            </div>
                                         </td>
-                                        <td>
-                                            <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                        <td style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0;">
+                                            <span style="display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                                <i class="bi ${rMode == 'OUTSOURCE' ? 'bi-building' : 'bi-shop'}"></i>
                                                 ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
                                             </span>
                                         </td>
-                                        <td>${partyDisplay}</td>
-                                        <td class="mono">${String.format('%.2f', (rj.defaultFee != null ? rj.defaultFee : 0.0G) as BigDecimal)}</td>
-                                        <td class="mono">${String.format('%.2f', (rj.serviceCharge != null ? rj.serviceCharge : 0.0G) as BigDecimal)}</td>
-                                        <td style="text-align:center;">
-                                            <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; ${rj.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
+                                        <td style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; color:var(--slate-700); font-weight:600;">
+                                            <i class="bi ${rMode == 'OUTSOURCE' ? 'bi-person-badge' : 'bi-house-check'}" style="color:var(--slate-400); margin-right:6px;"></i>${partyDisplay}
+                                        </td>
+                                        <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', feeVal)}
+                                        </td>
+                                        <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', svcVal)}
+                                        </td>
+                                        <td style="padding:13px 16px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; border-right:1px solid #e2e8f0; border-radius:0 12px 12px 0; text-align:center;">
+                                            <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${rj.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
+                                                <i class="bi ${rj.gstApplied ? 'bi-check-circle-fill' : 'bi-dash-circle'}"></i>
                                                 ${rj.gstApplied ? 'Yes' : 'No'}
                                             </span>
                                         </td>
@@ -2588,11 +2612,19 @@
                             </tbody>
                         </table>
                     </div>
+                    <div style="margin-top:8px; padding:10px 16px; background:#ffffff; border:1px solid var(--slate-200); border-radius:12px; display:flex; align-items:center; justify-content:space-between; font-size:12px; color:var(--slate-500); font-weight:600; flex-shrink:0;">
+                        <span>Total Services: <strong style="color:var(--navy-900);">${pTotal}</strong></span>
+                        <span style="display:flex; gap:16px;">
+                            <span>Insource: <strong style="color:#047857;">${pInsource}</strong></span>
+                            <span>Outsource: <strong style="color:#c2410c;">${pOutsource}</strong></span>
+                            <span>GST Enabled: <strong style="color:#165bc9;">${pGst}</strong></span>
+                        </span>
+                    </div>
                 </g:if>
                 <g:else>
-                    <div class="empty-state">No jobs configured yet.</div>
+                    <div class="cfg-section-card"><div class="empty-state">No jobs configured yet.</div></div>
                 </g:else>
-            </section>
+            </div>
         </div>
     </main>
 </div>
@@ -4626,6 +4658,48 @@
         document.getElementById('partyGstin').value = '';
         document.getElementById('partyAddress').value = '';
         document.getElementById('partySubmitLabel').textContent = 'Save Party';
+    }
+
+    var priceOverviewFilter = 'all';
+    function setPriceOverviewFilter(flt, btnEl) {
+        priceOverviewFilter = flt || 'all';
+        var btns = document.querySelectorAll('.price-flt-btn');
+        for (var i = 0; i < btns.length; i++) {
+            btns[i].classList.remove('primary');
+            btns[i].style.background = '#ffffff';
+            btns[i].style.color = 'var(--slate-600)';
+            btns[i].style.border = '1px solid var(--slate-200)';
+        }
+        if (btnEl) {
+            btnEl.classList.add('primary');
+            btnEl.style.background = '';
+            btnEl.style.color = '';
+            btnEl.style.border = '';
+        }
+        filterPriceOverview();
+    }
+
+    function filterPriceOverview() {
+        var inp = document.getElementById('priceOverviewSearch');
+        var q = inp ? (inp.value || '').toLowerCase().trim() : '';
+        var rows = document.querySelectorAll('#priceOverviewTable tbody tr.price-overview-row');
+        var visible = 0;
+        for (var i = 0; i < rows.length; i++) {
+            var r = rows[i];
+            var mode = r.getAttribute('data-mode');
+            var gst = r.getAttribute('data-gst');
+            var text = r.getAttribute('data-search') || '';
+            var matchFlt = (priceOverviewFilter === 'all') ||
+                           (priceOverviewFilter === 'insource' && mode === 'insource') ||
+                           (priceOverviewFilter === 'outsource' && mode === 'outsource') ||
+                           (priceOverviewFilter === 'gst' && gst === 'true');
+            var matchSearch = (!q || text.indexOf(q) !== -1);
+            var show = matchFlt && matchSearch;
+            r.style.display = show ? '' : 'none';
+            if (show) visible++;
+        }
+        var emptyEl = document.getElementById('priceOverviewEmptyFilter');
+        if (emptyEl) emptyEl.style.display = visible === 0 ? '' : 'none';
     }
 
     var selectedRoutingJobId = '${selectedJob?.id ?: ''}';

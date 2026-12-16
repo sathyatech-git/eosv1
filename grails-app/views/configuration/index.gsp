@@ -4559,15 +4559,18 @@
     }
 
     function openPartyRouterModal() {
-        if (!selectedPartyJobData || !selectedPartyJobData.jobId) {
-            alert('Please select a job from 2. Mapping or 3. Routing first.');
-            return;
-        }
-        document.getElementById('prJobId').value = selectedPartyJobData.jobId;
-        document.getElementById('prBizType').value = selectedPartyJobData.bizLabel;
-        document.getElementById('prJobName').value = selectedPartyJobData.jobLabel;
-        document.getElementById('prServiceRate').value = selectedPartyJobData.serviceRate;
-        document.getElementById('prGstApplied').checked = selectedPartyJobData.gstApplied;
+        var data = selectedPartyJobData || {
+            jobId: '',
+            bizLabel: '',
+            jobLabel: '',
+            serviceRate: '0',
+            gstApplied: false
+        };
+        document.getElementById('prJobId').value = data.jobId || '';
+        document.getElementById('prBizType').value = data.bizLabel || '';
+        document.getElementById('prJobName').value = data.jobLabel || '';
+        document.getElementById('prServiceRate').value = data.serviceRate || '0';
+        document.getElementById('prGstApplied').checked = !!data.gstApplied;
         toggleCfgModal('partyRouterModal', true, 'prServiceRate');
     }
 
@@ -4915,14 +4918,24 @@
                     <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Party</span>
                     <input type="text" class="cfg-inline-input" placeholder="Search party..." oninput="filterPmapPills('.pmap-party-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
                 </div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px;" id="pmapPartyPills">
-                    <g:each in="${partyDetails}" var="pt">
-                        <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
-                                onclick="selectPmapParty(this, '${pt.id}')"
-                                style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease;">
-                            ${pt.partyName}
-                        </button>
-                    </g:each>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <button type="button" onclick="document.getElementById('pmapPartyPills').scrollBy({left:-180, behavior:'smooth'})"
+                            style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; width:28px; height:34px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475569; flex-shrink:0;">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div style="display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; scrollbar-width:none; flex:1;" id="pmapPartyPills">
+                        <g:each in="${partyDetails}" var="pt">
+                            <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
+                                    onclick="selectPmapParty(this, '${pt.id}')"
+                                    style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease; white-space:nowrap; flex-shrink:0;">
+                                ${pt.partyName}
+                            </button>
+                        </g:each>
+                    </div>
+                    <button type="button" onclick="document.getElementById('pmapPartyPills').scrollBy({left:180, behavior:'smooth'})"
+                            style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; width:28px; height:34px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475569; flex-shrink:0;">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
                 </div>
             </div>
 

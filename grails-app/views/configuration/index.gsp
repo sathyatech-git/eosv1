@@ -2117,10 +2117,9 @@
                 </a>
                 <ul id="cfgSubMenu" style="list-style:none; margin:0; padding:4px 0 6px 0; background:rgba(0,0,0,0.16); display:block;">
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
-                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'job', tab: 'master'])}" class="${activeSection == 'job' ? 'active' : ''}" onclick="return switchCfgSection('job', 'master', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-briefcase-fill" style="font-size:13px;"></i> Job Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'party', tab: 'party'])}" class="${activeSection == 'party' ? 'active' : ''}" onclick="return switchCfgSection('party', 'party', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-people-fill" style="font-size:13px;"></i> Party Details</a></li>
-                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'gst'])}" class="${activeSection == 'gst' ? 'active' : ''}" onclick="return switchCfgSection('gst', 'gst', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'gst'])}" class="${activeSection == 'gst' ? 'active' : ''}" onclick="return switchCfgSection('gst', 'gst', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-percent" style="font-size:13px;"></i> Tax Details</a></li>
                 </ul>
             </li>
         </ul>
@@ -2135,13 +2134,13 @@
                     </svg>
                 </button>
                 <div>
-                    <h1 id="cfgPageTitle">${activeSection == 'party' ? 'Party Details' : (activeSection == 'price' ? 'Price Details' : (activeSection == 'gst' ? 'GST Details' : 'Job Details'))}</h1>
+                    <h1 id="cfgPageTitle">${activeSection == 'party' ? 'Party Details' : (activeSection == 'price' ? 'Price Details' : (activeSection == 'gst' ? 'Tax Details' : 'Job Details'))}</h1>
                 </div>
             </div>
             <div class="cfg-top-actions" id="cfgTopActionsBtns" role="group" aria-label="Configuration sections" style="${activeSection == 'price' ? 'display:none;' : ''}">
                 <button type="button" class="cfg-top-btn ${['master', 'party', 'price', 'gst'].contains(activeTab) ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
                     <i class="bi ${activeSection == 'party' ? 'bi-people-fill' : (activeSection == 'price' ? 'bi-currency-rupee' : (activeSection == 'gst' ? 'bi-percent' : 'bi-briefcase-fill'))}"></i>
-                    ${activeSection == 'party' ? 'Party Master' : (activeSection == 'price' ? 'Price Master' : (activeSection == 'gst' ? 'GST Master' : 'Business Master'))}
+                    ${activeSection == 'party' ? 'Party Master' : (activeSection == 'price' ? 'Price Master' : (activeSection == 'gst' ? 'Tax Master' : 'Business Master'))}
                 </button>
                 <button type="button" class="cfg-top-btn ${activeTab == 'mapping' ? 'active' : ''}" id="cfgBtnMapping" onclick="selectCfgTopTab(this, 'Mapping')">
                     <i class="bi bi-diagram-3-fill"></i> Mapping
@@ -2545,7 +2544,7 @@
         </section>
         </div>
 
-        <!-- View 5: Price Details / GST Details (3-Box Layout) -->
+        <!-- View 5: Price Details / Tax Details -->
         <!-- View 5: Price Details (Read-Only Job Overview Table) -->
         <div class="cfg-view-pane ${activeTab == 'price' ? 'active' : ''}" id="cfgViewPrice">
             <section class="cfg-section-card">
@@ -4648,12 +4647,12 @@
         currentCfgSection = sectionKey;
         currentPrimaryTab = (sectionKey === 'party') ? 'party' : (sectionKey === 'price' ? 'price' : (sectionKey === 'gst' ? 'gst' : 'master'));
         var resolvedTab = (sectionKey === 'gst') ? 'gst' : tabKey;
-        var titleMap = { job: 'Job Details', party: 'Party Details', price: 'Price Details', gst: 'GST Details' };
+        var titleMap = { job: 'Job Details', party: 'Party Details', price: 'Price Details', gst: 'Tax Details' };
         var btnMap = {
             job: '<i class="bi bi-briefcase-fill"></i> Business Master',
             party: '<i class="bi bi-people-fill"></i> Party Master',
             price: '<i class="bi bi-currency-rupee"></i> Price Master',
-            gst: '<i class="bi bi-percent"></i> GST Master'
+            gst: '<i class="bi bi-percent"></i> Tax Master'
         };
         var pageTitle = document.getElementById('cfgPageTitle');
         if (pageTitle) pageTitle.textContent = titleMap[sectionKey] || 'Job Details';
@@ -4673,7 +4672,7 @@
         var priceHeading = document.querySelector('#cfgViewPrice .master-panel:nth-child(2) h2');
         if (priceHeading) {
             priceHeading.innerHTML = sectionKey === 'gst'
-                ? '<i class="bi bi-percent"></i> 2. GST Details'
+                ? '<i class="bi bi-percent"></i> 2. Tax Details'
                 : '<i class="bi bi-currency-rupee"></i> 2. Price Details';
         }
         var btns = document.querySelectorAll('.cfg-top-btn');

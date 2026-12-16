@@ -7,63 +7,67 @@ import java.math.RoundingMode
 
 class ConfigurationController {
 
+    AuthService authService
     BusinessTypeService businessTypeService
 
     def index(Long bizId, Long jobId, String tab, String section) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         businessTypeService.ensureSeeded()
-        boolean isAdmin = user.isAdmin()
+        boolean isAdmin = account.isAdmin()
         boolean isMasterAjax = (request.getHeader('X-Requested-With') == 'XMLHttpRequest')
 
         List<BusinessTypeConfig> businessTypes = businessTypeService.listActiveConfigs()
         BusinessTypeConfig selectedBiz = bizId ? businessTypes.find { it.id == bizId } : null
 
-        List<JobNameConfig> routingJobs = JobNameConfig.createCriteria().list {
+        List<BusinessJobMapping> allMappings = BusinessJobMapping.createCriteria().list {
             eq('active', true)
             fetchMode('businessType', FetchMode.JOIN)
-        } as List<JobNameConfig>
-        routingJobs.sort { JobNameConfig a, JobNameConfig b ->
-            ((a.businessType?.displayOrder ?: 9999) <=> (b.businessType?.displayOrder ?: 9999)) ?:
-            ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?:
-            (a.id <=> b.id)
-        }
+            fetchMode('jobName', FetchMode.JOIN)
+        } as List<BusinessJobMapping>
+
+        List<BusinessJobMapping> activeMappings = allMappings
+            .findAll { it.businessType?.active == true && it.jobName?.active == true }
+            .sort { BusinessJobMapping a, BusinessJobMapping b ->
+                ((a.businessType?.displayOrder ?: 9999) <=> (b.businessType?.displayOrder ?: 9999)) ?:
+                ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?:
+                (a.id <=> b.id)
+            }
 
         Map<Long, Integer> jobNameCounts = [:]
         List<JobNameConfig> jobNames = []
-        List<JobNameConfig> unmappedJobs = []
-        List<JobNameConfig> mappedJobs = []
-        routingJobs.each { JobNameConfig jn ->
-            Long btId = jn.businessType?.id
-            if (btId != null) {
-                jobNameCounts[btId] = (jobNameCounts[btId] ?: 0) + 1
-                if (selectedBiz && btId == selectedBiz.id) {
-                    jobNames << jn
-                }
-                if (!isMasterAjax) {
-                    mappedJobs << jn
-                }
-            } else if (!isMasterAjax) {
-                unmappedJobs << jn
-            }
-        }
-        if (!isMasterAjax) {
-            unmappedJobs.sort { JobNameConfig a, JobNameConfig b ->
-                ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?: (a.id <=> b.id)
+        Set<Long> mappedJobIds = new LinkedHashSet<>()
+        Map<Long, List<BusinessTypeConfig>> bizByJobId = [:].withDefault { [] }
+
+        activeMappings.each { BusinessJobMapping bjm ->
+            Long btId = bjm.businessType.id
+            Long jId = bjm.jobName.id
+            jobNameCounts[btId] = (jobNameCounts[btId] ?: 0) + 1
+            mappedJobIds.add(jId)
+            bizByJobId[jId] << bjm.businessType
+            if (selectedBiz && btId == selectedBiz.id) {
+                jobNames << bjm.jobName
             }
         }
 
         JobNameConfig selectedJob = jobId ? jobNames.find { it.id == jobId } : null
-        String activeTab = ['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master'
-        String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (activeTab == 'party' ? 'party' : (activeTab == 'price' ? 'price' : 'job'))
-        String roleTitle = isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
+        String activeSection = ['job', 'party', 'price', 'gst'].contains(section) ? section : (['party', 'price', 'gst'].contains(tab) ? tab : 'job')
+        String activeTab = (activeSection == 'gst')
+            ? 'gst'
+            : (['master', 'mapping', 'routing', 'party', 'price'].contains(tab) ? tab : 'master')
+        String roleTitle = isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer')
+        User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
+        String storeName = shopUser?.shopName
+            ?: EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName
+            ?: User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName
+            ?: 'E-Sevai Store'
 
         if (isMasterAjax) {
             render(view: 'index', model: [
-                user: user,
-                shop: user.shop,
-                storeName: user.shop?.shopName ?: 'E-Sevai Store',
+                user: account,
+                shop: shopUser,
+                storeName: storeName,
                 isAdmin: isAdmin,
                 roleTitle: roleTitle,
                 activeSection: activeSection,
@@ -75,49 +79,38 @@ class ConfigurationController {
                 unmappedJobs: [],
                 mappedJobs: [],
                 routingJobs: [],
+                bizLabelsByJobId: [:],
                 routingPayloads: [],
                 partyDetails: [],
-                partyJobMappings: [],
-                priceMasters: [],
                 jobNameCounts: jobNameCounts
             ])
             return
         }
 
-        List<PriceMaster> priceMasters = PriceMaster.createCriteria().list {
-            fetchMode('jobNameConfig', FetchMode.JOIN)
-        } as List<PriceMaster>
-        List<PartyJobMapping> partyJobMappings = PartyJobMapping.createCriteria().list {
-            fetchMode('party', FetchMode.JOIN)
-            fetchMode('jobNameConfig', FetchMode.JOIN)
-        } as List<PartyJobMapping>
-        List<ServiceRateMapping> defaultRateMappings = ServiceRateMapping.createCriteria().list {
+        List<JobNameConfig> routingJobs = JobNameConfig.createCriteria().list {
             eq('active', true)
-            isNull('thirdParty')
-            fetchMode('gstMapping', FetchMode.JOIN)
-        } as List<ServiceRateMapping>
-        Map<String, ServiceRateMapping> srmByLabel = [:]
-        defaultRateMappings.each { ServiceRateMapping srm ->
-            if (srm.serviceName && !srmByLabel.containsKey(srm.serviceName)) {
-                srmByLabel[srm.serviceName] = srm
-            }
+            fetchMode('mayyam', FetchMode.JOIN)
+        } as List<JobNameConfig>
+        routingJobs.sort { JobNameConfig a, JobNameConfig b ->
+            ((bizByJobId[a.id]?.getAt(0)?.displayOrder ?: 9999) <=> (bizByJobId[b.id]?.getAt(0)?.displayOrder ?: 9999)) ?:
+            ((a.displayOrder ?: 0) <=> (b.displayOrder ?: 0)) ?:
+            (a.id <=> b.id)
         }
 
-        String storeName = user.shop?.shopName ?: ESevaiShop.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName ?: ESevaiShop.list([max: 1, sort: 'id', order: 'asc'])?.getAt(0)?.shopName ?: 'E-Sevai Store'
-        Map<Long, PriceMaster> pmByJobId = priceMasters.findAll { it.jobNameConfig?.id }.collectEntries { [(it.jobNameConfig.id): it] }
-        Map<Long, List<String>> mappedPartiesByJobId = [:].withDefault { [] }
-        partyJobMappings.each { PartyJobMapping pjm ->
-            if (pjm.jobNameConfig?.id && pjm.party?.partyName) {
-                mappedPartiesByJobId[pjm.jobNameConfig.id] << pjm.party.partyName
-            }
+        List<JobNameConfig> unmappedJobs = routingJobs.findAll { !mappedJobIds.contains(it.id) }
+        Map<Long, String> bizLabelsByJobId = [:]
+        routingJobs.each { JobNameConfig rj ->
+            List<BusinessTypeConfig> bts = bizByJobId[rj.id]
+            bizLabelsByJobId[rj.id] = bts ? bts.collect { it.label }.unique().join(', ') : 'Unmapped'
         }
+
         List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
-            buildJobRoutingPayload(rj, pmByJobId[rj.id], mappedPartiesByJobId[rj.id], srmByLabel[rj.label])
+            buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id])
         }
 
         render(view: 'index', model: [
-            user: user,
-            shop: user.shop,
+            user: account,
+            shop: shopUser,
             storeName: storeName,
             isAdmin: isAdmin,
             roleTitle: roleTitle,
@@ -128,31 +121,23 @@ class ConfigurationController {
             jobNames: jobNames,
             selectedJob: selectedJob,
             unmappedJobs: unmappedJobs,
-            mappedJobs: mappedJobs,
+            mappedJobs: activeMappings,
             routingJobs: routingJobs,
+            bizLabelsByJobId: bizLabelsByJobId,
             routingPayloads: routingPayloads,
-            partyDetails: PartyDetail.list(sort: 'partyName', order: 'asc'),
-            partyJobMappings: partyJobMappings,
-            priceMasters: priceMasters,
+            partyDetails: EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc']),
             jobNameCounts: jobNameCounts
         ])
     }
 
     @Transactional
     def saveMaster() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Map result = businessTypeService.saveBusinessMaster(params)
         if (result.success) {
             BusinessTypeConfig cfg = result.config as BusinessTypeConfig
-            new AuditLog(
-                user: user,
-                action: 'BUSINESS_MASTER_SAVED',
-                entityName: cfg ? 'BusinessTypeConfig' : 'JobNameConfig',
-                entityId: cfg?.id,
-                details: "User [${user.username}] saved Business Master: ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
             Map redir = [section: 'job', tab: 'master']
             if (cfg?.id) redir.bizId = cfg.id
@@ -165,10 +150,14 @@ class ConfigurationController {
 
     @Transactional
     def mapJob() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
-        Map result = businessTypeService.mapJobNameToBusinessType(params.long('jobId'), params.long('businessTypeId'))
+        Map result = businessTypeService.mapJobNameToBusinessType(
+            params.long('jobId'),
+            params.long('businessTypeId'),
+            params.long('mappingId')
+        )
         if (result.success) {
             flash.message = result.message
         } else {
@@ -179,18 +168,11 @@ class ConfigurationController {
 
     @Transactional
     def unmapJob(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
-        Map result = businessTypeService.unmapJobName(id)
+        Map result = businessTypeService.unmapJobName(id, params.long('bizId'), params.long('mappingId'))
         if (result.success) {
-            new AuditLog(
-                user: user,
-                action: 'JOB_NAME_UNMAPPED',
-                entityName: 'JobNameConfig',
-                entityId: id,
-                details: "User [${user.username}] ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
@@ -207,8 +189,8 @@ class ConfigurationController {
 
     @Transactional
     def saveMappingModal() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         String mode = (params.mode ?: 'new').toString().trim().toLowerCase()
         Long bizId = params.long('businessTypeId')
@@ -231,7 +213,7 @@ class ConfigurationController {
         String lastErr = null
         if (mode == 'exist') {
             jobIdList.each { Long jId ->
-                Map res = businessTypeService.unmapJobName(jId)
+                Map res = businessTypeService.unmapJobName(jId, bizId)
                 if (res.success) successCount++
                 else lastErr = res.message
             }
@@ -262,8 +244,7 @@ class ConfigurationController {
     }
 
     def fetchJobRoutingDetails(Long jobId) {
-        User sessionUser = session.loggedInUser as User
-        if (!sessionUser?.id) {
+        if (!resolveCurrentAccount(false)) {
             render([success: false, message: 'Unauthorized'] as JSON)
             return
         }
@@ -272,139 +253,71 @@ class ConfigurationController {
             render([success: false, message: 'Job not found'] as JSON)
             return
         }
-        PriceMaster pm = PriceMaster.findByJobNameConfig(rj)
-        List<String> mappedParties = PartyJobMapping.findAllByJobNameConfig(rj)*.party*.partyName?.findAll { it } ?: []
-        ServiceRateMapping srm = rj?.label
-            ? ServiceRateMapping.findByServiceNameAndThirdPartyIsNullAndActive(rj.label, true)
-            : null
-        Map payload = buildJobRoutingPayload(rj, pm, mappedParties, srm)
+        BusinessTypeConfig firstBiz = BusinessJobMapping.findByJobNameAndActive(rj, true)?.businessType
+        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped')
         render(([success: true, data: payload] as JSON))
     }
 
-    private Map buildJobRoutingPayload(JobNameConfig rj, PriceMaster pmEntry, List<String> mappedParties, ServiceRateMapping srm = null) {
-
-        BigDecimal svcRate = (rj.defaultFee != null && rj.defaultFee > 0)
-            ? rj.defaultFee
-            : ((pmEntry?.fixRate != null && pmEntry.fixRate > 0)
-                ? pmEntry.fixRate
-                : (srm?.basePrice ?: (rj.defaultFee ?: 0.00G)))
-
+    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText) {
+        BigDecimal svcRate = (rj.defaultFee ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
         BigDecimal partyRate = (rj.partyRate != null && rj.partyRate > 0)
             ? rj.partyRate
             : ((rj.serviceCharge != null && rj.serviceCharge > 0) ? rj.serviceCharge : 0.00G)
 
-        BigDecimal pmSgst = 0.00G
-        BigDecimal pmIgst = 0.00G
-        BigDecimal pmCgst = 0.00G
-        if (pmEntry?.gstPercent != null && pmEntry.gstPercent > 0) {
-            if (pmEntry.igst != null && pmEntry.igst > 0) {
-                pmIgst = pmEntry.gstPercent.setScale(2, RoundingMode.HALF_UP)
-            } else {
-                pmCgst = (pmEntry.gstPercent / 2.0G).setScale(2, RoundingMode.HALF_UP)
-                pmSgst = (pmEntry.gstPercent - pmCgst).setScale(2, RoundingMode.HALF_UP)
-            }
-        } else if (srm?.gstMapping?.gstPercent != null && srm.gstMapping.gstPercent > 0) {
-            BigDecimal c = (srm.gstMapping.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-            BigDecimal s = (srm.gstMapping.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-            if ((c + s) > 0) {
-                pmCgst = c
-                pmSgst = s
-            } else {
-                pmIgst = srm.gstMapping.gstPercent.setScale(2, RoundingMode.HALF_UP)
-            }
-        }
+        BigDecimal sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+        boolean gstApplied = (rj.gstApplied == true)
 
-        boolean hasSavedTaxPct = (rj.sgstPercent != null && rj.sgstPercent > 0) ||
-            (rj.igstPercent != null && rj.igstPercent > 0) ||
-            (rj.cgstPercent != null && rj.cgstPercent > 0)
-
-        BigDecimal sgst = 0.00G
-        BigDecimal igst = 0.00G
-        BigDecimal cgst = 0.00G
-        boolean gstApplied
-
-        if (rj.routingConfigured == true) {
-            gstApplied = (rj.gstApplied == true)
-            if (gstApplied && !hasSavedTaxPct && (pmSgst + pmIgst + pmCgst) > 0) {
-                sgst = pmSgst
-                igst = pmIgst
-                cgst = pmCgst
-            } else {
-                sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-                igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-                cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-            }
-        } else {
-            sgst = pmSgst
-            igst = pmIgst
-            cgst = pmCgst
-            gstApplied = ((sgst + igst + cgst) > 0) || (rj.gstApplied == true)
-        }
+        String partyDisplay = rj.mayyam?.partyName ?: rj.partnerName ?: ''
+        List<String> mappedParties = partyDisplay ? [partyDisplay] : []
 
         return [
             id: rj.id?.toString(),
             label: rj.label ?: '',
-            bizId: rj.businessType?.id ? rj.businessType.id.toString() : '',
-            bizLabel: rj.businessType?.label ?: '',
+            bizId: firstBiz?.id ? firstBiz.id.toString() : '',
+            bizLabel: bizLabelText ?: 'Unmapped',
             routingType: (rj.routingType ?: 'INSOURCE').toUpperCase(),
-            partnerName: rj.partnerName ?: '',
-            serviceRate: svcRate.setScale(2, RoundingMode.HALF_UP),
+            partnerName: partyDisplay,
+            serviceRate: svcRate,
             partyRate: partyRate.setScale(2, RoundingMode.HALF_UP),
             gstApplied: gstApplied,
             sgstPercent: sgst,
             igstPercent: igst,
             cgstPercent: cgst,
-            pmSgst: pmSgst,
-            pmIgst: pmIgst,
-            pmCgst: pmCgst,
-            mappedParties: mappedParties ?: []
+            mappedParties: mappedParties
         ]
     }
 
     @Transactional
     def saveRouting() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Map result = businessTypeService.updateJobRouting(params.long('jobId'), params)
         JobNameConfig jobCfg = result.jobName as JobNameConfig
         if (result.success) {
-            new AuditLog(
-                user: user,
-                action: 'JOB_ROUTING_UPDATED',
-                entityName: 'JobNameConfig',
-                entityId: jobCfg?.id,
-                details: "User [${user.username}] ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
         }
         Map redir = [section: params.section ?: 'job', tab: 'master']
-        if (jobCfg?.businessType?.id) redir.bizId = jobCfg.businessType.id
-        else if (params.long('businessTypeId')) redir.bizId = params.long('businessTypeId')
+        Long bizIdParam = params.long('businessTypeId') ?: (jobCfg ? BusinessJobMapping.findByJobNameAndActive(jobCfg, true)?.businessType?.id : null)
+        if (bizIdParam) redir.bizId = bizIdParam
         if (jobCfg?.id) redir.jobId = jobCfg.id
         redirect(action: 'index', params: redir)
     }
 
     @Transactional
     def save() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Long editId = params.long('id')
         String masterType = params.masterType?.toString()?.trim()?.toUpperCase()
         if (editId && masterType == 'JOB_NAME') {
             Map convResult = businessTypeService.convertBusinessTypeToJobName(editId, params)
             if (convResult.success) {
-                JobNameConfig jn = convResult.jobName as JobNameConfig
-                new AuditLog(
-                    user: user,
-                    action: 'BUSINESS_TYPE_CONVERTED_TO_JOB',
-                    entityName: 'JobNameConfig',
-                    entityId: jn?.id,
-                    details: "User [${user.username}] ${convResult.message}"
-                ).save(flush: true)
                 flash.message = convResult.message
             } else {
                 flash.error = convResult.message
@@ -416,13 +329,6 @@ class ConfigurationController {
         Map result = editId ? businessTypeService.updateBusinessType(editId, params) : businessTypeService.addBusinessType(params)
         if (result.success) {
             BusinessTypeConfig cfg = result.config as BusinessTypeConfig
-            new AuditLog(
-                user: user,
-                action: editId ? 'BUSINESS_TYPE_UPDATED' : 'BUSINESS_TYPE_CONFIGURED',
-                entityName: 'BusinessTypeConfig',
-                entityId: cfg?.id,
-                details: "User [${user.username}] ${editId ? 'updated' : 'added'} business type [${cfg?.code}] (${cfg?.label})."
-            ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: cfg?.id])
         } else {
@@ -433,18 +339,11 @@ class ConfigurationController {
 
     @Transactional
     def delete(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Map result = businessTypeService.removeBusinessType(id)
         if (result.success) {
-            new AuditLog(
-                user: user,
-                action: 'BUSINESS_TYPE_REMOVED',
-                entityName: 'BusinessTypeConfig',
-                entityId: id,
-                details: "User [${user.username}] removed business type id [${id}]. ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
@@ -454,21 +353,14 @@ class ConfigurationController {
 
     @Transactional
     def saveJobName() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Long editId = params.long('id')
         Map result = editId ? businessTypeService.updateJobName(editId, params) : businessTypeService.addJobName(params)
         if (result.success) {
             JobNameConfig jn = result.jobName as JobNameConfig
             BusinessTypeConfig bt = result.businessType as BusinessTypeConfig
-            new AuditLog(
-                user: user,
-                action: editId ? 'JOB_NAME_UPDATED' : 'JOB_NAME_CONFIGURED',
-                entityName: 'JobNameConfig',
-                entityId: jn?.id,
-                details: "User [${user.username}] ${editId ? 'updated' : 'added'} job name [${jn?.label}] under [${bt?.label}]."
-            ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: bt?.id, jobId: jn?.id])
         } else {
@@ -482,18 +374,11 @@ class ConfigurationController {
 
     @Transactional
     def deleteJobName(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Map result = businessTypeService.removeJobName(id)
         if (result.success) {
-            new AuditLog(
-                user: user,
-                action: 'JOB_NAME_REMOVED',
-                entityName: 'JobNameConfig',
-                entityId: id,
-                details: "User [${user.username}] removed job name id [${id}]. ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
@@ -507,20 +392,12 @@ class ConfigurationController {
 
     @Transactional
     def saveField() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Long editId = params.long('id')
         Map result = editId ? businessTypeService.updateJobField(editId, params) : businessTypeService.addJobField(params)
         if (result.success) {
-            JobFieldConfig jf = result.field as JobFieldConfig
-            new AuditLog(
-                user: user,
-                action: editId ? 'JOB_FIELD_UPDATED' : 'JOB_FIELD_CONFIGURED',
-                entityName: 'JobFieldConfig',
-                entityId: jf?.id,
-                details: "User [${user.username}] ${editId ? 'updated' : 'added'} input field [${jf?.fieldLabel}] (${jf?.fieldType})."
-            ).save(flush: true)
             flash.message = result.message
             redirect(action: 'index', params: [bizId: result.businessTypeId, jobId: result.jobNameId])
         } else {
@@ -531,18 +408,11 @@ class ConfigurationController {
 
     @Transactional
     def deleteField(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         Map result = businessTypeService.removeJobField(id)
         if (result.success) {
-            new AuditLog(
-                user: user,
-                action: 'JOB_FIELD_REMOVED',
-                entityName: 'JobFieldConfig',
-                entityId: id,
-                details: "User [${user.username}] removed input field id [${id}]. ${result.message}"
-            ).save(flush: true)
             flash.message = result.message
         } else {
             flash.error = result.message
@@ -555,53 +425,68 @@ class ConfigurationController {
 
     @Transactional
     def saveParty() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
-        PartyDetail party = params.id ? PartyDetail.get(params.long('id')) : new PartyDetail()
-        if (!party) {
-            flash.error = 'Party not found.'
-            redirect(action: 'index', params: [tab: 'party'])
+        EsevaiMayyam mayyam = params.id ? EsevaiMayyam.get(params.long('id')) : new EsevaiMayyam()
+        if (!mayyam) {
+            flash.error = 'E-Sevai Mayyam record not found.'
+            redirect(action: 'index', params: [tab: 'party', section: 'party'])
             return
         }
 
-        party.partyName = params.partyName?.toString()?.trim()
-        party.contactPerson = params.contactPerson?.toString()?.trim() ?: null
-        party.mobileNumber = params.mobileNumber?.toString()?.trim()
-        party.email = params.email?.toString()?.trim() ?: null
-        party.address = params.address?.toString()?.trim() ?: null
-        party.gstin = params.gstin?.toString()?.trim()?.toUpperCase() ?: null
-        party.notes = params.notes?.toString()?.trim() ?: null
-        party.active = params.active == null ? true : params.boolean('active')
+        String requestedType = params.mayyamType?.toString()?.trim()?.toUpperCase()
+        mayyam.mayyamType = ['INSOURCE', 'OUTSOURCE'].contains(requestedType) ? requestedType : (mayyam.mayyamType ?: 'OUTSOURCE')
+        mayyam.partyName = params.partyName?.toString()?.trim()
+        mayyam.contactPerson = params.contactPerson?.toString()?.trim() ?: null
+        mayyam.mobileNumber = params.mobileNumber?.toString()?.trim() ?: null
+        mayyam.email = params.email?.toString()?.trim() ?: null
+        mayyam.address = params.address?.toString()?.trim() ?: null
+        mayyam.gstin = params.gstin?.toString()?.trim()?.toUpperCase() ?: null
+        mayyam.notes = params.notes?.toString()?.trim() ?: null
+        mayyam.active = params.active == null ? true : params.boolean('active')
 
-        if (party.save(flush: true)) {
-            flash.message = "Party '${party.partyName}' saved."
+        if (mayyam.save(flush: true)) {
+            JobNameConfig.findAllByMayyam(mayyam).each { JobNameConfig jcfg ->
+                jcfg.partnerName = mayyam.partyName
+                jcfg.routingType = mayyam.mayyamType
+                jcfg.save(flush: true)
+            }
+            flash.message = "E-Sevai Mayyam '${mayyam.partyName}' saved."
         } else {
-            flash.error = party.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
+            flash.error = mayyam.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
         }
         redirect(action: 'index', params: [tab: 'party', section: 'party'])
     }
 
     @Transactional
     def deleteParty(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
-        PartyDetail party = id ? PartyDetail.get(id) : null
-        if (party) {
-            String name = party.partyName
-            party.delete(flush: true)
-            flash.message = "Party '${name}' deleted."
+        EsevaiMayyam mayyam = id ? EsevaiMayyam.get(id) : null
+        if (mayyam) {
+            String name = mayyam.partyName
+            JobNameConfig.findAllByMayyam(mayyam).each { JobNameConfig jcfg ->
+                jcfg.mayyam = null
+                if (jcfg.partnerName == name) {
+                    jcfg.partnerName = null
+                    jcfg.routingType = 'INSOURCE'
+                }
+                jcfg.save(flush: true)
+            }
+            mayyam.delete(flush: true)
+            flash.message = "E-Sevai Mayyam '${name}' deleted."
         } else {
-            flash.error = 'Party not found.'
+            flash.error = 'E-Sevai Mayyam record not found.'
         }
         redirect(action: 'index', params: [tab: 'party', section: 'party'])
     }
 
     @Transactional
     def savePartyMapping() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         JobNameConfig jobCfg = params.long('jobId') ? JobNameConfig.get(params.long('jobId')) : null
         if (!jobCfg) {
@@ -610,32 +495,29 @@ class ConfigurationController {
             return
         }
 
-        PartyJobMapping.where { jobNameConfig == jobCfg }.deleteAll()
         List<Long> partyIds = params.list('partyIds').findAll { it }.collect { it.toLong() }
-        List<String> mappedNames = []
-        partyIds.each { Long pid ->
-            PartyDetail pt = PartyDetail.get(pid)
-            if (pt) {
-                new PartyJobMapping(party: pt, jobNameConfig: jobCfg).save(flush: true)
-                mappedNames << pt.partyName
-            }
-        }
-
-        jobCfg.partnerName = mappedNames ? mappedNames.join(', ') : null
-        if (mappedNames) {
-            jobCfg.routingType = 'OUTSOURCE'
+        EsevaiMayyam pt = partyIds ? EsevaiMayyam.get(partyIds[0]) : null
+        if (pt) {
+            jobCfg.mayyam = pt
+            jobCfg.partnerName = pt.partyName
+            jobCfg.routingType = (pt.mayyamType == 'INSOURCE') ? 'INSOURCE' : 'OUTSOURCE'
+            flash.message = "Mapped '${jobCfg.label}' to ${pt.partyName}."
+        } else {
+            jobCfg.mayyam = null
+            jobCfg.partnerName = null
+            jobCfg.routingType = 'INSOURCE'
+            flash.message = "Unmapped '${jobCfg.label}'."
         }
         jobCfg.save(flush: true)
-        flash.message = mappedNames ? "Mapped '${jobCfg.label}' to ${mappedNames.join(', ')}." : "Unmapped '${jobCfg.label}'."
         redirect(action: 'index', params: [section: 'party', tab: params.returnTab ?: 'party'])
     }
 
     @Transactional
     def savePartyMappingBatch() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
-        PartyDetail pt = params.long('partyId') ? PartyDetail.get(params.long('partyId')) : null
+        EsevaiMayyam pt = params.long('partyId') ? EsevaiMayyam.get(params.long('partyId')) : null
         if (!pt) {
             flash.error = 'Please select a party.'
             redirect(action: 'index', params: [section: 'party', tab: 'party'])
@@ -644,28 +526,24 @@ class ConfigurationController {
 
         String mode = params.mode?.toString()?.toLowerCase() ?: 'new'
         List<Long> jobIds = params.list('jobIds').findAll { it }.collect { it.toLong() }
-        Set<Long> affectedJobIds = new LinkedHashSet<>(jobIds)
 
         if (mode == 'exist') {
-            PartyJobMapping.findAllByParty(pt).each {
-                if (it.jobNameConfig?.id) affectedJobIds.add(it.jobNameConfig.id)
+            JobNameConfig.findAllByMayyam(pt).each { JobNameConfig existingJob ->
+                if (!jobIds.contains(existingJob.id)) {
+                    existingJob.mayyam = null
+                    existingJob.partnerName = null
+                    existingJob.routingType = 'INSOURCE'
+                    existingJob.save(flush: true)
+                }
             }
-            PartyJobMapping.where { party == pt }.deleteAll()
         }
 
         jobIds.each { Long jid ->
             JobNameConfig jcfg = JobNameConfig.get(jid)
-            if (jcfg && !PartyJobMapping.findByPartyAndJobNameConfig(pt, jcfg)) {
-                new PartyJobMapping(party: pt, jobNameConfig: jcfg).save(flush: true)
-            }
-        }
-
-        affectedJobIds.each { Long jid ->
-            JobNameConfig jcfg = JobNameConfig.get(jid)
             if (jcfg) {
-                List<String> names = PartyJobMapping.findAllByJobNameConfig(jcfg)*.party*.partyName
-                jcfg.partnerName = names ? names.join(', ') : null
-                if (names) jcfg.routingType = 'OUTSOURCE'
+                jcfg.mayyam = pt
+                jcfg.partnerName = pt.partyName
+                jcfg.routingType = (pt.mayyamType == 'INSOURCE') ? 'INSOURCE' : 'OUTSOURCE'
                 jcfg.save(flush: true)
             }
         }
@@ -676,8 +554,8 @@ class ConfigurationController {
 
     @Transactional
     def savePartyRouter() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         JobNameConfig jobCfg = params.long('jobId') ? JobNameConfig.get(params.long('jobId')) : null
         if (!jobCfg) {
@@ -694,81 +572,12 @@ class ConfigurationController {
         redirect(action: 'index', params: [section: 'party', tab: 'party'])
     }
 
-    @Transactional
-    def savePriceMaster() {
-        User user = resolveCurrentUser()
-        if (!user) return
-
-        Long jobId = params.long('jobNameConfigId')
-        JobNameConfig jobCfg = jobId ? JobNameConfig.get(jobId) : null
-        if (!jobCfg) {
-            flash.error = 'Please select a valid Job Name.'
-            redirect(action: 'index', params: [tab: 'price'])
-            return
-        }
-
-        PriceMaster pm = params.id ? PriceMaster.get(params.long('id')) : (PriceMaster.findByJobNameConfig(jobCfg) ?: new PriceMaster())
-        pm.jobNameConfig = jobCfg
-
-        BigDecimal fixRate = params.fixRate ? new BigDecimal(params.fixRate.toString()) : 0.00G
-        BigDecimal gstPct = params.gstPercent ? new BigDecimal(params.gstPercent.toString()) : 0.00G
-        String taxType = params.taxType?.toString()?.toUpperCase() ?: 'CGST_SGST'
-
-        BigDecimal gstVal = (fixRate * gstPct / 100.0G).setScale(2, java.math.RoundingMode.HALF_UP)
-        BigDecimal cgstVal = 0.00G
-        BigDecimal sgstVal = 0.00G
-        BigDecimal igstVal = 0.00G
-
-        if (taxType == 'IGST') {
-            igstVal = gstVal
-        } else {
-            cgstVal = (gstVal / 2.0G).setScale(2, java.math.RoundingMode.HALF_UP)
-            sgstVal = gstVal - cgstVal
-        }
-        BigDecimal grandTotal = (fixRate + gstVal).setScale(2, java.math.RoundingMode.HALF_UP)
-
-        pm.fixRate = fixRate.setScale(2, java.math.RoundingMode.HALF_UP)
-        pm.gstPercent = gstPct.setScale(2, java.math.RoundingMode.HALF_UP)
-        pm.gstValue = gstVal
-        pm.cgst = cgstVal
-        pm.sgst = sgstVal
-        pm.igst = igstVal
-        pm.grandTotal = grandTotal
-        pm.active = params.active == null ? true : params.boolean('active')
-
-        if (pm.save(flush: true)) {
-            flash.message = "Price Master saved for '${jobCfg.label}'."
-        } else {
-            flash.error = pm.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
-        }
-        redirect(action: 'index', params: [tab: 'price'])
-    }
-
-    @Transactional
-    def deletePriceMaster(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
-
-        PriceMaster pm = id ? PriceMaster.get(id) : null
-        if (pm) {
-            pm.delete(flush: true)
-            flash.message = 'Price Master entry deleted.'
-        } else {
-            flash.error = 'Price Master entry not found.'
-        }
-        redirect(action: 'index', params: [tab: 'price'])
-    }
-
-    private User resolveCurrentUser() {
-        User sessionUser = session.loggedInUser as User
-        User user = sessionUser?.id ? User.createCriteria().get {
-            idEq(sessionUser.id)
-            fetchMode('shop', FetchMode.JOIN)
-        } as User : null
-        if (!user) {
+    private def resolveCurrentAccount(boolean redirectOnMissing = true) {
+        def account = authService.resolveSessionAccount(session)
+        if (!account && redirectOnMissing) {
             redirect(controller: 'auth', action: 'login')
             return null
         }
-        return user
+        return account
     }
 }

@@ -3,10 +3,9 @@ package com.esevai
 class JobNameConfig implements Serializable {
 
     static mapping = {
-        table 'job_name_config'
+        table 'job_name'
     }
 
-    static belongsTo = [businessType: BusinessTypeConfig]
     static hasMany = [fields: JobFieldConfig]
 
     String code
@@ -14,6 +13,7 @@ class JobNameConfig implements Serializable {
     String description
     BigDecimal defaultFee = 0.00
     String routingType = 'INSOURCE' // 'INSOURCE' or 'OUTSOURCE'
+    EsevaiMayyam mayyam
     String partnerName
     BigDecimal serviceCharge = 0.00
     BigDecimal partyRate = 0.00
@@ -29,12 +29,12 @@ class JobNameConfig implements Serializable {
     Date lastUpdated
 
     static constraints = {
-        businessType nullable: true
         code blank: false, maxSize: 80
         label blank: false, maxSize: 120
         description nullable: true, blank: true, maxSize: 160
         defaultFee nullable: false, min: 0.0
         routingType blank: false, inList: ['INSOURCE', 'OUTSOURCE']
+        mayyam nullable: true
         partnerName nullable: true, blank: true, maxSize: 160
         serviceCharge nullable: true, min: 0.0
         partyRate nullable: true, min: 0.0

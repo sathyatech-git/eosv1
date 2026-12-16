@@ -1126,8 +1126,8 @@
                                                 <div class="mono" style="font-size: 11.5px; color: var(--slate-500);">${s.shopCode}</div>
                                             </td>
                                             <td>
-                                                <div style="font-weight: 600;">${s.ownerName}</div>
-                                                <div style="font-size: 12px; color: var(--slate-500);">${s.contactEmail ?: '-'} &bull; ${s.contactMobile ?: '-'}</div>
+                                                <div style="font-weight: 600;">${s.fullName}</div>
+                                                <div style="font-size: 12px; color: var(--slate-500);">${s.email ?: '-'} &bull; ${s.mobile ?: '-'}</div>
                                             </td>
                                             <td>
                                                 <span class="status-pill ${s.approvalStatus == 'PENDING' ? 'pending' : (s.approvalStatus == 'REJECTED' ? 'rejected' : '')}">

@@ -11,98 +11,53 @@ class User implements Serializable {
     String fullName
     String email
     String mobile
-    String status = 'ACTIVE' // 'ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'LOCKED', 'DISABLED'
-    String userType = 'USER' // 'ADMIN' (Admin), 'USER' (Agent / E-Sevai Shop Owner), 'CUSTOMER' (Customer / Shop Staff)
+    String userType = 'USER' // 'USER' (Agent / E-Sevai Shop Owner), 'CUSTOMER' (Citizen / Customer)
+    Boolean permitted = false
+    String approvalStatus = 'PENDING' // 'PENDING', 'APPROVED', 'REJECTED'
+    String status = 'PENDING_APPROVAL' // 'ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'LOCKED', 'DISABLED'
 
-    // Account Activation & Onboarding (Section 1 of Flowchart)
-    String activationToken
-    Date activationTokenExpiry
-    Boolean isProfileCompleted = false
+    // E-Sevai Center / Registration Details
+    String shopName
+    String shopCode
+    String licenseNumber
+    String address
+    String district
+    String pincode
+    String subscriptionPlan = 'STANDARD'
+    String rejectionReason
 
-    // Security & 2FA / Session Timeout
-    Boolean twoFactorEnabled = false
-    String twoFactorMethod = 'EMAIL' // 'EMAIL', 'MOBILE'
-    Boolean requireOtpOnLogin = false
-    String loginOtp
-    Date loginOtpExpiry
     Integer failedLoginAttempts = 0
-    Date lastLogin
     Date lockedUntil
-
-    // User Preferences
-    String preferredLanguage = 'en'
-    String themePreference = 'DARK' // 'DARK', 'LIGHT'
+    Date lastLogin
 
     Date dateCreated
     Date lastUpdated
 
-    static belongsTo = [shop: ESevaiShop]
-    static hasMany = [roles: Role]
-
-    // Spring Security Core integration
-    Set<Role> getAuthorities() {
-        (UserRole.executeQuery('select ur.role from UserRole ur where ur.user = :u', [u: this]) ?: []) as Set<Role>
-    }
-
-    boolean isEnabled() {
-        status == 'ACTIVE'
-    }
-
-    boolean isAccountExpired() {
-        false
-    }
-
-    boolean isAccountLocked() {
-        status == 'LOCKED'
-    }
-
-    boolean isPasswordExpired() {
-        false
-    }
-
-    boolean isAdmin() {
-        if (username == 'admin' || userType == 'ADMIN') return true
-        if (userType) return false
-        authorities.any { it.name == 'ADMIN' || it.authority == 'ROLE_ADMIN' }
-    }
-
-    boolean isShopOwner() {
-        if (userType == 'USER') return true
-        if (userType) return false
-        authorities.any { it.name == 'USER' || it.authority == 'ROLE_USER' }
-    }
-
-    boolean isEmployee() {
-        if (userType == 'CUSTOMER') return true
-        if (userType) return false
-        authorities.any { it.name == 'CUSTOMER' || it.authority == 'ROLE_CUSTOMER' }
-    }
-
-    boolean isCustomer() {
-        userType == 'CUSTOMER' && !shop
-    }
+    boolean isAdmin() { false }
+    boolean isShopOwner() { userType == 'USER' }
+    boolean isEmployee() { false }
+    boolean isCustomer() { userType == 'CUSTOMER' }
 
     static constraints = {
-        username blank: false, unique: true
+        username blank: false, unique: true, maxSize: 150
         passwordHash nullable: true
-        fullName nullable: true
-        email nullable: true, email: true
-        mobile nullable: true
+        fullName nullable: true, maxSize: 120
+        email nullable: true, email: true, maxSize: 150
+        mobile nullable: true, maxSize: 20
+        userType inList: ['USER', 'CUSTOMER']
+        permitted nullable: false
+        approvalStatus inList: ['PENDING', 'APPROVED', 'REJECTED']
         status inList: ['ACTIVE', 'PENDING_APPROVAL', 'REJECTED', 'LOCKED', 'DISABLED']
-        userType inList: ['ADMIN', 'USER', 'CUSTOMER']
-        shop nullable: true
-        activationToken nullable: true
-        activationTokenExpiry nullable: true
-        isProfileCompleted nullable: true
-        twoFactorEnabled nullable: true
-        twoFactorMethod nullable: true
-        requireOtpOnLogin nullable: true
-        loginOtp nullable: true
-        loginOtpExpiry nullable: true
+        shopName nullable: true, maxSize: 150
+        shopCode nullable: true, unique: true, maxSize: 40
+        licenseNumber nullable: true, maxSize: 80
+        address nullable: true, maxSize: 400
+        district nullable: true, maxSize: 80
+        pincode nullable: true, maxSize: 12
+        subscriptionPlan nullable: true, maxSize: 40
+        rejectionReason nullable: true, maxSize: 400
         failedLoginAttempts nullable: true
-        lastLogin nullable: true
         lockedUntil nullable: true
-        preferredLanguage nullable: true
-        themePreference nullable: true
+        lastLogin nullable: true
     }
 }

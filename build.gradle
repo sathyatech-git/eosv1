@@ -59,9 +59,6 @@ dependencies {
     implementation "org.apache.grails:grails-data-hibernate5"
     implementation "org.apache.grails:grails-gsp"
 
-    // Official Authentication & Security Plugin (Grails Spring Security)
-    implementation "org.apache.grails:grails-spring-security:8.0.0"
-
     profile "org.apache.grails.profiles:web"
     runtimeOnly "com.zaxxer:HikariCP"
     runtimeOnly "cloud.wondrify:asset-pipeline-grails"

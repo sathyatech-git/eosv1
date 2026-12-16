@@ -1,67 +1,64 @@
 package com.esevai
 
-import org.hibernate.FetchMode
-
 class HomeController {
 
+    AuthService authService
     UserService userService
 
     def index() {
         render(view: '/home/index', model: [
-            loggedInUser: session.loggedInUser
+            loggedInUser: authService.resolveSessionAccount(session) ?: session.loggedInUser
         ])
     }
 
     def dashboard() {
-        User sessionUser = session.loggedInUser as User
-        User user = sessionUser?.id ? User.createCriteria().get {
-            idEq(sessionUser.id)
-            fetchMode('shop', FetchMode.JOIN)
-        } as User : null
-        if (!user) {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
             redirect(controller: 'auth', action: 'login')
             return
         }
 
-        boolean isAdmin = user.isAdmin()
-        List<ESevaiShop> pendingShops = isAdmin ? ESevaiShop.findAllByApprovalStatus('PENDING', [sort: 'dateCreated', order: 'desc']) : []
-        List<ESevaiShop> allShops = isAdmin ? ESevaiShop.list(sort: 'dateCreated', order: 'desc', max: 25) : []
+        boolean isAdmin = account.isAdmin()
+        List<User> pendingShops = isAdmin
+            ? User.findAllByUserTypeAndApprovalStatus('USER', 'PENDING', [sort: 'dateCreated', order: 'desc'])
+            : []
+        List<User> allShops = isAdmin
+            ? User.findAllByUserType('USER', [sort: 'dateCreated', order: 'desc', max: 50])
+            : []
+        User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
 
         [
-            user: user,
-            shop: user.shop,
+            user: account,
+            shop: shopUser,
             isAdmin: isAdmin,
             pendingShops: pendingShops,
             allShops: allShops,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
+            roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer')
         ]
     }
 
     def profile() {
-        User sessionUser = session.loggedInUser as User
-        User user = sessionUser?.id ? User.createCriteria().get {
-            idEq(sessionUser.id)
-            fetchMode('shop', FetchMode.JOIN)
-        } as User : null
-        if (!user) {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
             redirect(controller: 'auth', action: 'login')
             return
         }
 
-        boolean isAdmin = user.isAdmin()
+        boolean isAdmin = account.isAdmin()
+        User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
         [
-            user: user,
-            shop: user.shop,
+            user: account,
+            shop: shopUser,
             isAdmin: isAdmin,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer'))
+            roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer')
         ]
     }
 
     def approveShop(Long id) {
-        User adminUser = resolveAdminUser()
-        if (!adminUser) return
+        Admin adminAccount = resolveAdminAccount()
+        if (!adminAccount) return
 
-        Map res = userService.approveShopRegistration(id, adminUser)
+        Map res = userService.approveShopRegistration(id, adminAccount)
         if (res.success) {
             flash.message = res.message
         } else {
@@ -71,10 +68,10 @@ class HomeController {
     }
 
     def rejectShop(Long id) {
-        User adminUser = resolveAdminUser()
-        if (!adminUser) return
+        Admin adminAccount = resolveAdminAccount()
+        if (!adminAccount) return
 
-        Map res = userService.rejectShopRegistration(id, adminUser, params.reason, false)
+        Map res = userService.rejectShopRegistration(id, adminAccount, params.reason, false)
         if (res.success) {
             flash.message = res.message
         } else {
@@ -84,10 +81,10 @@ class HomeController {
     }
 
     def disapproveShop(Long id) {
-        User adminUser = resolveAdminUser()
-        if (!adminUser) return
+        Admin adminAccount = resolveAdminAccount()
+        if (!adminAccount) return
 
-        Map res = userService.rejectShopRegistration(id, adminUser, params.reason, true)
+        Map res = userService.rejectShopRegistration(id, adminAccount, params.reason, true)
         if (res.success) {
             flash.message = res.message
         } else {
@@ -97,10 +94,10 @@ class HomeController {
     }
 
     def deleteShop(Long id) {
-        User adminUser = resolveAdminUser()
-        if (!adminUser) return
+        Admin adminAccount = resolveAdminAccount()
+        if (!adminAccount) return
 
-        Map res = userService.deleteShopRegistration(id, adminUser)
+        Map res = userService.deleteShopRegistration(id, adminAccount)
         if (res.success) {
             flash.message = res.message
         } else {
@@ -109,18 +106,17 @@ class HomeController {
         redirect(action: 'dashboard')
     }
 
-    private User resolveAdminUser() {
-        User sessionUser = session.loggedInUser as User
-        User user = sessionUser?.id ? User.get(sessionUser.id) : null
-        if (!user) {
+    private Admin resolveAdminAccount() {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
             redirect(controller: 'auth', action: 'login')
             return null
         }
-        if (!user.isAdmin()) {
+        if (!(account instanceof Admin)) {
             flash.error = 'Administrator access is required to approve or reject registrations.'
             redirect(action: 'dashboard')
             return null
         }
-        return user
+        return account as Admin
     }
 }

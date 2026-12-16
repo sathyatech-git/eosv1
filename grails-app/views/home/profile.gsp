@@ -729,7 +729,7 @@
                         </div>
                         <div class="detail-row">
                             <span class="detail-key">Owner Name</span>
-                            <span class="detail-val">${shop.ownerName}</span>
+                            <span class="detail-val">${shop.fullName}</span>
                         </div>
                         <div class="detail-row">
                             <span class="detail-key">License / Reg. No.</span>
@@ -745,7 +745,7 @@
                         </div>
                         <div class="detail-row">
                             <span class="detail-key">Subscription</span>
-                            <span class="detail-val">${shop.subscriptionPlan ?: 'STANDARD'} (${shop.subscriptionStatus ?: 'PENDING'})</span>
+                            <span class="detail-val">${shop.subscriptionPlan ?: 'STANDARD'} (${shop.permitted ? 'ACTIVE' : 'PENDING'})</span>
                         </div>
                     </div>
                 </g:if>

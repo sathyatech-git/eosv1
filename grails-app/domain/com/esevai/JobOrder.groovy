@@ -23,8 +23,8 @@ class JobOrder implements Serializable {
     String remarks
     String customFieldsJson
 
-    ESevaiShop shop
     User createdBy
+    String createdByName
 
     Date dateCreated
     Date lastUpdated
@@ -45,7 +45,7 @@ class JobOrder implements Serializable {
         status inList: ['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED']
         remarks nullable: true, maxSize: 500
         customFieldsJson nullable: true, blank: true
-        shop nullable: true
-        createdBy nullable: false
+        createdBy nullable: true
+        createdByName nullable: true, maxSize: 120
     }
 }

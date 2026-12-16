@@ -1,7 +1,6 @@
 package com.esevai
 
 import jakarta.servlet.http.Cookie
-import org.hibernate.FetchMode
 import java.net.URLDecoder
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
@@ -13,16 +12,16 @@ class AuthController {
     AuthService authService
 
     def login() {
-        if (session.loggedInUser) {
+        if (authService.resolveSessionAccount(session)) {
             redirect(controller: 'home', action: 'dashboard')
             return
         }
 
         String rememberToken = getCookieValue('eos_remember_auth')
         if (rememberToken) {
-            User rememberedUser = authService.validateRememberToken(rememberToken)
-            if (rememberedUser) {
-                populateSession(rememberedUser, true)
+            def rememberedAccount = authService.validateRememberToken(rememberToken)
+            if (rememberedAccount) {
+                populateSession(rememberedAccount, true)
                 flash.justLoggedIn = true
                 redirect(controller: 'home', action: 'dashboard')
                 return
@@ -66,16 +65,15 @@ class AuthController {
         }
     }
 
-    private void completeLogin(User user, boolean rememberMe, String sectionParam, String identifier) {
-        User freshUser = user?.id ? User.createCriteria().get {
-            idEq(user.id)
-            fetchMode('shop', FetchMode.JOIN)
-        } as User : user
+    private void completeLogin(def account, boolean rememberMe, String sectionParam, String identifier) {
+        def freshAccount = (account instanceof Admin && account.id)
+            ? Admin.get(account.id)
+            : ((account instanceof User && account.id) ? User.get(account.id) : account)
 
-        populateSession(freshUser, rememberMe)
+        populateSession(freshAccount, rememberMe)
 
         if (rememberMe) {
-            String token = authService.generateRememberToken(freshUser, 30)
+            String token = authService.generateRememberToken(freshAccount, 30)
             if (token) {
                 addCookie('eos_remember_auth', token, REMEMBER_MAX_AGE, true)
             }
@@ -88,37 +86,26 @@ class AuthController {
             clearCookie("eos_remember_id_${sectionParam}")
         }
 
-        flash.message = "Welcome back, ${freshUser.fullName ?: freshUser.username}!"
+        flash.message = "Welcome back, ${freshAccount.fullName ?: freshAccount.username}!"
         flash.justLoggedIn = true
         redirect(controller: 'home', action: 'dashboard')
     }
 
-    private void populateSession(User freshUser, boolean rememberMe) {
-        session.loggedInUser = freshUser
-        session.isAdmin = freshUser.isAdmin()
-        session.isShopOwner = freshUser.isShopOwner()
-        session.isEmployee = freshUser.isEmployee()
-        session.userType = freshUser.userType
-        session.shop = freshUser?.shop
+    private void populateSession(def account, boolean rememberMe) {
+        session.loggedInUser = account
+        session.loggedInAdminId = (account instanceof Admin) ? account.id : null
+        session.loggedInUserId = (account instanceof User) ? account.id : null
+        session.isAdmin = account.isAdmin()
+        session.isShopOwner = account.isShopOwner()
+        session.isEmployee = account.isEmployee()
+        session.userType = account.userType
+        session.shop = (account instanceof User && account.shopName) ? account : null
         session.rememberMe = rememberMe
         session.lastActiveTime = System.currentTimeMillis()
         session.setMaxInactiveInterval(rememberMe ? REMEMBER_MAX_AGE : (12 * 60 * 60))
     }
 
     def logout() {
-        User loggedUser = session.loggedInUser as User
-        if (loggedUser) {
-            try {
-                new AuditLog(
-                    user: loggedUser,
-                    action: 'USER_LOGOUT',
-                    entityName: 'User',
-                    entityId: loggedUser.id,
-                    details: "User [${loggedUser.username}] logged out.",
-                    ipAddress: request.remoteAddr
-                ).save(flush: true)
-            } catch (Exception ignored) {}
-        }
         clearCookie('eos_remember_auth')
         session.invalidate()
         flash.message = 'You have been safely logged out.'

@@ -2,29 +2,30 @@ package com.esevai
 
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
-import org.hibernate.FetchMode
 
 class JobOrderController {
 
+    AuthService authService
     BusinessTypeService businessTypeService
 
     def index() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         businessTypeService.ensureSeeded()
-        boolean isAdmin = user.isAdmin()
-        List<JobOrder> jobOrders = fetchJobOrdersForUser(user, isAdmin)
+        boolean isAdmin = account.isAdmin()
+        List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
         String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
+        User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
 
         render(view: 'index', model: [
-            user: user,
-            shop: user.shop,
+            user: account,
+            shop: shopUser,
             isAdmin: isAdmin,
-            roleTitle: isAdmin ? 'Administrator' : (user.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : (user.shop ? 'Shop Staff / Employee' : 'Customer')),
+            roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer'),
             jobOrders: jobOrders,
             businessTypes: businessTypes,
             defaultBusinessType: defaultBusinessType,
@@ -37,8 +38,8 @@ class JobOrderController {
 
     @Transactional
     def save() {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         businessTypeService.ensureSeeded()
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
@@ -54,8 +55,6 @@ class JobOrderController {
             businessType = defaultKey
         }
         Map bizConfig = businessTypes[businessType]
-        boolean requiresCustomer = bizConfig.requiresCustomer as boolean
-        boolean usesQuantity = bizConfig.usesQuantity as boolean
 
         String customerName = params.customerName?.trim()
         String customerMobile = params.customerMobile?.trim()
@@ -195,20 +194,10 @@ class JobOrderController {
             status: 'PENDING',
             remarks: remarks ?: null,
             customFieldsJson: extraCustomValues ? (extraCustomValues as JSON).toString() : null,
-            shop: user.shop,
-            createdBy: user
+            createdBy: (account instanceof User) ? (account as User) : null,
+            createdByName: account.fullName ?: account.username
         )
         jobOrder.save(flush: true, failOnError: true)
-
-        String specSummary = [paperSize, printSide, colorMode].findAll { it }.join(', ')
-        String specSuffix = specSummary ? " [${specSummary}]" : ''
-        new AuditLog(
-            user: user,
-            action: 'JOB_ORDER_CREATED',
-            entityName: 'JobOrder',
-            entityId: jobOrder.id,
-            details: "User [${user.username}] created [${businessType}] job order [${jobNumber}] for [${resolvedCustomerName}] (${serviceName})${specSuffix}."
-        ).save(flush: true)
 
         flash.message = "Job Order ${jobNumber} created successfully."
         redirect(action: 'index')
@@ -216,11 +205,11 @@ class JobOrderController {
 
     @Transactional
     def updateStatus(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         JobOrder jobOrder = id ? JobOrder.get(id) : null
-        if (!jobOrder || !canAccessJobOrder(user, jobOrder)) {
+        if (!jobOrder || !canAccessJobOrder(account, jobOrder)) {
             flash.error = 'Job order not found.'
             redirect(action: 'index')
             return
@@ -241,11 +230,11 @@ class JobOrderController {
 
     @Transactional
     def delete(Long id) {
-        User user = resolveCurrentUser()
-        if (!user) return
+        def account = resolveCurrentAccount()
+        if (!account) return
 
         JobOrder jobOrder = id ? JobOrder.get(id) : null
-        if (!jobOrder || !canAccessJobOrder(user, jobOrder)) {
+        if (!jobOrder || !canAccessJobOrder(account, jobOrder)) {
             flash.error = 'Job order not found.'
             redirect(action: 'index')
             return
@@ -257,33 +246,28 @@ class JobOrderController {
         redirect(action: 'index')
     }
 
-    private User resolveCurrentUser() {
-        User sessionUser = session.loggedInUser as User
-        User user = sessionUser?.id ? User.createCriteria().get {
-            idEq(sessionUser.id)
-            fetchMode('shop', FetchMode.JOIN)
-        } as User : null
-        if (!user) {
+    private def resolveCurrentAccount() {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
             redirect(controller: 'auth', action: 'login')
             return null
         }
-        return user
+        return account
     }
 
-    private List<JobOrder> fetchJobOrdersForUser(User user, boolean isAdmin) {
+    private List<JobOrder> fetchJobOrdersForAccount(def account, boolean isAdmin) {
         if (isAdmin) {
             return JobOrder.list(sort: 'dateCreated', order: 'desc', max: 100)
         }
-        if (user.shop) {
-            return JobOrder.findAllByShop(user.shop, [sort: 'dateCreated', order: 'desc', max: 100])
+        if (account instanceof User) {
+            return JobOrder.findAllByCreatedBy(account as User, [sort: 'dateCreated', order: 'desc', max: 100])
         }
-        return JobOrder.findAllByCreatedBy(user, [sort: 'dateCreated', order: 'desc', max: 100])
+        return []
     }
 
-    private boolean canAccessJobOrder(User user, JobOrder jobOrder) {
-        if (user.isAdmin()) return true
-        if (user.shop && jobOrder.shop?.id == user.shop.id) return true
-        return jobOrder.createdBy?.id == user.id
+    private boolean canAccessJobOrder(def account, JobOrder jobOrder) {
+        if (account.isAdmin()) return true
+        return (account instanceof User) && jobOrder.createdBy?.id == (account as User).id
     }
 
     private String generateUniqueJobNumber() {

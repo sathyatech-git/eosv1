@@ -2119,7 +2119,7 @@
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'job', tab: 'master'])}" class="${activeSection == 'job' ? 'active' : ''}" onclick="return switchCfgSection('job', 'master', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-briefcase-fill" style="font-size:13px;"></i> Job Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'party', tab: 'party'])}" class="${activeSection == 'party' ? 'active' : ''}" onclick="return switchCfgSection('party', 'party', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-people-fill" style="font-size:13px;"></i> Party Details</a></li>
                     <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'price', tab: 'price'])}" class="${activeSection == 'price' ? 'active' : ''}" onclick="return switchCfgSection('price', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-currency-rupee" style="font-size:13px;"></i> Price Details</a></li>
-                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'price'])}" class="${activeSection == 'gst' ? 'active' : ''}" onclick="return switchCfgSection('gst', 'price', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
+                    <li><a href="${createLink(controller: 'configuration', action: 'index', params: [section: 'gst', tab: 'gst'])}" class="${activeSection == 'gst' ? 'active' : ''}" onclick="return switchCfgSection('gst', 'gst', this);" style="padding:9px 14px 9px 36px; font-size:13px;"><i class="bi bi-percent" style="font-size:13px;"></i> GST Details</a></li>
                 </ul>
             </li>
         </ul>
@@ -2138,7 +2138,7 @@
                 </div>
             </div>
             <div class="cfg-top-actions" id="cfgTopActionsBtns" role="group" aria-label="Configuration sections" style="${activeSection == 'price' ? 'display:none;' : ''}">
-                <button type="button" class="cfg-top-btn ${['master', 'party', 'price'].contains(activeTab) ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
+                <button type="button" class="cfg-top-btn ${['master', 'party', 'price', 'gst'].contains(activeTab) ? 'active' : ''}" id="cfgBtnBusinessMaster" onclick="selectCfgTopTab(this, 'Business Master')">
                     <i class="bi ${activeSection == 'party' ? 'bi-people-fill' : (activeSection == 'price' ? 'bi-currency-rupee' : (activeSection == 'gst' ? 'bi-percent' : 'bi-briefcase-fill'))}"></i>
                     ${activeSection == 'party' ? 'Party Master' : (activeSection == 'price' ? 'Price Master' : (activeSection == 'gst' ? 'GST Master' : 'Business Master'))}
                 </button>
@@ -2188,10 +2188,7 @@
                                         data-icon="${bt.icon ?: 'bi-briefcase-fill'}"
                                         data-customer-mode="${bt.requiresCustomer ? 'REQUIRED' : (bt.showCustomerOptional ? 'OPTIONAL' : 'WALK_IN')}"
                                         data-default-fee="${bt.defaultFee ?: 0}"
-                                        data-paper-sizes="${bt.paperSizesCsv ?: ''}"
                                         data-uses-quantity="${bt.usesQuantity == true}"
-                                        data-include-print-side="${bt.printSidesCsv ? 'true' : 'false'}"
-                                        data-include-color-mode="${bt.colorModesCsv ? 'true' : 'false'}"
                                         onclick="openEditBizModal(this)">
                                     <i class="bi bi-pencil-square"></i>
                                 </button>
@@ -2389,13 +2386,14 @@
                                     <g:each in="${mappedJobs}" var="mj">
                                         <tr>
                                             <td>
-                                                <div style="font-weight: 700; color: var(--navy-900);">${mj.label}</div>
-                                                <div style="font-size: 11.5px; color: var(--slate-500);">&#8377;<g:formatNumber number="${mj.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></div>
+                                                <div style="font-weight: 700; color: var(--navy-900);">${mj.jobName?.label}</div>
+                                                <div style="font-size: 11.5px; color: var(--slate-500);">&#8377;<g:formatNumber number="${mj.jobName?.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></div>
                                             </td>
                                             <td><span class="pill-chip"><i class="bi ${mj.businessType?.icon ?: 'bi-briefcase-fill'}"></i> ${mj.businessType?.label}</span></td>
                                             <td>
                                                 <form action="${createLink(controller: 'configuration', action: 'mapJob')}" method="POST" id="remapForm_${mj.id}" style="margin: 0;">
-                                                    <input type="hidden" name="jobId" value="${mj.id}"/>
+                                                    <input type="hidden" name="mappingId" value="${mj.id}"/>
+                                                    <input type="hidden" name="jobId" value="${mj.jobName?.id}"/>
                                                     <input type="hidden" name="mapFilter" value="existing"/>
                                                     <select name="businessTypeId" class="cfg-inline-select" style="min-width: 210px;" required>
                                                         <g:each in="${businessTypes}" var="bt">
@@ -2409,7 +2407,7 @@
                                                     <button type="submit" form="remapForm_${mj.id}" class="btn-mini-action primary">
                                                         <i class="bi bi-check2"></i> Update
                                                     </button>
-                                                    <form action="${createLink(controller: 'configuration', action: 'unmapJob', id: mj.id)}" method="POST" style="margin: 0;">
+                                                    <form action="${createLink(controller: 'configuration', action: 'unmapJob', id: mj.jobName?.id, params: [mappingId: mj.id, bizId: mj.businessType?.id])}" method="POST" style="margin: 0;">
                                                         <button type="submit" class="btn-mini-action warn" title="Move back to New (Unmapped)">
                                                             <i class="bi bi-x-circle"></i> Unmap
                                                         </button>
@@ -2446,7 +2444,10 @@
                             <div class="master-row party-select-row" style="justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                                  onclick="selectPartyRow(this, '${pt.partyName?.encodeAsJavaScript()}')">
                                 <div style="min-width:0; flex:1;">
-                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${pt.partyName}</div>
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                        ${pt.partyName}
+                                        <span style="font-size:10px; font-weight:700; padding:2px 6px; border-radius:999px; margin-left:4px; ${pt.mayyamType == 'INSOURCE' ? 'background:#ecfdf5; color:#047857;' : 'background:#fff7ed; color:#c2410c;'}">${pt.mayyamType == 'INSOURCE' ? 'Insource' : 'Outsource'}</span>
+                                    </div>
                                     <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
                                         <span class="mono">${pt.mobileNumber}</span>
                                         <g:if test="${pt.gstin}"> &middot; ${pt.gstin}</g:if>
@@ -2454,7 +2455,7 @@
                                 </div>
                                 <div style="display:flex; gap:4px; flex-shrink:0;" onclick="event.stopPropagation();">
                                     <button type="button" class="btn-mini-action primary"
-                                            onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${pt.mobileNumber?.encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}')">
+                                            onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${(pt.mobileNumber ?: '').encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}', '${(pt.mayyamType ?: 'OUTSOURCE').encodeAsJavaScript()}')">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
                                     <g:form controller="configuration" action="deleteParty" method="POST" style="display:inline;">
@@ -2486,7 +2487,7 @@
                     <g:each in="${routingJobs}" var="rj">
                         <div class="master-row party-map-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
                              data-job-id="${rj.id}"
-                             data-biz-label="${rj.businessType?.label ?: 'Unmapped'}"
+                             data-biz-label="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"
                              data-job-label="${rj.label}"
                              data-service-rate="${rj.serviceCharge != null ? rj.serviceCharge : (rj.defaultFee ?: 0)}"
                              data-gst-applied="${rj.gstApplied ? 'true' : 'false'}"
@@ -2495,7 +2496,7 @@
                             <div style="min-width:0; flex:1;">
                                 <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${rj.label}</div>
                                 <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">
-                                    ${rj.businessType?.label ?: 'Unmapped'}
+                                    ${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}
                                 </div>
                             </div>
                             <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
@@ -2520,7 +2521,7 @@
                         <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
                         <div class="master-row party-route-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
                              data-job-id="${rj.id}"
-                             data-biz-label="${rj.businessType?.label ?: 'Unmapped'}"
+                             data-biz-label="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"
                              data-job-label="${rj.label}"
                              data-service-rate="${rj.serviceCharge != null ? rj.serviceCharge : (rj.defaultFee ?: 0)}"
                              data-gst-applied="${rj.gstApplied ? 'true' : 'false'}"
@@ -2563,12 +2564,11 @@
                             <tbody>
                                 <g:each in="${routingJobs}" var="rj">
                                     <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                                    <g:set var="mappedParties" value="${partyJobMappings?.findAll { it.jobNameConfig?.id == rj.id }?.collect { it.party?.partyName } ?: []}"/>
-                                    <g:set var="partyDisplay" value="${mappedParties ? mappedParties.join(', ') : (rj.partnerName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop'))}"/>
+                                    <g:set var="partyDisplay" value="${rj.mayyam?.partyName ?: rj.partnerName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop')}"/>
                                     <tr>
                                         <td style="font-weight:700; color:var(--navy-900);">
                                             ${rj.label}
-                                            <span style="font-weight:500; color:var(--slate-500); font-size:12px;">(${rj.businessType?.label ?: 'Unmapped'})</span>
+                                            <span style="font-weight:500; color:var(--slate-500); font-size:12px;">(${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'})</span>
                                         </td>
                                         <td>
                                             <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
@@ -3936,7 +3936,7 @@
     ];
     var bmapMappedJobs = [
         <g:each in="${mappedJobs}" var="mj" status="mIdx">
-        { id: '${mj.id}', bizId: '${mj.businessType?.id ?: ""}', code: '${(mj.code ?: mj.label)?.encodeAsJavaScript()}', label: '${mj.label?.encodeAsJavaScript()}', isGlobalUnmapped: false }${mIdx < (mappedJobs.size() - 1) ? ',' : ''}
+        { id: '${mj.jobName?.id}', bizId: '${mj.businessType?.id ?: ""}', code: '${(mj.jobName?.code ?: mj.jobName?.label)?.encodeAsJavaScript()}', label: '${mj.jobName?.label?.encodeAsJavaScript()}', isGlobalUnmapped: false }${mIdx < (mappedJobs.size() - 1) ? ',' : ''}
         </g:each>
     ];
     var bmapMode = 'new';
@@ -4308,6 +4308,9 @@
         if (label === 'Routing' && currentCfgSection !== 'job' && currentCfgSection !== 'party') {
             return;
         }
+        if (currentCfgSection === 'gst') {
+            return;
+        }
         if (label === 'Routing' && currentCfgSection === 'job') {
             if (!openBusinessRoutingModal()) {
                 return;
@@ -4586,10 +4589,11 @@
         toggleCfgModal('partyMasterModal', false);
     }
 
-    function editParty(id, name, contact, mobile, email, gstin, address) {
+    function editParty(id, name, contact, mobile, email, gstin, address, mayyamType) {
         selectedRoutingJobId = '';
         selectedRoutingPartyName = (name || '').toLowerCase();
         document.getElementById('partyId').value = id || '';
+        document.getElementById('partyType').value = mayyamType || 'OUTSOURCE';
         document.getElementById('partyName').value = name || '';
         document.getElementById('partyContact').value = contact || '';
         document.getElementById('partyMobile').value = mobile || '';
@@ -4602,6 +4606,7 @@
 
     function resetPartyForm() {
         document.getElementById('partyId').value = '';
+        document.getElementById('partyType').value = 'OUTSOURCE';
         document.getElementById('partyName').value = '';
         document.getElementById('partyContact').value = '';
         document.getElementById('partyMobile').value = '';
@@ -4611,30 +4616,12 @@
         document.getElementById('partySubmitLabel').textContent = 'Save Party';
     }
 
-    function calcPriceMaster() {
-        var rate = parseFloat(document.getElementById('pmFixRate').value) || 0;
-        var pct = parseFloat(document.getElementById('pmGstPct').value) || 0;
-        var taxType = document.getElementById('pmTaxType').value;
-        var gstVal = Math.round((rate * pct / 100) * 100) / 100;
-        var cgst = 0, sgst = 0, igst = 0;
-        if (taxType === 'IGST') {
-            igst = gstVal;
-        } else {
-            cgst = Math.round((gstVal / 2) * 100) / 100;
-            sgst = Math.round((gstVal - cgst) * 100) / 100;
-        }
-        var grand = Math.round((rate + gstVal) * 100) / 100;
-        document.getElementById('pmGstVal').value = gstVal.toFixed(2);
-        document.getElementById('pmTaxSplit').value = cgst.toFixed(2) + ' / ' + sgst.toFixed(2) + ' / ' + igst.toFixed(2);
-        document.getElementById('pmGrandTotal').value = grand.toFixed(2);
-    }
-
     var selectedRoutingJobId = '${selectedJob?.id ?: ''}';
     var selectedRoutingBizId = '${selectedBiz?.id ?: ''}';
     var selectedRoutingPartyName = '';
 
     var currentCfgSection = '${activeSection}';
-    var currentPrimaryTab = '${activeSection == "party" ? "party" : ((activeSection == "price" || activeSection == "gst") ? "price" : "master")}';
+    var currentPrimaryTab = '${activeSection == "party" ? "party" : (activeSection == "price" ? "price" : (activeSection == "gst" ? "gst" : "master"))}';
 
     if (window.history && window.history.replaceState) {
         window.history.replaceState(
@@ -4646,7 +4633,8 @@
 
     function applyCfgSectionUi(sectionKey, tabKey, linkEl) {
         currentCfgSection = sectionKey;
-        currentPrimaryTab = (sectionKey === 'party') ? 'party' : ((sectionKey === 'price' || sectionKey === 'gst') ? 'price' : 'master');
+        currentPrimaryTab = (sectionKey === 'party') ? 'party' : (sectionKey === 'price' ? 'price' : (sectionKey === 'gst' ? 'gst' : 'master'));
+        var resolvedTab = (sectionKey === 'gst') ? 'gst' : tabKey;
         var titleMap = { job: 'Job Details', party: 'Party Details', price: 'Price Details', gst: 'GST Details' };
         var btnMap = {
             job: '<i class="bi bi-briefcase-fill"></i> Business Master',
@@ -4676,13 +4664,13 @@
                 : '<i class="bi bi-currency-rupee"></i> 2. Price Details';
         }
         var btns = document.querySelectorAll('.cfg-top-btn');
-        var activeBtnId = (tabKey === 'mapping' || tabKey === 'partyMapping')
+        var activeBtnId = (resolvedTab === 'mapping' || resolvedTab === 'partyMapping')
             ? 'cfgBtnMapping'
-            : (tabKey === 'routing' ? 'cfgBtnRouting' : 'cfgBtnBusinessMaster');
+            : (resolvedTab === 'routing' ? 'cfgBtnRouting' : 'cfgBtnBusinessMaster');
         for (var j = 0; j < btns.length; j++) {
             btns[j].classList.toggle('active', btns[j].id === activeBtnId);
         }
-        switchCfgView(tabKey);
+        switchCfgView(resolvedTab);
     }
 
     function switchCfgSection(sectionKey, tabKey, linkEl) {
@@ -4704,7 +4692,7 @@
             try {
                 var sp = new URLSearchParams(window.location.search);
                 var sKey = sp.get('section') || currentCfgSection || 'job';
-                var tKey = sp.get('tab') || (sKey === 'party' ? 'party' : ((sKey === 'price' || sKey === 'gst') ? 'price' : 'master'));
+                var tKey = sp.get('tab') || (sKey === 'party' ? 'party' : (sKey === 'price' ? 'price' : (sKey === 'gst' ? 'gst' : 'master')));
                 applyCfgSectionUi(sKey, tKey, null);
             } catch (ignored) {}
         }
@@ -4738,28 +4726,6 @@
                 window.location.href = url;
             });
     });
-
-    function editPriceMaster(id, jobId, rate, pct, taxType) {
-        selectedRoutingPartyName = '';
-        selectedRoutingJobId = jobId ? String(jobId) : '';
-        document.getElementById('pmId').value = id || '';
-        document.getElementById('pmJobId').value = jobId || '';
-        document.getElementById('pmFixRate').value = rate || 0;
-        document.getElementById('pmGstPct').value = pct || 0;
-        document.getElementById('pmTaxType').value = taxType || 'CGST_SGST';
-        document.getElementById('pmSubmitLabel').textContent = 'Update Price';
-        calcPriceMaster();
-    }
-
-    function resetPriceForm() {
-        document.getElementById('pmId').value = '';
-        document.getElementById('pmJobId').value = '';
-        document.getElementById('pmFixRate').value = '0.00';
-        document.getElementById('pmGstPct').value = '18.00';
-        document.getElementById('pmTaxType').value = 'CGST_SGST';
-        document.getElementById('pmSubmitLabel').textContent = 'Save Price';
-        calcPriceMaster();
-    }
 
     var toastTimer = null;
     function showPreviewToast(label) {
@@ -4856,8 +4822,15 @@
         <g:form controller="configuration" action="saveParty" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:10px;">
             <input type="hidden" name="id" id="partyId" value=""/>
             <div>
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name *</label>
-                <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Vendor / Partner name" required/>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Mayyam Type *</label>
+                <select name="mayyamType" id="partyType" class="cfg-inline-input" style="width:100%;" required>
+                    <option value="OUTSOURCE">Outsource (Partner Mayyam)</option>
+                    <option value="INSOURCE">Insource (Own E-Sevai Mayyam)</option>
+                </select>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party / Mayyam Name *</label>
+                <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Mayyam / Partner name" required/>
             </div>
             <div>
                 <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Contact Person</label>
@@ -4947,7 +4920,7 @@
                 <div id="pmapJobEmpty" style="font-size:12.5px; color:var(--slate-500); padding:10px 0;">Select a Party above to view jobs.</div>
                 <div style="display:none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; height:210px; align-content:start; overflow-y:auto;" id="pmapJobPills">
                     <g:each in="${routingJobs}" var="rj">
-                        <g:set var="mappedPartyIds" value="${partyJobMappings?.findAll { it.jobNameConfig?.id == rj.id }?.collect { it.party?.id } ?: []}"/>
+                        <g:set var="mappedPartyIds" value="${rj.mayyam?.id ? [rj.mayyam.id] : []}"/>
                         <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
                                style="display:inline-flex; align-items:center; gap:7px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
                             <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="accent-color:#165bc9; flex-shrink:0;"/>

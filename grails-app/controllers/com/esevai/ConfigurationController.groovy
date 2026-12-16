@@ -83,6 +83,8 @@ class ConfigurationController {
                 bizIconsByJobId: [:],
                 routingPayloads: [],
                 partyDetails: [],
+                taxMasters: [],
+                taxJobMappings: [],
                 jobNameCounts: jobNameCounts
             ])
             return
@@ -111,6 +113,14 @@ class ConfigurationController {
             buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id])
         }
 
+        List<TaxMaster> taxMasters = TaxMaster.list(sort: 'id', order: 'asc')
+        List<TaxJobMapping> taxJobMappings = TaxJobMapping.createCriteria().list {
+            fetchMode('taxMaster', FetchMode.JOIN)
+            fetchMode('businessType', FetchMode.JOIN)
+            fetchMode('jobName', FetchMode.JOIN)
+            fetchMode('jobName.mayyam', FetchMode.JOIN)
+        } as List<TaxJobMapping>
+
         render(view: 'index', model: [
             user: account,
             shop: shopUser,
@@ -130,6 +140,8 @@ class ConfigurationController {
             bizIconsByJobId: bizIconsByJobId,
             routingPayloads: routingPayloads,
             partyDetails: EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc']),
+            taxMasters: taxMasters,
+            taxJobMappings: taxJobMappings,
             jobNameCounts: jobNameCounts
         ])
     }
@@ -574,6 +586,242 @@ class ConfigurationController {
 
         flash.message = "Saved Party Router for '${jobCfg.label}'."
         redirect(action: 'index', params: [section: 'party', tab: 'party'])
+    }
+
+    @Transactional
+    def saveTaxMaster() {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        String taxCategory = (params.taxCategory ?: 'GST').toString().trim().toUpperCase()
+        if (!['GST', 'NORMAL_TAX'].contains(taxCategory)) {
+            taxCategory = 'GST'
+        }
+        String taxName = params.taxName?.toString()?.trim()
+        if (!taxName) {
+            flash.error = 'Please enter a Tax Name.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        String description = params.description?.toString()?.trim() ?: null
+        Long editId = params.long('id')
+        TaxMaster tax = editId ? TaxMaster.get(editId) : null
+        if (editId && !tax) {
+            flash.error = 'Tax Master entry not found.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        TaxMaster duplicate = TaxMaster.findByTaxName(taxName)
+        if (duplicate && duplicate.id != tax?.id) {
+            if (!editId) {
+                tax = duplicate
+            } else {
+                flash.error = "Tax Master '${taxName}' already exists."
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+                return
+            }
+        }
+
+        tax = tax ?: new TaxMaster(taxName: taxName)
+        tax.taxName = taxName
+        tax.taxCategory = taxCategory
+        tax.description = description
+
+        if (tax.save(flush: true)) {
+            flash.message = "Tax Master '${tax.taxName}' saved."
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tax.id])
+        } else {
+            flash.error = tax.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+        }
+    }
+
+    @Transactional
+    def deleteTaxMaster(Long id) {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        TaxMaster tm = id ? TaxMaster.get(id) : null
+        if (tm) {
+            String name = tm.taxName
+            List<TaxJobMapping> mappings = TaxJobMapping.findAllByTaxMaster(tm)
+            List<JobNameConfig> affectedJobs = mappings.collect { it.jobName }.findAll { it }.unique { it.id }
+            mappings.each { TaxJobMapping tjm ->
+                tjm.delete(flush: true)
+            }
+            affectedJobs.each { JobNameConfig jn ->
+                jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                jn.save(flush: true)
+            }
+            tm.delete(flush: true)
+            flash.message = "Tax Master '${name}' deleted."
+        } else {
+            flash.error = 'Tax Master entry not found.'
+        }
+        redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+    }
+
+    @Transactional
+    def deleteTaxMapping(Long id) {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        TaxJobMapping tjm = id ? TaxJobMapping.get(id) : null
+        Long taxId = tjm?.taxMaster?.id
+        if (tjm) {
+            JobNameConfig jn = tjm.jobName
+            String label = jn?.label ?: 'Job'
+            String taxName = tjm.taxMaster?.taxName ?: 'Tax'
+            tjm.delete(flush: true)
+            if (jn) {
+                jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                jn.save(flush: true)
+            }
+            flash.message = "Unmapped '${label}' from '${taxName}'."
+        } else {
+            flash.error = 'Tax Mapping entry not found.'
+        }
+        Map redir = [section: 'gst', tab: 'gst']
+        if (taxId) redir.taxId = taxId
+        redirect(action: 'index', params: redir)
+    }
+
+    @Transactional
+    def saveTaxMappingModal() {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        String mode = (params.mode ?: 'new').toString().trim().toLowerCase()
+        Long bizId = params.long('businessTypeId')
+        BusinessTypeConfig bt = bizId ? BusinessTypeConfig.get(bizId) : null
+        if (!bt || !bt.active) {
+            flash.error = 'Please select a Business Type.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        Long taxMasterId = params.long('taxMasterId')
+        TaxMaster tm = taxMasterId ? TaxMaster.get(taxMasterId) : null
+        if (!tm) {
+            flash.error = 'Please select a Tax Name.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        List<Long> jobIdList = (params.jobIds?.toString() ?: '')
+            .split(',')
+            .collect { it.trim() }
+            .findAll { it }
+            .collect {
+                try { Long.parseLong(it) } catch (NumberFormatException ignored) { null }
+            }
+            .findAll { it != null }
+
+        if (!jobIdList) {
+            flash.error = (mode == 'exist') ? 'Select at least one job to unmap.' : 'Select at least one Job Name to map.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        int count = 0
+        if (mode == 'exist') {
+            jobIdList.each { Long jId ->
+                JobNameConfig jn = JobNameConfig.get(jId)
+                if (!jn) return
+                int deleted = TaxJobMapping.where {
+                    taxMaster == tm && jobName == jn && (businessType == bt || businessType == null)
+                }.deleteAll() as int
+                if (deleted > 0) {
+                    count++
+                    jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                    jn.save(flush: true)
+                }
+            }
+            flash.message = count > 0
+                ? "Unmapped ${count} job(s) from ${tm.taxName} (${bt.label})."
+                : 'No matching tax mappings found to unmap.'
+        } else {
+            jobIdList.each { Long jId ->
+                JobNameConfig jn = JobNameConfig.get(jId)
+                if (!jn || !jn.active) return
+                if (!TaxJobMapping.findByTaxMasterAndBusinessTypeAndJobName(tm, bt, jn)) {
+                    new TaxJobMapping(taxMaster: tm, businessType: bt, jobName: jn).save(flush: true, failOnError: true)
+                    if (tm.taxCategory == 'GST') {
+                        jn.gstApplied = true
+                        jn.save(flush: true)
+                    }
+                    count++
+                }
+            }
+            flash.message = count > 0
+                ? "Mapped ${count} job(s) from ${bt.label} to ${tm.taxName}."
+                : "Selected job(s) are already mapped to ${tm.taxName}."
+        }
+        redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.id])
+    }
+
+    @Transactional
+    def saveTaxRouting() {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        Long mappingId = params.long('taxJobMappingId')
+        TaxJobMapping tjm = mappingId ? TaxJobMapping.get(mappingId) : null
+        if (!tjm || !tjm.jobName || !tjm.taxMaster) {
+            flash.error = 'Please select a mapped Tax & Job first.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
+
+        TaxMaster tm = tjm.taxMaster
+        JobNameConfig jn = tjm.jobName
+        BigDecimal sgst = 0.00G
+        BigDecimal cgst = 0.00G
+        BigDecimal igst = 0.00G
+        BigDecimal normalPct = 0.00G
+
+        if (tm.taxCategory == 'NORMAL_TAX') {
+            normalPct = parseTaxPercent(params.taxPercent)
+        } else if ((tm.taxName ?: '').toUpperCase().contains('IGST')) {
+            igst = parseTaxPercent(params.igstPercent)
+            normalPct = igst
+        } else {
+            sgst = parseTaxPercent(params.sgstPercent)
+            cgst = parseTaxPercent(params.cgstPercent)
+            normalPct = (sgst + cgst).setScale(2, RoundingMode.HALF_UP)
+        }
+
+        tjm.sgstPercent = sgst
+        tjm.cgstPercent = cgst
+        tjm.igstPercent = igst
+        tjm.taxPercent = normalPct
+        tjm.save(flush: true, failOnError: true)
+
+        if (tm.taxCategory != 'NORMAL_TAX') {
+            jn.sgstPercent = sgst
+            jn.cgstPercent = cgst
+            jn.igstPercent = igst
+            jn.gstApplied = (sgst + cgst + igst) > 0.00G
+            jn.routingConfigured = true
+            jn.save(flush: true, failOnError: true)
+        }
+
+        flash.message = "Tax Routing saved for '${jn.label}' (${tm.taxName})."
+        redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.id])
+    }
+
+    private static BigDecimal parseTaxPercent(def raw) {
+        if (!raw?.toString()?.trim()) return 0.00G
+        try {
+            BigDecimal v = new BigDecimal(raw.toString().trim())
+            if (v < 0.00G) return 0.00G
+            if (v > 100.00G) return 100.00G
+            return v.setScale(2, RoundingMode.HALF_UP)
+        } catch (NumberFormatException ignored) {
+            return 0.00G
+        }
     }
 
     private def resolveCurrentAccount(boolean redirectOnMissing = true) {

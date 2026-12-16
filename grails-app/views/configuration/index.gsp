@@ -878,14 +878,20 @@
             .route-modal-dialog { height: auto; max-height: 92vh; }
             .route-form-layout { grid-template-columns: 1fr; }
             #businessMasterModal .cfg-modal-dialog,
+            #taxMasterModal .cfg-modal-dialog,
             #addBizModal .cfg-modal-dialog,
-            #businessMappingModal .cfg-modal-dialog {
+            #businessMappingModal .cfg-modal-dialog,
+            #taxMappingModal .cfg-modal-dialog,
+            #taxRoutingModal .cfg-modal-dialog {
                 height: auto;
                 max-height: 92vh;
             }
             #businessMasterModal .form-body,
+            #taxMasterModal .form-body,
             #addBizModal .form-body,
-            #businessMappingModal .form-body {
+            #businessMappingModal .form-body,
+            #taxMappingModal .form-body,
+            #taxRoutingModal .form-body {
                 overflow-y: auto;
             }
         }
@@ -1658,25 +1664,124 @@
             display: flex;
             flex-direction: column;
         }
-        #businessMappingModal .cfg-modal-dialog {
+        #taxMasterModal .cfg-modal-dialog {
+            width: min(600px, calc(100vw - 32px));
+            max-width: 600px !important;
+            height: 365px;
+            display: flex;
+            flex-direction: column;
+        }
+        #businessMappingModal .cfg-modal-dialog,
+        #taxMappingModal .cfg-modal-dialog,
+        #taxRoutingModal .cfg-modal-dialog {
             width: min(740px, calc(100vw - 32px));
             max-width: 740px !important;
             height: 465px;
             display: flex;
             flex-direction: column;
         }
+        #taxMappingModal .bmap-section,
+        #taxRoutingModal .bmap-section { margin-bottom: 10px; }
+        #taxMappingModal .bmap-section-head,
+        #taxRoutingModal .bmap-section-head { margin-bottom: 6px; }
+        #taxMappingModal .bmap-job-grid {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-auto-rows: auto;
+            max-height: 94px;
+            align-content: start;
+            gap: 7px;
+        }
+        #taxMappingModal .bmap-job-grid .bmap-card {
+            height: 40px;
+            min-height: 40px;
+            padding: 6px 10px;
+        }
         #businessMasterModal .form-body,
+        #taxMasterModal .form-body,
         #addBizModal .form-body,
-        #businessMappingModal .form-body {
+        #businessMappingModal .form-body,
+        #taxMappingModal .form-body,
+        #taxRoutingModal .form-body {
             flex: 1;
             min-height: 0;
             display: flex;
             flex-direction: column;
         }
         #businessMasterModal .form-footer-actions,
+        #taxMasterModal .form-footer-actions,
         #addBizModal .form-footer-actions,
-        #businessMappingModal .form-footer-actions {
+        #businessMappingModal .form-footer-actions,
+        #taxMappingModal .form-footer-actions,
+        #taxRoutingModal .form-footer-actions {
             margin-top: auto;
+        }
+        .tr-info-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .tr-ro-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 12px;
+            border-radius: 11px;
+            border: 1.5px solid #dbe6f6;
+            background: #f8fafc;
+            min-width: 0;
+            height: 54px;
+        }
+        .tr-ro-card-meta {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            flex: 1;
+            gap: 1px;
+        }
+        .tr-ro-lbl {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.35px;
+            line-height: 1.1;
+        }
+        .tr-ro-val {
+            border: none;
+            background: transparent;
+            padding: 0;
+            margin: 0;
+            width: 100%;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            outline: none;
+            cursor: default;
+            pointer-events: none;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .tr-tax-type-badge {
+            font-size: 11px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: #eff6ff;
+            color: #1d4ed8;
+            border: 1px solid #bfdbfe;
+            white-space: nowrap;
+        }
+        .tr-pct-wrap {
+            min-height: 70px;
+            display: flex;
+            align-items: center;
+        }
+        .tr-pct-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+            width: 100%;
         }
         .approval-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
@@ -2277,9 +2382,17 @@
                                         </g:if>
                                     </div>
                                 </div>
-                                <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
-                                    ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
-                                </span>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                                    <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; ${rMode == 'OUTSOURCE' ? 'background:#fff7ed; color:#c2410c; border:1px solid #fed7aa;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                        ${rMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}
+                                    </span>
+                                    <button type="button" class="btn-icon-edit" title="Edit ${jn.label} routing"
+                                            data-biz-id="${selectedBiz.id}"
+                                            data-job-id="${jn.id}"
+                                            onclick="event.stopPropagation(); openEditJobRoutingModal(this)">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </div>
                             </div>
                         </g:each>
                     </g:if>
@@ -2626,6 +2739,158 @@
                 </g:else>
             </div>
         </div>
+
+        <!-- View 6: Tax Details (3-Box Layout matching Job/Party Details) -->
+        <div class="cfg-view-pane ${activeTab == 'gst' ? 'active' : ''}" id="cfgViewGst">
+            <section class="master-grid">
+                <!-- Box 1: Tax Master -->
+                <div class="master-panel">
+                    <div class="master-panel-head">
+                        <div class="master-panel-title">
+                            <h2><i class="bi bi-percent"></i> 1. Tax Master <span class="panel-count-pill">${taxMasters?.size() ?: 0}</span></h2>
+                            <div class="master-panel-sub">Select a created tax to view mappings</div>
+                        </div>
+                    </div>
+                    <div class="panel-search-box">
+                        <div class="panel-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="taxListSearch" class="panel-search-input" placeholder="Search tax master..."/>
+                        </div>
+                    </div>
+                    <div class="master-list" id="taxMasterList">
+                        <g:if test="${taxMasters}">
+                            <g:each in="${taxMasters}" var="tm">
+                                <div class="master-row tax-select-row" data-tax-id="${tm.id}" data-search="${tm.taxName?.toLowerCase()} ${tm.taxCategory?.toLowerCase()}"
+                                     style="justify-content: space-between; padding: 10px 12px; cursor:pointer;"
+                                     onclick="selectTaxMasterRow(this, '${tm.id}', '${tm.taxName?.encodeAsJavaScript()}')">
+                                    <div style="display:flex; align-items:center; gap:9px; min-width:0; flex:1;">
+                                        <span class="biz-icon-box"><i class="bi ${tm.taxCategory == 'NORMAL_TAX' ? 'bi-bank2' : 'bi-percent'}"></i></span>
+                                        <div style="min-width:0;">
+                                            <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tm.taxName}</div>
+                                            <div style="font-size:11.5px; color:var(--slate-500); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                                ${tm.description ?: (tm.taxCategory == 'NORMAL_TAX' ? 'Normal Tax' : 'GST')}
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation();">
+                                        <span style="font-size:10.5px; font-weight:700; padding:2px 8px; border-radius:999px; ${tm.taxCategory == 'NORMAL_TAX' ? 'background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;' : 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;'}">
+                                            ${tm.taxCategory == 'NORMAL_TAX' ? 'Normal' : 'GST'}
+                                        </span>
+                                        <button type="button" class="btn-icon-edit" title="Edit ${tm.taxName}"
+                                                data-id="${tm.id}"
+                                                data-category="${tm.taxCategory ?: 'GST'}"
+                                                data-name="${tm.taxName}"
+                                                data-description="${tm.description ?: ''}"
+                                                onclick="openEditTaxMasterModal(this)">
+                                            <i class="bi bi-pencil-square"></i>
+                                        </button>
+                                        <button type="button" class="btn-icon-del" title="Remove ${tm.taxName}"
+                                                onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteTaxMaster', id: tm.id)}', 'Tax Master', '${tm.taxName?.encodeAsJavaScript()}')">
+                                            <i class="bi bi-trash3"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </g:each>
+                        </g:if>
+                        <g:else>
+                            <div class="empty-state">No Tax Master configured yet.</div>
+                        </g:else>
+                    </div>
+                </div>
+
+                <!-- Box 2: Mapping -->
+                <div class="master-panel">
+                    <div class="master-panel-head">
+                        <div class="master-panel-title">
+                            <h2><i class="bi bi-diagram-3-fill"></i> 2. Mapping <span class="panel-count-pill" id="taxMapCount">0</span></h2>
+                            <div class="master-panel-sub" id="taxMapSub">Select a tax</div>
+                        </div>
+                    </div>
+                    <div class="master-list" id="taxMapList">
+                        <div class="empty-state" id="taxMapEmpty">Select a tax to view mapped jobs.</div>
+                        <g:each in="${taxJobMappings}" var="tjm">
+                            <g:set var="tjmMode" value="${(tjm.jobName?.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                            <g:set var="tjmParty" value="${tjm.jobName?.mayyam?.partyName ?: tjm.jobName?.partnerName ?: (tjmMode == 'OUTSOURCE' ? 'Unassigned' : (storeName ?: 'In-House Shop'))}"/>
+                            <div class="master-row tax-map-row"
+                                 data-tax-id="${tjm.taxMaster?.id}"
+                                 data-tjm-id="${tjm.id}"
+                                 data-tax-cat="${tjm.taxMaster?.taxCategory ?: 'GST'}"
+                                 data-tax-name="${tjm.taxMaster?.taxName ?: ''}"
+                                 data-biz-id="${tjm.businessType?.id ?: ''}"
+                                 data-biz-name="${tjm.businessType?.label ?: (bizLabelsByJobId?.get(tjm.jobName?.id) ?: 'Unmapped')}"
+                                 data-job-name="${tjm.jobName?.label ?: ''}"
+                                 data-work-source="${tjmMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'}"
+                                 data-party-name="${tjmParty}"
+                                 data-sgst="${tjm.sgstPercent != null ? tjm.sgstPercent : 0}"
+                                 data-cgst="${tjm.cgstPercent != null ? tjm.cgstPercent : 0}"
+                                 data-igst="${tjm.igstPercent != null ? tjm.igstPercent : 0}"
+                                 data-tax-pct="${tjm.taxPercent != null ? tjm.taxPercent : 0}"
+                                 style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
+                                 onclick="selectTaxMappedJobRow(this)">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tjm.jobName?.label}</div>
+                                    <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">
+                                        ${tjm.businessType?.label ?: (bizLabelsByJobId?.get(tjm.jobName?.id) ?: 'Unmapped')}
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation();">
+                                    <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
+                                        ${tjm.taxMaster?.taxName}
+                                    </span>
+                                    <button type="button" class="btn-icon-edit" title="Edit ${tjm.jobName?.label} mapping"
+                                            data-biz-id="${tjm.businessType?.id ?: ''}"
+                                            data-tax-id="${tjm.taxMaster?.id ?: ''}"
+                                            onclick="openEditTaxMapModal(this)">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <button type="button" class="btn-icon-del" title="Unmap ${tjm.jobName?.label}"
+                                            onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'deleteTaxMapping', id: tjm.id)}', 'Tax Mapping', '${tjm.jobName?.label?.encodeAsJavaScript()}')">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </g:each>
+                    </div>
+                </div>
+
+                <!-- Box 3: Routing -->
+                <div class="master-panel">
+                    <div class="master-panel-head">
+                        <div class="master-panel-title">
+                            <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill" id="taxRouteCount">0</span></h2>
+                            <div class="master-panel-sub" id="taxRouteSub">Select a tax</div>
+                        </div>
+                    </div>
+                    <div class="master-list" id="taxRouteList">
+                        <div class="empty-state" id="taxRouteEmpty">Select a tax to view routing.</div>
+                        <g:each in="${taxJobMappings}" var="tjm">
+                            <g:set var="effPct" value="${(tjm.taxPercent != null ? tjm.taxPercent : 0.0G) as BigDecimal}"/>
+                            <g:set var="trMode" value="${(tjm.jobName?.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                            <g:set var="trParty" value="${tjm.jobName?.mayyam?.partyName ?: tjm.jobName?.partnerName ?: (trMode == 'OUTSOURCE' ? 'Unassigned' : (storeName ?: 'In-House Shop'))}"/>
+                            <div class="master-row tax-route-row" data-tax-id="${tjm.taxMaster?.id}" data-tjm-id="${tjm.id}"
+                                 style="display:none; justify-content: space-between; padding: 10px 12px;">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tjm.jobName?.label}</div>
+                                    <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
+                                        ${tjm.businessType?.label ?: (bizLabelsByJobId?.get(tjm.jobName?.id) ?: 'Unmapped')}
+                                        &middot; ${trMode == 'OUTSOURCE' ? 'Outsource' : 'Insource'} (${trParty})
+                                    </div>
+                                </div>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;">
+                                    <span class="mono" style="font-size:11.5px; font-weight:800; padding:3px 9px; border-radius:999px; white-space:nowrap; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
+                                        ${String.format('%.2f', effPct).replaceAll(/\.00$/, '')}%
+                                    </span>
+                                    <button type="button" class="btn-icon-edit" title="Edit ${tjm.jobName?.label} tax routing"
+                                            onclick="openTaxRoutingModal('${tjm.id}')">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </g:each>
+                    </div>
+                </div>
+            </section>
+        </div>
     </main>
 </div>
 
@@ -2881,6 +3146,266 @@
     </section>
 </div>
 
+<!-- Tax Master Popup (matches Business Master aesthetics) -->
+<div class="cfg-modal-overlay" id="taxMasterModal" role="dialog" aria-modal="true" aria-labelledby="tmModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 600px;">
+        <div class="approval-card-header">
+            <h2 id="tmModalTitle"><i class="bi bi-percent"></i> Tax Master</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('taxMasterModal', false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveTaxMaster')}" method="POST" class="form-body" id="tmTaxForm">
+            <input type="hidden" id="tmEditId" name="id" value=""/>
+            <input type="hidden" id="tmTaxCategoryInput" name="taxCategory" value="GST"/>
+            <input type="hidden" id="tmTaxNameHidden" name="taxName" value="SGST + CGST"/>
+            <div class="bm-master-section">
+                <div class="bm-master-top">
+                    <span class="form-label">Tax Category <span class="req">*</span></span>
+                    <div class="bm-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="tmCatSearchInput" class="bm-search-input" placeholder="Search" autocomplete="off" oninput="filterTmTaxCategories()"/>
+                        <button type="button" id="tmCatSearchClear" class="bm-search-clear" aria-label="Clear search" onclick="clearTmCatSearch()">&times;</button>
+                    </div>
+                </div>
+                <div class="bm-cards-row" id="tmCategoryCards">
+                    <button type="button" class="bm-type-card active" data-tax-cat="GST" data-label="GST" onclick="selectTmTaxCategory('GST')">
+                        <span class="bm-type-icon"><i class="bi bi-percent"></i></span>
+                        <strong>GST</strong>
+                    </button>
+                    <button type="button" class="bm-type-card" data-tax-cat="NORMAL_TAX" data-label="Normal Tax" onclick="selectTmTaxCategory('NORMAL_TAX')">
+                        <span class="bm-type-icon"><i class="bi bi-bank2"></i></span>
+                        <strong>Normal Tax</strong>
+                    </button>
+                    <span class="bm-cards-empty" id="tmCategoryEmpty">No matching category</span>
+                </div>
+            </div>
+            <div class="bm-master-section">
+                <div class="bm-master-top">
+                    <label class="form-label" id="tmTaxNameLabel" for="tmTaxNameInput">Tax Name <span class="req">*</span></label>
+                </div>
+                <div style="min-height: 48px; display: flex; align-items: center;">
+                    <div class="bm-cards-row" id="tmGstTypeCards" style="margin-top: 10px; width: 100%;">
+                        <button type="button" class="bm-type-card active" data-tax-name="SGST + CGST" onclick="selectTmGstType('SGST + CGST')">
+                            <span class="bm-type-icon"><i class="bi bi-percent"></i></span>
+                            <strong>SGST + CGST</strong>
+                        </button>
+                        <button type="button" class="bm-type-card" data-tax-name="IGST" onclick="selectTmGstType('IGST')">
+                            <span class="bm-type-icon"><i class="bi bi-receipt"></i></span>
+                            <strong>IGST</strong>
+                        </button>
+                    </div>
+                    <input type="text" id="tmTaxNameInput" class="form-control" style="display:none; margin-top: 8px;" placeholder="Enter Tax Name (e.g. Service Tax, Cess)" maxlength="80" oninput="syncTmTaxNameField()"/>
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label" for="tmDescription">Description</label>
+                <input type="text" id="tmDescription" name="description" class="form-control" placeholder="Enter Description (e.g. State &amp; Central GST)" maxlength="160"/>
+            </div>
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('taxMasterModal', false)">Cancel</button>
+                <button type="submit" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Tax Mapping Popup (matches Business Mapping aesthetics) -->
+<div class="cfg-modal-overlay" id="taxMappingModal" role="dialog" aria-modal="true" aria-labelledby="tmapModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 720px;">
+        <div class="approval-card-header">
+            <h2 id="tmapModalTitle"><i class="bi bi-diagram-3-fill"></i> Tax Mapping</h2>
+            <div class="bmap-header-right">
+                <div class="cfg-toggle-group" id="tmapToggleGroup" role="tablist" aria-label="Tax mapping mode">
+                    <span class="cfg-toggle-thumb" aria-hidden="true"></span>
+                    <button type="button" class="cfg-toggle-pill active" id="tmapTabNew" onclick="setTmapMode('new')">
+                        New <span class="cfg-toggle-count" id="tmapTabNewCount">0</span>
+                    </button>
+                    <button type="button" class="cfg-toggle-pill" id="tmapTabExist" onclick="setTmapMode('exist')">
+                        Exist <span class="cfg-toggle-count" id="tmapTabExistCount">0</span>
+                    </button>
+                </div>
+                <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('taxMappingModal', false)" aria-label="Close">&times;</button>
+            </div>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveTaxMappingModal')}" method="POST" class="form-body" id="tmapForm">
+            <input type="hidden" id="tmapModeInput" name="mode" value="new"/>
+            <input type="hidden" id="tmapBizIdInput" name="businessTypeId" value="${selectedBiz?.id ?: (businessTypes ? businessTypes[0]?.id : '')}"/>
+            <input type="hidden" id="tmapTaxIdInput" name="taxMasterId" value="${taxMasters ? taxMasters[0]?.id : ''}"/>
+            <input type="hidden" id="tmapJobIdsInput" name="jobIds" value=""/>
+
+            <div class="bmap-section">
+                <div class="bmap-section-head">
+                    <span class="form-label">Business Type</span>
+                    <div class="bm-search-wrap bmap-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="tmapBizSearchInput" class="bm-search-input" placeholder="Search business type..." autocomplete="off"/>
+                        <button type="button" id="tmapBizSearchClear" class="bm-search-clear" aria-label="Clear business type search">&times;</button>
+                    </div>
+                </div>
+                <div class="bmap-carousel-wrap">
+                    <button type="button" class="bmap-nav-btn" id="tmapBizPrevBtn" aria-label="Previous business types" title="Scroll left"><i class="bi bi-chevron-left"></i></button>
+                    <div class="bmap-cards-grid" id="tmapBizCards">
+                        <g:if test="${businessTypes}">
+                            <g:each in="${businessTypes}" var="bt" status="bIdx">
+                                <button type="button" class="bmap-card ${(selectedBiz ? selectedBiz.id == bt.id : bIdx == 0) ? 'active' : ''}"
+                                        data-biz-id="${bt.id}" data-label="${bt.label}" onclick="selectTmapBiz('${bt.id}')">
+                                    <span class="bmap-card-icon"><i class="bi ${bt.icon ?: 'bi-briefcase-fill'}"></i></span>
+                                    <span>${bt.label}</span>
+                                </button>
+                            </g:each>
+                            <span class="bmap-hint" id="tmapBizEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching business type</span>
+                        </g:if>
+                        <g:else>
+                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Business Types available</span>
+                        </g:else>
+                    </div>
+                    <button type="button" class="bmap-nav-btn" id="tmapBizNextBtn" aria-label="Next business types" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <div class="bmap-section">
+                <div class="bmap-section-head">
+                    <span class="form-label">Job Name</span>
+                    <div class="bm-search-wrap bmap-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="tmapJobSearchInput" class="bm-search-input" placeholder="Search job name..." autocomplete="off"/>
+                        <button type="button" id="tmapJobSearchClear" class="bm-search-clear" aria-label="Clear job search">&times;</button>
+                    </div>
+                </div>
+                <div class="bmap-job-grid" id="tmapJobCards"></div>
+            </div>
+
+            <div class="bmap-section" style="margin-bottom: 6px;">
+                <div class="bmap-section-head">
+                    <span class="form-label">Created Tax</span>
+                    <div class="bm-search-wrap bmap-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="tmapTaxSearchInput" class="bm-search-input" placeholder="Search tax..." autocomplete="off"/>
+                        <button type="button" id="tmapTaxSearchClear" class="bm-search-clear" aria-label="Clear tax search">&times;</button>
+                    </div>
+                </div>
+                <div class="bmap-carousel-wrap">
+                    <button type="button" class="bmap-nav-btn" id="tmapTaxPrevBtn" aria-label="Previous taxes" title="Scroll left"><i class="bi bi-chevron-left"></i></button>
+                    <div class="bmap-cards-grid" id="tmapTaxCards">
+                        <g:if test="${taxMasters}">
+                            <g:each in="${taxMasters}" var="tm" status="tIdx">
+                                <button type="button" class="bmap-card ${tIdx == 0 ? 'active' : ''}"
+                                        data-tax-id="${tm.id}" data-label="${tm.taxName}" onclick="selectTmapTax('${tm.id}')">
+                                    <span class="bmap-card-icon"><i class="bi ${tm.taxCategory == 'NORMAL_TAX' ? 'bi-bank2' : 'bi-percent'}"></i></span>
+                                    <span>${tm.taxName}</span>
+                                </button>
+                            </g:each>
+                            <span class="bmap-hint" id="tmapTaxEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching tax</span>
+                        </g:if>
+                        <g:else>
+                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Tax Master created yet</span>
+                        </g:else>
+                    </div>
+                    <button type="button" class="bmap-nav-btn" id="tmapTaxNextBtn" aria-label="Next taxes" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
+                </div>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('taxMappingModal', false)">Cancel</button>
+                <button type="submit" id="tmapSubmitBtn" class="btn-save-cfg">
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Tax Routing Popup (matches Job Mapping aesthetics) -->
+<div class="cfg-modal-overlay" id="taxRoutingModal" role="dialog" aria-modal="true" aria-labelledby="trModalTitle">
+    <section class="info-card cfg-modal-dialog" style="max-width: 720px;">
+        <div class="approval-card-header">
+            <h2 id="trModalTitle"><i class="bi bi-signpost-split-fill"></i> Tax Routing</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('taxRoutingModal', false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'configuration', action: 'saveTaxRouting')}" method="POST" class="form-body" id="taxRoutingForm">
+            <input type="hidden" id="trMappingIdInput" name="taxJobMappingId" value=""/>
+
+            <div class="bmap-section">
+                <div class="bmap-section-head">
+                    <span class="form-label">Job Details</span>
+                    <span class="tr-tax-type-badge" id="trTaxTypeBadge">GST</span>
+                </div>
+                <div class="tr-info-grid">
+                    <div class="tr-ro-card">
+                        <span class="bmap-card-icon"><i class="bi bi-briefcase-fill"></i></span>
+                        <div class="tr-ro-card-meta">
+                            <span class="tr-ro-lbl">Business Name</span>
+                            <input type="text" id="trBizNameDisplay" class="tr-ro-val" tabindex="-1" readonly/>
+                        </div>
+                    </div>
+                    <div class="tr-ro-card">
+                        <span class="bmap-card-icon"><i class="bi bi-card-checklist"></i></span>
+                        <div class="tr-ro-card-meta">
+                            <span class="tr-ro-lbl">Job Name</span>
+                            <input type="text" id="trJobNameDisplay" class="tr-ro-val" tabindex="-1" readonly/>
+                        </div>
+                    </div>
+                    <div class="tr-ro-card">
+                        <span class="bmap-card-icon"><i class="bi bi-signpost-split-fill"></i></span>
+                        <div class="tr-ro-card-meta">
+                            <span class="tr-ro-lbl">Insource / Outsource</span>
+                            <input type="text" id="trWorkSourceDisplay" class="tr-ro-val" tabindex="-1" readonly/>
+                        </div>
+                    </div>
+                    <div class="tr-ro-card">
+                        <span class="bmap-card-icon"><i class="bi bi-building"></i></span>
+                        <div class="tr-ro-card-meta">
+                            <span class="tr-ro-lbl">Party Name</span>
+                            <input type="text" id="trPartyNameDisplay" class="tr-ro-val" tabindex="-1" readonly/>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bmap-section" style="margin-bottom: 6px;">
+                <div class="bmap-section-head">
+                    <span class="form-label">Tax Percentage <span class="req">*</span></span>
+                    <span class="bmap-hint" id="trPctModeHint">Only tax percentage is editable</span>
+                </div>
+                <div class="bm-master-section" style="padding: 12px 14px; margin-bottom: 0;">
+                    <div class="tr-pct-wrap">
+                        <div class="tr-pct-grid" id="trSgstCgstWrap">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="trSgstInput">SGST (%) <span class="req">*</span></label>
+                                <input type="number" id="trSgstInput" name="sgstPercent" class="form-control" step="0.01" min="0" max="100" value="0" oninput="syncTaxRouteHiddenPct()"/>
+                            </div>
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="trCgstInput">CGST (%) <span class="req">*</span></label>
+                                <input type="number" id="trCgstInput" name="cgstPercent" class="form-control" step="0.01" min="0" max="100" value="0" oninput="syncTaxRouteHiddenPct()"/>
+                            </div>
+                        </div>
+                        <div class="tr-pct-grid" id="trIgstWrap" style="display:none; grid-template-columns: 1fr;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="trIgstInput">IGST (%) <span class="req">*</span></label>
+                                <input type="number" id="trIgstInput" name="igstPercent" class="form-control" step="0.01" min="0" max="100" value="0" oninput="syncTaxRouteHiddenPct()"/>
+                            </div>
+                        </div>
+                        <div class="tr-pct-grid" id="trNormalWrap" style="display:none; grid-template-columns: 1fr;">
+                            <div class="form-group" style="margin-bottom:0;">
+                                <label class="form-label" for="trTaxPctInput">Tax Rate (%) <span class="req">*</span></label>
+                                <input type="number" id="trTaxPctInput" name="taxPercent" class="form-control" step="0.01" min="0" max="100" value="0" oninput="syncTaxRouteHiddenPct()"/>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleCfgModal('taxRoutingModal', false)">Cancel</button>
+                <button type="submit" id="trSubmitBtn" class="btn-save-cfg" ${!taxJobMappings ? 'disabled' : ''}>
+                    <i class="bi bi-check-circle-fill"></i> Save
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
 <!-- Modal 1: Add / Edit Business Type -->
 <div class="cfg-modal-overlay" id="addBizModal" role="dialog" aria-modal="true" aria-labelledby="addBizTitle">
     <section class="info-card cfg-modal-dialog" style="max-width: 600px;">
@@ -2964,7 +3489,7 @@
 
 <script>
     function closeAllCfgModalsInstant() {
-        var modalIds = ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'];
+        var modalIds = ['businessMasterModal', 'taxMasterModal', 'businessMappingModal', 'taxMappingModal', 'taxRoutingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'];
         for (var i = 0; i < modalIds.length; i++) {
             var id = modalIds[i];
             if (cfgModalTimers[id]) {
@@ -3023,7 +3548,7 @@
         }
     }
 
-    ['businessMasterModal', 'businessMappingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
+    ['businessMasterModal', 'taxMasterModal', 'businessMappingModal', 'taxMappingModal', 'taxRoutingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) {
             el.addEventListener('click', function(e) {
@@ -3352,6 +3877,186 @@
     }
     wirePanelSearch('bizListSearch', 'bizMasterList');
     wirePanelSearch('jobListSearch', 'jobMasterList');
+    wirePanelSearch('taxListSearch', 'taxMasterList');
+
+    var selectedTaxMasterId = '';
+    var selectedTaxMasterName = '';
+    var selectedTaxJobMappingId = '';
+
+    function selectTaxMasterRow(rowEl, taxId, taxName) {
+        var all = document.querySelectorAll('#taxMasterList .tax-select-row');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+        if (rowEl) rowEl.classList.add('active');
+        selectedTaxMasterId = String(taxId || '');
+        selectedTaxMasterName = String(taxName || '');
+
+        var tKey = selectedTaxMasterId;
+        var mapRows = document.querySelectorAll('#taxMapList .tax-map-row');
+        var mapCount = 0;
+        var firstTjmId = '';
+        for (var j = 0; j < mapRows.length; j++) {
+            var match = (mapRows[j].getAttribute('data-tax-id') || '') === tKey;
+            mapRows[j].style.display = match ? 'flex' : 'none';
+            mapRows[j].classList.remove('active');
+            if (match) {
+                if (!firstTjmId) firstTjmId = mapRows[j].getAttribute('data-tjm-id') || '';
+                mapCount++;
+            }
+        }
+        selectedTaxJobMappingId = firstTjmId;
+        var mapEmpty = document.getElementById('taxMapEmpty');
+        if (mapEmpty) {
+            mapEmpty.style.display = mapCount === 0 ? '' : 'none';
+            mapEmpty.textContent = 'No jobs mapped to ' + taxName + '.';
+        }
+        var mapCntEl = document.getElementById('taxMapCount');
+        if (mapCntEl) mapCntEl.textContent = mapCount;
+        var mapSubEl = document.getElementById('taxMapSub');
+        if (mapSubEl) mapSubEl.textContent = taxName;
+
+        var routeRows = document.querySelectorAll('#taxRouteList .tax-route-row');
+        var routeCount = 0;
+        for (var k = 0; k < routeRows.length; k++) {
+            var rMatch = (routeRows[k].getAttribute('data-tax-id') || '') === tKey;
+            routeRows[k].style.display = rMatch ? 'flex' : 'none';
+            if (rMatch) routeCount++;
+        }
+        var routeEmpty = document.getElementById('taxRouteEmpty');
+        if (routeEmpty) {
+            routeEmpty.style.display = routeCount === 0 ? '' : 'none';
+            routeEmpty.textContent = 'No routing entries for ' + taxName + '.';
+        }
+        var routeCntEl = document.getElementById('taxRouteCount');
+        if (routeCntEl) routeCntEl.textContent = routeCount;
+        var routeSubEl = document.getElementById('taxRouteSub');
+        if (routeSubEl) routeSubEl.textContent = taxName;
+    }
+
+    function selectTaxMappedJobRow(rowEl) {
+        if (!rowEl) return;
+        var all = document.querySelectorAll('#taxMapList .tax-map-row');
+        for (var i = 0; i < all.length; i++) all[i].classList.remove('active');
+        rowEl.classList.add('active');
+        selectedTaxJobMappingId = rowEl.getAttribute('data-tjm-id') || '';
+    }
+
+    function applyTaxRouteRow(rowEl) {
+        var submitBtn = document.getElementById('trSubmitBtn');
+        var idInp = document.getElementById('trMappingIdInput');
+        var bizEl = document.getElementById('trBizNameDisplay');
+        var jobEl = document.getElementById('trJobNameDisplay');
+        var wsEl = document.getElementById('trWorkSourceDisplay');
+        var partyEl = document.getElementById('trPartyNameDisplay');
+        var taxBadgeEl = document.getElementById('trTaxTypeBadge');
+        var hintEl = document.getElementById('trPctModeHint');
+        var sgstInp = document.getElementById('trSgstInput');
+        var cgstInp = document.getElementById('trCgstInput');
+        var igstInp = document.getElementById('trIgstInput');
+        var normalInp = document.getElementById('trTaxPctInput');
+        var sgstWrap = document.getElementById('trSgstCgstWrap');
+        var igstWrap = document.getElementById('trIgstWrap');
+        var normalWrap = document.getElementById('trNormalWrap');
+
+        if (!rowEl) {
+            if (idInp) idInp.value = '';
+            if (bizEl) bizEl.value = '-';
+            if (jobEl) jobEl.value = '-';
+            if (wsEl) wsEl.value = '-';
+            if (partyEl) partyEl.value = '-';
+            if (taxBadgeEl) taxBadgeEl.textContent = 'No mapped job';
+            if (hintEl) hintEl.textContent = 'Please map a job in Tax Mapping first';
+            if (submitBtn) submitBtn.disabled = true;
+            if (sgstInp) { sgstInp.value = 0; sgstInp.disabled = true; }
+            if (cgstInp) { cgstInp.value = 0; cgstInp.disabled = true; }
+            if (igstInp) { igstInp.value = 0; igstInp.disabled = true; }
+            if (normalInp) { normalInp.value = 0; normalInp.disabled = true; }
+            return;
+        }
+
+        var tjmId = rowEl.getAttribute('data-tjm-id') || '';
+        selectedTaxJobMappingId = tjmId;
+        if (idInp) idInp.value = tjmId;
+        if (submitBtn) submitBtn.disabled = false;
+        if (hintEl) hintEl.textContent = 'Only tax percentage is editable';
+        if (sgstInp) sgstInp.disabled = false;
+        if (cgstInp) cgstInp.disabled = false;
+        if (igstInp) igstInp.disabled = false;
+        if (normalInp) normalInp.disabled = false;
+
+        var taxCat = (rowEl.getAttribute('data-tax-cat') || 'GST').toUpperCase();
+        var taxName = rowEl.getAttribute('data-tax-name') || 'GST';
+        var bizName = rowEl.getAttribute('data-biz-name') || '';
+        var jobName = rowEl.getAttribute('data-job-name') || '';
+        var workSource = rowEl.getAttribute('data-work-source') || 'Insource';
+        var partyName = rowEl.getAttribute('data-party-name') || '';
+        var sgst = parseFloat(rowEl.getAttribute('data-sgst') || '0') || 0;
+        var cgst = parseFloat(rowEl.getAttribute('data-cgst') || '0') || 0;
+        var igst = parseFloat(rowEl.getAttribute('data-igst') || '0') || 0;
+        var taxPct = parseFloat(rowEl.getAttribute('data-tax-pct') || '0') || 0;
+
+        if (bizEl) bizEl.value = bizName;
+        if (jobEl) jobEl.value = jobName;
+        if (wsEl) wsEl.value = workSource;
+        if (partyEl) partyEl.value = partyName;
+        if (taxBadgeEl) taxBadgeEl.textContent = (taxCat === 'NORMAL_TAX' ? 'Normal Tax' : 'GST') + ' (' + taxName + ')';
+
+        var isNormal = (taxCat === 'NORMAL_TAX');
+        var isIgst = (!isNormal && taxName.toUpperCase().indexOf('IGST') !== -1);
+        if (sgstWrap) sgstWrap.style.display = (!isNormal && !isIgst) ? 'grid' : 'none';
+        if (igstWrap) igstWrap.style.display = isIgst ? 'grid' : 'none';
+        if (normalWrap) normalWrap.style.display = isNormal ? 'grid' : 'none';
+
+        if (sgstInp) sgstInp.value = sgst;
+        if (cgstInp) cgstInp.value = cgst;
+        if (igstInp) igstInp.value = igst;
+        if (normalInp) normalInp.value = taxPct;
+        syncTaxRouteHiddenPct();
+    }
+
+    function syncTaxRouteHiddenPct() {
+        var sgstWrap = document.getElementById('trSgstCgstWrap');
+        var igstWrap = document.getElementById('trIgstWrap');
+        var normalInp = document.getElementById('trTaxPctInput');
+        if (!normalInp) return;
+        if (sgstWrap && sgstWrap.style.display !== 'none') {
+            var sgst = parseFloat((document.getElementById('trSgstInput') || {}).value || '0') || 0;
+            var cgst = parseFloat((document.getElementById('trCgstInput') || {}).value || '0') || 0;
+            normalInp.value = sgst + cgst;
+        } else if (igstWrap && igstWrap.style.display !== 'none') {
+            normalInp.value = parseFloat((document.getElementById('trIgstInput') || {}).value || '0') || 0;
+        }
+    }
+
+    function openTaxRoutingModal(mappingId) {
+        var targetId = String(mappingId || selectedTaxJobMappingId || '');
+        var rowEl = targetId
+            ? document.querySelector('#taxMapList .tax-map-row[data-tjm-id="' + targetId + '"]')
+            : null;
+        if (!rowEl && selectedTaxMasterId) {
+            rowEl = document.querySelector('#taxMapList .tax-map-row[data-tax-id="' + selectedTaxMasterId + '"]');
+        }
+        if (!rowEl) {
+            rowEl = document.querySelector('#taxMapList .tax-map-row');
+        }
+        applyTaxRouteRow(rowEl);
+        toggleCfgModal('taxRoutingModal', true);
+    }
+
+    (function initSelectedTaxRow() {
+        var preferredTaxId = '${params.taxId ?: ""}';
+        var rows = document.querySelectorAll('#taxMasterList .tax-select-row');
+        if (!rows || rows.length === 0) return;
+        var targetRow = rows[0];
+        if (preferredTaxId) {
+            for (var i = 0; i < rows.length; i++) {
+                if ((rows[i].getAttribute('data-tax-id') || '') === preferredTaxId) {
+                    targetRow = rows[i];
+                    break;
+                }
+            }
+        }
+        targetRow.click();
+    })();
 
     document.addEventListener('click', function(e) {
         if (!e.target.closest('.eos-select')) closeAllEosSelects();
@@ -3364,6 +4069,9 @@
             if (closeAllEosSelects()) return;
             closeRemoveModal();
             toggleCfgModal('businessMasterModal', false);
+            toggleCfgModal('taxMasterModal', false);
+            toggleCfgModal('taxMappingModal', false);
+            toggleCfgModal('taxRoutingModal', false);
             toggleCfgModal('businessMappingModal', false);
             toggleCfgModal('businessRoutingModal', false);
             toggleCfgModal('addBizModal', false);
@@ -3452,6 +4160,132 @@
         toggleCfgModal('businessMasterModal', true, 'bmDescriptionInput');
     }
 
+    var selectedTmGstType = 'SGST + CGST';
+
+    function filterTmTaxCategories() {
+        var searchEl = document.getElementById('tmCatSearchInput');
+        var clearEl = document.getElementById('tmCatSearchClear');
+        var emptyEl = document.getElementById('tmCategoryEmpty');
+        var cards = document.querySelectorAll('#tmCategoryCards .bm-type-card');
+        var q = searchEl ? searchEl.value.trim().toLowerCase() : '';
+        if (clearEl) clearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) === 0;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = visible === 0 ? 'inline-block' : 'none';
+    }
+
+    function clearTmCatSearch() {
+        var searchEl = document.getElementById('tmCatSearchInput');
+        if (searchEl) {
+            searchEl.value = '';
+            filterTmTaxCategories();
+            searchEl.focus();
+        }
+    }
+
+    function selectTmGstType(typeName) {
+        selectedTmGstType = typeName || 'SGST + CGST';
+        var cards = document.querySelectorAll('#tmGstTypeCards .bm-type-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-tax-name') === selectedTmGstType);
+        }
+        syncTmTaxNameField();
+    }
+
+    function selectTmTaxCategory(catKey) {
+        var inpCat = document.getElementById('tmTaxCategoryInput');
+        if (inpCat) inpCat.value = catKey;
+        var cards = document.querySelectorAll('#tmCategoryCards .bm-type-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-tax-cat') === catKey);
+        }
+        var gstCards = document.getElementById('tmGstTypeCards');
+        var txt = document.getElementById('tmTaxNameInput');
+        var descInp = document.getElementById('tmDescription');
+        var isNormal = (catKey === 'NORMAL_TAX');
+        if (gstCards) gstCards.style.display = isNormal ? 'none' : 'flex';
+        if (txt) txt.style.display = isNormal ? '' : 'none';
+        if (descInp) {
+            descInp.placeholder = isNormal
+                ? 'Enter Description (e.g. Standard Service Tax)'
+                : 'Enter Description (e.g. State & Central GST)';
+        }
+        syncTmTaxNameField();
+        if (isNormal && txt) txt.focus();
+    }
+
+    function syncTmTaxNameField() {
+        var catKey = (document.getElementById('tmTaxCategoryInput') || {}).value || 'GST';
+        var hidden = document.getElementById('tmTaxNameHidden');
+        var txt = document.getElementById('tmTaxNameInput');
+        if (!hidden) return;
+        hidden.value = (catKey === 'NORMAL_TAX')
+            ? ((txt ? txt.value : '') || '').trim()
+            : (selectedTmGstType || 'SGST + CGST');
+    }
+
+    var tmFormEl = document.getElementById('tmTaxForm');
+    if (tmFormEl) {
+        tmFormEl.addEventListener('submit', function(e) {
+            syncTmTaxNameField();
+            var nameVal = ((document.getElementById('tmTaxNameHidden') || {}).value || '').trim();
+            if (!nameVal) {
+                e.preventDefault();
+                var txt = document.getElementById('tmTaxNameInput');
+                if (txt) txt.focus();
+            }
+        });
+    }
+
+    function openTaxMasterModal() {
+        var searchEl = document.getElementById('tmCatSearchInput');
+        if (searchEl) searchEl.value = '';
+        filterTmTaxCategories();
+        var idInp = document.getElementById('tmEditId');
+        if (idInp) idInp.value = '';
+        var titleEl = document.getElementById('tmModalTitle');
+        if (titleEl) titleEl.innerHTML = '<i class="bi bi-percent"></i> Tax Master';
+        var txt = document.getElementById('tmTaxNameInput');
+        var desc = document.getElementById('tmDescription');
+        if (txt) txt.value = '';
+        if (desc) desc.value = '';
+        selectTmGstType('SGST + CGST');
+        selectTmTaxCategory('GST');
+        toggleCfgModal('taxMasterModal', true, 'tmDescription');
+    }
+
+    function openEditTaxMasterModal(btnEl) {
+        if (!btnEl) return;
+        var searchEl = document.getElementById('tmCatSearchInput');
+        if (searchEl) searchEl.value = '';
+        filterTmTaxCategories();
+        var idInp = document.getElementById('tmEditId');
+        if (idInp) idInp.value = btnEl.dataset.id || '';
+        var titleEl = document.getElementById('tmModalTitle');
+        if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square"></i> Edit Tax Master';
+        var cat = btnEl.dataset.category || 'GST';
+        var name = btnEl.dataset.name || '';
+        var desc = btnEl.dataset.description || '';
+        var txt = document.getElementById('tmTaxNameInput');
+        var descInp = document.getElementById('tmDescription');
+        if (descInp) descInp.value = desc;
+        if (cat === 'NORMAL_TAX') {
+            if (txt) txt.value = name;
+            selectTmTaxCategory('NORMAL_TAX');
+            toggleCfgModal('taxMasterModal', true, 'tmTaxNameInput');
+        } else {
+            if (txt) txt.value = '';
+            selectTmGstType(name || 'SGST + CGST');
+            selectTmTaxCategory('GST');
+            toggleCfgModal('taxMasterModal', true, 'tmDescription');
+        }
+    }
+
     function positionToggleThumb(groupEl, instant) {
         if (!groupEl) return;
         var thumb = groupEl.querySelector('.cfg-toggle-thumb');
@@ -3475,6 +4309,7 @@
     function syncAllToggleThumbs(instant) {
         positionToggleThumb(document.getElementById('mappingToggleGroup'), instant);
         positionToggleThumb(document.getElementById('bmapToggleGroup'), instant);
+        positionToggleThumb(document.getElementById('tmapToggleGroup'), instant);
     }
 
     function switchCfgView(viewKey) {
@@ -3482,7 +4317,8 @@
             master: document.getElementById('cfgViewMaster'),
             mapping: document.getElementById('cfgViewMapping'),
             party: document.getElementById('cfgViewParty'),
-            price: document.getElementById('cfgViewPrice')
+            price: document.getElementById('cfgViewPrice'),
+            gst: document.getElementById('cfgViewGst')
         };
         for (var k in views) {
             if (views[k]) views[k].classList.toggle('active', k === viewKey);
@@ -4285,14 +5121,404 @@
         setTimeout(refreshBmapNavArrows, 280);
     }
 
-    function openBusinessRoutingModal() {
+    var tmapMappedJobs = [
+        <g:each in="${taxJobMappings}" var="tjm" status="tjmIdx">
+        { id: '${tjm.jobName?.id}', bizId: '${tjm.businessType?.id ?: ""}', taxId: '${tjm.taxMaster?.id ?: ""}', code: '${(tjm.jobName?.code ?: tjm.jobName?.label)?.encodeAsJavaScript()}', label: '${tjm.jobName?.label?.encodeAsJavaScript()}' }${tjmIdx < (taxJobMappings.size() - 1) ? ',' : ''}
+        </g:each>
+    ];
+    var tmapMode = 'new';
+    var tmapSelectedBizId = '${selectedBiz?.id ?: (businessTypes ? businessTypes[0]?.id : "")}';
+    var tmapSelectedTaxId = '${taxMasters ? taxMasters[0]?.id : ""}';
+    var tmapSelectedJobIds = {};
+    var tmapUnmapJobIds = {};
+    var tmapRenderTimer = null;
+
+    function getTmapBizJobs(bizId) {
+        if (!bizId) return [];
+        return bmapMappedJobs.filter(function(j) { return String(j.bizId) === String(bizId); });
+    }
+
+    function getTmapExistList(bizId, taxId) {
+        if (!bizId || !taxId) return [];
+        return tmapMappedJobs.filter(function(j) {
+            return String(j.taxId) === String(taxId) && (!j.bizId || String(j.bizId) === String(bizId));
+        });
+    }
+
+    function getTmapNewList(bizId, taxId) {
+        if (!bizId) return [];
+        var bizJobs = getTmapBizJobs(bizId);
+        if (!taxId) return bizJobs;
+        var existList = getTmapExistList(bizId, taxId);
+        var existIds = {};
+        for (var i = 0; i < existList.length; i++) {
+            existIds[String(existList[i].id)] = true;
+        }
+        return bizJobs.filter(function(j) { return !existIds[String(j.id)]; });
+    }
+
+    function updateTmapCounts() {
+        var newCntEl = document.getElementById('tmapTabNewCount');
+        var existCntEl = document.getElementById('tmapTabExistCount');
+        var newLen = getTmapNewList(tmapSelectedBizId, tmapSelectedTaxId).length;
+        var existLen = getTmapExistList(tmapSelectedBizId, tmapSelectedTaxId).length;
+        if (newCntEl) newCntEl.textContent = String(newLen);
+        if (existCntEl) existCntEl.textContent = String(existLen);
+        var availEl = document.getElementById('tmapJobAvailCount');
+        if (availEl) availEl.textContent = String(tmapMode === 'exist' ? existLen : newLen);
+        positionToggleThumb(document.getElementById('tmapToggleGroup'), true);
+    }
+
+    function syncTmapHiddenJobs() {
+        var ids = [];
+        var src = (tmapMode === 'exist') ? tmapUnmapJobIds : tmapSelectedJobIds;
+        for (var k in src) {
+            if (src[k]) ids.push(k);
+        }
+        var inp = document.getElementById('tmapJobIdsInput');
+        if (inp) inp.value = ids.join(',');
+    }
+
+    var tmapBizSearchEl = document.getElementById('tmapBizSearchInput');
+    var tmapBizClearEl = document.getElementById('tmapBizSearchClear');
+    var tmapTaxSearchEl = document.getElementById('tmapTaxSearchInput');
+    var tmapTaxClearEl = document.getElementById('tmapTaxSearchClear');
+    var tmapJobSearchEl = document.getElementById('tmapJobSearchInput');
+    var tmapJobClearEl = document.getElementById('tmapJobSearchClear');
+
+    function filterTmapBizCards() {
+        var emptyEl = document.getElementById('tmapBizEmpty');
+        var cards = document.querySelectorAll('#tmapBizCards .bmap-card');
+        var q = tmapBizSearchEl ? tmapBizSearchEl.value.trim().toLowerCase() : '';
+        if (tmapBizClearEl) tmapBizClearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) !== -1;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = (cards.length > 0 && visible === 0) ? 'inline-block' : 'none';
+        var bizGrid = document.getElementById('tmapBizCards');
+        if (bizGrid) bizGrid.scrollLeft = 0;
+        refreshTmapNavArrows();
+    }
+
+    function filterTmapTaxCards() {
+        var emptyEl = document.getElementById('tmapTaxEmpty');
+        var cards = document.querySelectorAll('#tmapTaxCards .bmap-card');
+        var q = tmapTaxSearchEl ? tmapTaxSearchEl.value.trim().toLowerCase() : '';
+        if (tmapTaxClearEl) tmapTaxClearEl.classList.toggle('show', q.length > 0);
+        var visible = 0;
+        for (var i = 0; i < cards.length; i++) {
+            var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
+            var match = !q || lbl.indexOf(q) !== -1;
+            cards[i].style.display = match ? '' : 'none';
+            if (match) visible++;
+        }
+        if (emptyEl) emptyEl.style.display = (cards.length > 0 && visible === 0) ? 'inline-block' : 'none';
+        var taxGrid = document.getElementById('tmapTaxCards');
+        if (taxGrid) taxGrid.scrollLeft = 0;
+        refreshTmapNavArrows();
+    }
+
+    if (tmapBizSearchEl) tmapBizSearchEl.addEventListener('input', filterTmapBizCards);
+    if (tmapBizClearEl) {
+        tmapBizClearEl.addEventListener('click', function() {
+            if (tmapBizSearchEl) tmapBizSearchEl.value = '';
+            filterTmapBizCards();
+            if (tmapBizSearchEl) tmapBizSearchEl.focus();
+        });
+    }
+    if (tmapTaxSearchEl) tmapTaxSearchEl.addEventListener('input', filterTmapTaxCards);
+    if (tmapTaxClearEl) {
+        tmapTaxClearEl.addEventListener('click', function() {
+            if (tmapTaxSearchEl) tmapTaxSearchEl.value = '';
+            filterTmapTaxCards();
+            if (tmapTaxSearchEl) tmapTaxSearchEl.focus();
+        });
+    }
+    if (tmapJobSearchEl) {
+        tmapJobSearchEl.addEventListener('input', function() { renderTmapJobCards(false); });
+    }
+    if (tmapJobClearEl) {
+        tmapJobClearEl.addEventListener('click', function() {
+            if (tmapJobSearchEl) tmapJobSearchEl.value = '';
+            renderTmapJobCards(false);
+            if (tmapJobSearchEl) tmapJobSearchEl.focus();
+        });
+    }
+
+    function renderTmapJobCards(animate) {
+        var wrap = document.getElementById('tmapJobCards');
+        if (!wrap) return;
+        var doRender = function() {
+            wrap.innerHTML = '';
+            var baseList = (tmapMode === 'exist')
+                ? getTmapExistList(tmapSelectedBizId, tmapSelectedTaxId)
+                : getTmapNewList(tmapSelectedBizId, tmapSelectedTaxId);
+
+            var q = tmapJobSearchEl ? tmapJobSearchEl.value.trim().toLowerCase() : '';
+            if (tmapJobClearEl) tmapJobClearEl.classList.toggle('show', q.length > 0);
+
+            var list = q
+                ? baseList.filter(function(j) { return (j.label || '').toLowerCase().indexOf(q) !== -1; })
+                : baseList;
+
+            var availEl = document.getElementById('tmapJobAvailCount');
+            if (availEl) availEl.textContent = String(list.length);
+
+            if (!list.length) {
+                var emptySpan = document.createElement('span');
+                emptySpan.className = 'bmap-hint';
+                emptySpan.textContent = !tmapSelectedBizId
+                    ? 'Select a Business Type first'
+                    : (q ? 'No matching job name' : (tmapMode === 'exist' ? 'No mapped jobs for this Business Type & Tax' : 'No job names mapped to this Business Type'));
+                wrap.appendChild(emptySpan);
+                syncTmapHiddenJobs();
+                wrap.scrollTop = 0;
+                refreshTmapNavArrows();
+                return;
+            }
+
+            for (var i = 0; i < list.length; i++) {
+                (function(item, idx) {
+                    var btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.title = item.label || '';
+                    var isActive = (tmapMode === 'exist') ? !tmapUnmapJobIds[item.id] : !!tmapSelectedJobIds[item.id];
+                    var isUnmap = (tmapMode === 'exist') && !!tmapUnmapJobIds[item.id];
+                    btn.className = 'bmap-card' + (isActive ? ' active' : '') + (isUnmap ? ' is-unmap' : '');
+                    btn.style.animationDelay = Math.min(idx * 22, 160) + 'ms';
+
+                    var iconWrap = document.createElement('span');
+                    iconWrap.className = 'bmap-card-icon';
+                    var ic = document.createElement('i');
+                    ic.className = isUnmap ? 'bi bi-x-circle' : (isActive ? 'bi bi-check-lg' : 'bi bi-card-checklist');
+                    iconWrap.appendChild(ic);
+                    btn.appendChild(iconWrap);
+
+                    var sp = document.createElement('span');
+                    sp.textContent = item.label;
+                    btn.appendChild(sp);
+
+                    btn.addEventListener('click', function() {
+                        var nowActive, nowUnmap;
+                        if (tmapMode === 'exist') {
+                            tmapUnmapJobIds[item.id] = !tmapUnmapJobIds[item.id];
+                            nowUnmap = !!tmapUnmapJobIds[item.id];
+                            nowActive = !nowUnmap;
+                        } else {
+                            tmapSelectedJobIds[item.id] = !tmapSelectedJobIds[item.id];
+                            nowActive = !!tmapSelectedJobIds[item.id];
+                            nowUnmap = false;
+                        }
+                        btn.classList.toggle('active', nowActive);
+                        btn.classList.toggle('is-unmap', nowUnmap);
+                        ic.className = nowUnmap ? 'bi bi-x-circle' : (nowActive ? 'bi bi-check-lg' : 'bi bi-card-checklist');
+                        syncTmapHiddenJobs();
+                    });
+
+                    wrap.appendChild(btn);
+                })(list[i], i);
+            }
+            syncTmapHiddenJobs();
+            wrap.scrollTop = 0;
+            refreshTmapNavArrows();
+        };
+
+        if (animate) {
+            if (tmapRenderTimer) clearTimeout(tmapRenderTimer);
+            wrap.classList.remove('is-entering');
+            wrap.classList.add('is-leaving');
+            tmapRenderTimer = setTimeout(function() {
+                doRender();
+                wrap.classList.add('is-entering');
+                wrap.offsetHeight;
+                wrap.classList.remove('is-leaving');
+            }, 125);
+        } else {
+            wrap.classList.remove('is-entering');
+            doRender();
+        }
+    }
+
+    function setTmapMode(mode) {
+        tmapMode = (mode === 'exist') ? 'exist' : 'new';
+        var inpMode = document.getElementById('tmapModeInput');
+        if (inpMode) inpMode.value = tmapMode;
+        var tabNew = document.getElementById('tmapTabNew');
+        var tabExist = document.getElementById('tmapTabExist');
+        var isExist = (tmapMode === 'exist');
+        if (tabNew) tabNew.classList.toggle('active', !isExist);
+        if (tabExist) tabExist.classList.toggle('active', isExist);
+        positionToggleThumb(document.getElementById('tmapToggleGroup'), false);
+        tmapSelectedJobIds = {};
+        tmapUnmapJobIds = {};
+        renderTmapJobCards(true);
+    }
+
+    function selectTmapBiz(bizId) {
+        tmapSelectedBizId = bizId;
+        var inp = document.getElementById('tmapBizIdInput');
+        if (inp) inp.value = bizId;
+        var cards = document.querySelectorAll('#tmapBizCards .bmap-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-biz-id') === String(bizId));
+        }
+        tmapSelectedJobIds = {};
+        tmapUnmapJobIds = {};
+        updateTmapCounts();
+        renderTmapJobCards(false);
+    }
+
+    function selectTmapTax(taxId) {
+        tmapSelectedTaxId = taxId;
+        var inp = document.getElementById('tmapTaxIdInput');
+        if (inp) inp.value = taxId;
+        var cards = document.querySelectorAll('#tmapTaxCards .bmap-card');
+        for (var i = 0; i < cards.length; i++) {
+            cards[i].classList.toggle('active', cards[i].getAttribute('data-tax-id') === String(taxId));
+        }
+        tmapSelectedJobIds = {};
+        tmapUnmapJobIds = {};
+        updateTmapCounts();
+        renderTmapJobCards(false);
+    }
+
+    function refreshTmapNavArrows() {
+        var runSync = function() {
+            updateBmapCarouselState('tmapBizCards', 'tmapBizPrevBtn', 'tmapBizNextBtn');
+            updateBmapCarouselState('tmapTaxCards', 'tmapTaxPrevBtn', 'tmapTaxNextBtn');
+        };
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(runSync);
+        } else {
+            runSync();
+        }
+    }
+
+    wireBmapCarousel('tmapBizCards', 'tmapBizPrevBtn', 'tmapBizNextBtn');
+    wireBmapCarousel('tmapTaxCards', 'tmapTaxPrevBtn', 'tmapTaxNextBtn');
+
+    var tmapFormEl = document.getElementById('tmapForm');
+    if (tmapFormEl) {
+        tmapFormEl.addEventListener('submit', function(e) {
+            syncTmapHiddenJobs();
+            var bizVal = ((document.getElementById('tmapBizIdInput') || {}).value || '').trim();
+            var taxVal = ((document.getElementById('tmapTaxIdInput') || {}).value || '').trim();
+            var jobVal = ((document.getElementById('tmapJobIdsInput') || {}).value || '').trim();
+            if (!bizVal) {
+                e.preventDefault();
+                if (typeof showCfgErrorToast === 'function') showCfgErrorToast('Please select a Business Type.');
+                return;
+            }
+            if (!jobVal) {
+                e.preventDefault();
+                if (typeof showCfgErrorToast === 'function') {
+                    showCfgErrorToast(tmapMode === 'exist' ? 'Select at least one job to unmap.' : 'Select at least one Job Name.');
+                }
+                return;
+            }
+            if (!taxVal) {
+                e.preventDefault();
+                if (typeof showCfgErrorToast === 'function') showCfgErrorToast('Please create and select a Tax in Tax Master first.');
+            }
+        });
+    }
+
+    function openEditTaxMapModal(btnEl) {
+        if (!btnEl) return;
+        var bizId = btnEl.dataset.bizId || '';
+        var taxId = btnEl.dataset.taxId || selectedTaxMasterId || '';
+        openTaxMappingModal(bizId, taxId, 'exist');
+    }
+
+    function openTaxMappingModal(preBizId, preTaxId, preMode) {
+        tmapSelectedJobIds = {};
+        tmapUnmapJobIds = {};
+        if (tmapBizSearchEl) tmapBizSearchEl.value = '';
+        if (tmapTaxSearchEl) tmapTaxSearchEl.value = '';
+        if (tmapJobSearchEl) tmapJobSearchEl.value = '';
+        filterTmapBizCards();
+        filterTmapTaxCards();
+        if (preBizId) {
+            tmapSelectedBizId = String(preBizId);
+        } else if (!tmapSelectedBizId) {
+            var firstBiz = document.querySelector('#tmapBizCards .bmap-card[data-biz-id]');
+            if (firstBiz) tmapSelectedBizId = firstBiz.getAttribute('data-biz-id') || '';
+        }
+        if (preTaxId) {
+            tmapSelectedTaxId = String(preTaxId);
+        } else if (!tmapSelectedTaxId) {
+            var firstTax = document.querySelector('#tmapTaxCards .bmap-card[data-tax-id]');
+            if (firstTax) tmapSelectedTaxId = firstTax.getAttribute('data-tax-id') || '';
+        }
+        tmapMode = (preMode === 'exist') ? 'exist' : 'new';
+        var inpMode = document.getElementById('tmapModeInput');
+        if (inpMode) inpMode.value = tmapMode;
+        var tabNew = document.getElementById('tmapTabNew');
+        var tabExist = document.getElementById('tmapTabExist');
+        var isExist = (tmapMode === 'exist');
+        if (tabNew) tabNew.classList.toggle('active', !isExist);
+        if (tabExist) tabExist.classList.toggle('active', isExist);
+        if (tmapSelectedBizId) {
+            var inpBiz = document.getElementById('tmapBizIdInput');
+            if (inpBiz) inpBiz.value = tmapSelectedBizId;
+            var bizCards = document.querySelectorAll('#tmapBizCards .bmap-card');
+            for (var b = 0; b < bizCards.length; b++) {
+                var isBizMatch = bizCards[b].getAttribute('data-biz-id') === String(tmapSelectedBizId);
+                bizCards[b].classList.toggle('active', isBizMatch);
+                if (isBizMatch && typeof bizCards[b].scrollIntoView === 'function') {
+                    bizCards[b].scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+                }
+            }
+        }
+        if (tmapSelectedTaxId) {
+            var inpTax = document.getElementById('tmapTaxIdInput');
+            if (inpTax) inpTax.value = tmapSelectedTaxId;
+            var taxCards = document.querySelectorAll('#tmapTaxCards .bmap-card');
+            for (var t = 0; t < taxCards.length; t++) {
+                var isTaxMatch = taxCards[t].getAttribute('data-tax-id') === String(tmapSelectedTaxId);
+                taxCards[t].classList.toggle('active', isTaxMatch);
+                if (isTaxMatch && typeof taxCards[t].scrollIntoView === 'function') {
+                    taxCards[t].scrollIntoView({ behavior: 'auto', inline: 'nearest', block: 'nearest' });
+                }
+            }
+        }
+        updateTmapCounts();
+        renderTmapJobCards(false);
+        toggleCfgModal('taxMappingModal', true);
+        if (typeof requestAnimationFrame === 'function') {
+            requestAnimationFrame(function() {
+                positionToggleThumb(document.getElementById('tmapToggleGroup'), true);
+                refreshTmapNavArrows();
+            });
+        } else {
+            positionToggleThumb(document.getElementById('tmapToggleGroup'), true);
+            refreshTmapNavArrows();
+        }
+        setTimeout(refreshTmapNavArrows, 280);
+    }
+
+    function openEditJobRoutingModal(btnEl) {
+        if (!btnEl) return;
+        var bId = btnEl.dataset.bizId || selectedRoutingBizId || '';
+        var jId = btnEl.dataset.jobId || selectedRoutingJobId || '';
+        if (bId) selectedRoutingBizId = String(bId);
+        if (jId) selectedRoutingJobId = String(jId);
+        openBusinessRoutingModal(bId, jId);
+    }
+
+    function openBusinessRoutingModal(overrideBizId, overrideJobId) {
         var activeSec = (typeof currentCfgSection !== 'undefined' && currentCfgSection) ? currentCfgSection : '${activeSection}';
         if (activeSec !== 'job') return false;
 
-        var selBizId = (typeof selectedRoutingBizId !== 'undefined') ? String(selectedRoutingBizId || '') : '${selectedBiz?.id ?: ""}';
-        var selJobId = (typeof selectedRoutingJobId !== 'undefined') ? String(selectedRoutingJobId || '') : '${selectedJob?.id ?: ""}';
+        var hasOverride = !!(overrideBizId && overrideJobId);
+        var selBizId = overrideBizId ? String(overrideBizId) : ((typeof selectedRoutingBizId !== 'undefined') ? String(selectedRoutingBizId || '') : '${selectedBiz?.id ?: ""}');
+        var selJobId = overrideJobId ? String(overrideJobId) : ((typeof selectedRoutingJobId !== 'undefined') ? String(selectedRoutingJobId || '') : '${selectedJob?.id ?: ""}');
         var preJob = findRouteJobById(selJobId);
-        if (!selBizId || !selJobId || !preJob || (preJob.bizId && String(preJob.bizId) !== selBizId)) {
+        if (!selBizId || !selJobId || !preJob || (!hasOverride && preJob.bizId && String(preJob.bizId) !== selBizId)) {
             if (typeof showCfgErrorToast === 'function') {
                 showCfgErrorToast('Please select both Business Type and Job Name first.');
             }
@@ -4306,7 +5532,7 @@
         var secInp = document.getElementById('routeSectionInput');
         if (secInp) secInp.value = activeSec;
 
-        var preBizId = (preJob.bizId) ? String(preJob.bizId) : selBizId;
+        var preBizId = hasOverride ? selBizId : ((preJob.bizId) ? String(preJob.bizId) : selBizId);
         if (bizHid) bizHid.value = preBizId;
         if (jobHid) jobHid.value = String(preJob.id);
 
@@ -4317,6 +5543,13 @@
         }
         populateRouteJobOptions(preBizId, preJob.id);
         if (jobSel) {
+            if (!jobSel.value || String(jobSel.value) !== String(preJob.id)) {
+                var extraOpt = document.createElement('option');
+                extraOpt.value = preJob.id;
+                extraOpt.textContent = preJob.label || '';
+                extraOpt.selected = true;
+                jobSel.appendChild(extraOpt);
+            }
             jobSel.disabled = true;
             refreshEosSelect(jobSel);
         }
@@ -4337,10 +5570,17 @@
     }
 
     function selectCfgTopTab(btnEl, label) {
-        if (label === 'Routing' && currentCfgSection !== 'job' && currentCfgSection !== 'party') {
+        if (label === 'Routing' && currentCfgSection !== 'job' && currentCfgSection !== 'party' && currentCfgSection !== 'gst') {
             return;
         }
         if (currentCfgSection === 'gst') {
+            if (label === 'Business Master') {
+                openTaxMasterModal();
+            } else if (label === 'Mapping') {
+                openTaxMappingModal();
+            } else if (label === 'Routing') {
+                openTaxRoutingModal();
+            }
             return;
         }
         if (label === 'Routing' && currentCfgSection === 'job') {

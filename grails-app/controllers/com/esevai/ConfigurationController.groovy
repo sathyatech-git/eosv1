@@ -80,6 +80,7 @@ class ConfigurationController {
                 mappedJobs: [],
                 routingJobs: [],
                 bizLabelsByJobId: [:],
+                bizIconsByJobId: [:],
                 routingPayloads: [],
                 partyDetails: [],
                 jobNameCounts: jobNameCounts
@@ -99,9 +100,11 @@ class ConfigurationController {
 
         List<JobNameConfig> unmappedJobs = routingJobs.findAll { !mappedJobIds.contains(it.id) }
         Map<Long, String> bizLabelsByJobId = [:]
+        Map<Long, String> bizIconsByJobId = [:]
         routingJobs.each { JobNameConfig rj ->
             List<BusinessTypeConfig> bts = bizByJobId[rj.id]
             bizLabelsByJobId[rj.id] = bts ? bts.collect { it.label }.unique().join(', ') : 'Unmapped'
+            bizIconsByJobId[rj.id] = bts?.getAt(0)?.icon ?: 'bi-card-list'
         }
 
         List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
@@ -124,6 +127,7 @@ class ConfigurationController {
             mappedJobs: activeMappings,
             routingJobs: routingJobs,
             bizLabelsByJobId: bizLabelsByJobId,
+            bizIconsByJobId: bizIconsByJobId,
             routingPayloads: routingPayloads,
             partyDetails: EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc']),
             jobNameCounts: jobNameCounts

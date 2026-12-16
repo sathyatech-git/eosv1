@@ -4936,9 +4936,9 @@
                         <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
                                style="display:inline-flex; align-items:center; gap:9px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
                             <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="display:none;"/>
-                            <span class="pmap-job-icon" data-icon="${rj.businessType?.icon ?: 'bi-card-list'}"
+                            <span class="pmap-job-icon" data-icon="${bizIconsByJobId?.get(rj.id) ?: 'bi-card-list'}"
                                   style="width:24px; height:24px; border-radius:7px; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; background:#eff6ff; color:#165bc9; font-size:13px; transition:all 0.15s ease;">
-                                <i class="bi ${rj.businessType?.icon ?: 'bi-card-list'}"></i>
+                                <i class="bi ${bizIconsByJobId?.get(rj.id) ?: 'bi-card-list'}"></i>
                             </span>
                             <span style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${rj.label}</span>
                         </label>

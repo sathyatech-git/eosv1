@@ -13,7 +13,13 @@ class BusinessTypeService {
             if (!schemaChecked) {
                 try {
                     TaxMaster.withSession { session ->
-                        session.createNativeQuery("ALTER TABLE tax_master DROP COLUMN tax_rate").executeUpdate()
+                        Number colCount = session.createNativeQuery(
+                            "SELECT COUNT(*) FROM information_schema.columns " +
+                            "WHERE table_schema = DATABASE() AND table_name = 'tax_master' AND column_name = 'tax_rate'"
+                        ).uniqueResult() as Number
+                        if (colCount && colCount.intValue() > 0) {
+                            session.createNativeQuery("ALTER TABLE tax_master DROP COLUMN tax_rate").executeUpdate()
+                        }
                     }
                 } catch (Exception ignored) {}
                 schemaChecked = true

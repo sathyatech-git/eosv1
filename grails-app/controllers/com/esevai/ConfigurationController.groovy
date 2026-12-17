@@ -84,6 +84,8 @@ class ConfigurationController {
                 routingPayloads: [],
                 partyDetails: [],
                 taxMasters: [],
+                taxTypeMasters: [],
+                taxNameMasters: [],
                 taxJobMappings: [],
                 jobNameCounts: jobNameCounts
             ])
@@ -109,17 +111,28 @@ class ConfigurationController {
             bizIconsByJobId[rj.id] = bts?.getAt(0)?.icon ?: 'bi-card-list'
         }
 
-        List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
-            buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id])
+        List<TaxMaster> taxMasters = TaxMaster.createCriteria().list {
+            fetchMode('mappedTaxType', FetchMode.JOIN)
+            order('id', 'asc')
+        } as List<TaxMaster>
+        List<TaxMaster> taxTypeMasters = taxMasters.findAll {
+            (it.masterType ?: '').toUpperCase() == 'TAX_TYPE' ||
+            (!it.masterType && (it.description?.equalsIgnoreCase('Tax Type') || it.taxName?.toUpperCase() in ['GST', 'NORMAL TAX', 'COMMON TAX', 'OTHER TAX']))
         }
-
-        List<TaxMaster> taxMasters = TaxMaster.list(sort: 'id', order: 'asc')
+        List<TaxMaster> taxNameMasters = taxMasters.findAll { !taxTypeMasters.contains(it) }
         List<TaxJobMapping> taxJobMappings = TaxJobMapping.createCriteria().list {
             fetchMode('taxMaster', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
             fetchMode('jobName', FetchMode.JOIN)
             fetchMode('jobName.mayyam', FetchMode.JOIN)
         } as List<TaxJobMapping>
+        Map<Long, List<TaxJobMapping>> taxMappingsByJobId = taxJobMappings
+            .findAll { it.jobName?.id != null }
+            .groupBy { it.jobName.id }
+
+        List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
+            buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id], taxMappingsByJobId[rj.id] ?: [])
+        }
 
         render(view: 'index', model: [
             user: account,
@@ -141,6 +154,8 @@ class ConfigurationController {
             routingPayloads: routingPayloads,
             partyDetails: EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc']),
             taxMasters: taxMasters,
+            taxTypeMasters: taxTypeMasters,
+            taxNameMasters: taxNameMasters,
             taxJobMappings: taxJobMappings,
             jobNameCounts: jobNameCounts
         ])
@@ -270,11 +285,15 @@ class ConfigurationController {
             return
         }
         BusinessTypeConfig firstBiz = BusinessJobMapping.findByJobNameAndActive(rj, true)?.businessType
-        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped')
+        List<TaxJobMapping> jobTaxes = TaxJobMapping.createCriteria().list {
+            eq('jobName', rj)
+            fetchMode('taxMaster', FetchMode.JOIN)
+        } as List<TaxJobMapping>
+        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped', jobTaxes)
         render(([success: true, data: payload] as JSON))
     }
 
-    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText) {
+    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText, List<TaxJobMapping> jobTaxes = []) {
         BigDecimal svcRate = (rj.defaultFee ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
         BigDecimal partyRate = (rj.partyRate != null && rj.partyRate > 0)
             ? rj.partyRate
@@ -287,6 +306,17 @@ class ConfigurationController {
 
         String partyDisplay = rj.mayyam?.partyName ?: rj.partnerName ?: ''
         List<String> mappedParties = partyDisplay ? [partyDisplay] : []
+
+        List<Map> taxMappingsList = (jobTaxes ?: []).findAll { it.taxMaster != null }.collect { TaxJobMapping tjm ->
+            [
+                taxCategory: (tjm.taxMaster.taxCategory ?: 'GST').toUpperCase(),
+                taxName: (tjm.taxMaster.taxName ?: ''),
+                sgstPercent: (tjm.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP),
+                cgstPercent: (tjm.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP),
+                igstPercent: (tjm.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP),
+                taxPercent: (tjm.taxPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            ]
+        }
 
         return [
             id: rj.id?.toString(),
@@ -301,7 +331,8 @@ class ConfigurationController {
             sgstPercent: sgst,
             igstPercent: igst,
             cgstPercent: cgst,
-            mappedParties: mappedParties
+            mappedParties: mappedParties,
+            taxMappings: taxMappingsList
         ]
     }
 
@@ -593,24 +624,44 @@ class ConfigurationController {
         def account = resolveCurrentAccount()
         if (!account) return
 
-        String taxCategory = (params.taxCategory ?: 'GST').toString().trim().toUpperCase()
-        if (!['GST', 'NORMAL_TAX'].contains(taxCategory)) {
-            taxCategory = 'GST'
-        }
-        String taxName = params.taxName?.toString()?.trim()
-        if (!taxName) {
-            flash.error = 'Please enter a Tax Name.'
+        Map result = persistTaxMasterEntry(params)
+        if (result.success) {
+            flash.message = result.message
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: (result.tax as TaxMaster).id])
+        } else {
+            flash.error = result.message
             redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
-            return
+        }
+    }
+
+    private Map persistTaxMasterEntry(Map params) {
+        String masterType = (params.masterType ?: '').toString().trim().toUpperCase()
+        String rawDesc = params.description?.toString()?.trim()
+        String rawHint = params.hint?.toString()?.trim()
+        String explicitName = params.taxName?.toString()?.trim()
+        String taxName = explicitName ?: rawDesc
+        if (!taxName) {
+            return [success: false, message: 'Please enter a Tax Type or Tax Name.']
         }
 
-        String description = params.description?.toString()?.trim() ?: null
+        String explicitCat = params.taxCategory?.toString()?.trim()?.toUpperCase()
+        String taxCategory
+        if (['GST', 'NORMAL_TAX'].contains(explicitCat)) {
+            taxCategory = explicitCat
+        } else {
+            String up = taxName.toUpperCase()
+            taxCategory = (up.contains('GST') || up.contains('SGST') || up.contains('CGST') || up.contains('IGST')) ? 'GST' : 'NORMAL_TAX'
+        }
+
+        String description = rawHint ?: (
+            (explicitName && rawDesc && explicitName != rawDesc)
+                ? rawDesc
+                : (masterType == 'TAX_TYPE' ? 'Tax Type' : (taxCategory == 'GST' ? 'GST' : 'Normal Tax'))
+        )
         Long editId = params.long('id')
         TaxMaster tax = editId ? TaxMaster.get(editId) : null
         if (editId && !tax) {
-            flash.error = 'Tax Master entry not found.'
-            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
-            return
+            return [success: false, message: 'Tax Master entry not found.']
         }
 
         TaxMaster duplicate = TaxMaster.findByTaxName(taxName)
@@ -618,24 +669,21 @@ class ConfigurationController {
             if (!editId) {
                 tax = duplicate
             } else {
-                flash.error = "Tax Master '${taxName}' already exists."
-                redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
-                return
+                return [success: false, message: "Tax Master '${taxName}' already exists."]
             }
         }
 
+        String resolvedMasterType = (masterType == 'TAX_TYPE') ? 'TAX_TYPE' : 'TAX_NAME'
         tax = tax ?: new TaxMaster(taxName: taxName)
         tax.taxName = taxName
         tax.taxCategory = taxCategory
+        tax.masterType = resolvedMasterType
         tax.description = description
 
         if (tax.save(flush: true)) {
-            flash.message = "Tax Master '${tax.taxName}' saved."
-            redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tax.id])
-        } else {
-            flash.error = tax.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
-            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return [success: true, tax: tax, message: "Tax Master '${tax.taxName}' saved."]
         }
+        return [success: false, message: tax.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')]
     }
 
     @Transactional
@@ -652,8 +700,12 @@ class ConfigurationController {
                 tjm.delete(flush: true)
             }
             affectedJobs.each { JobNameConfig jn ->
-                jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                jn.gstApplied = hasConfiguredTax(jn)
                 jn.save(flush: true)
+            }
+            TaxMaster.findAllByMappedTaxType(tm).each { TaxMaster child ->
+                child.mappedTaxType = null
+                child.save(flush: true)
             }
             tm.delete(flush: true)
             flash.message = "Tax Master '${name}' deleted."
@@ -661,6 +713,26 @@ class ConfigurationController {
             flash.error = 'Tax Master entry not found.'
         }
         redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+    }
+
+    @Transactional
+    def unmapTaxName(Long id) {
+        def account = resolveCurrentAccount()
+        if (!account) return
+
+        TaxMaster tn = id ? TaxMaster.get(id) : null
+        Long typeId = tn?.mappedTaxType?.id
+        if (tn && tn.mappedTaxType) {
+            String typeName = tn.mappedTaxType.taxName
+            tn.mappedTaxType = null
+            tn.save(flush: true)
+            flash.message = "Unmapped '${tn.taxName}' from '${typeName}'."
+        } else {
+            flash.error = 'Tax Name mapping not found.'
+        }
+        Map redir = [section: 'gst', tab: 'gst']
+        if (typeId) redir.taxId = typeId
+        redirect(action: 'index', params: redir)
     }
 
     @Transactional
@@ -676,7 +748,7 @@ class ConfigurationController {
             String taxName = tjm.taxMaster?.taxName ?: 'Tax'
             tjm.delete(flush: true)
             if (jn) {
-                jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                jn.gstApplied = hasConfiguredTax(jn)
                 jn.save(flush: true)
             }
             flash.message = "Unmapped '${label}' from '${taxName}'."
@@ -692,6 +764,75 @@ class ConfigurationController {
     def saveTaxMappingModal() {
         def account = resolveCurrentAccount()
         if (!account) return
+
+        if (params.containsKey('taxTypeId') || params.containsKey('taxNameIds')) {
+            String mode = (params.mode ?: 'new').toString().trim().toLowerCase()
+            Long taxTypeId = params.long('taxTypeId')
+            TaxMaster taxType = taxTypeId ? TaxMaster.get(taxTypeId) : null
+            if (!taxType) {
+                flash.error = 'Please select a Tax Type.'
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+                return
+            }
+
+            List<Long> taxNameIdList = (params.taxNameIds?.toString() ?: '')
+                .split(',')
+                .collect { it.trim() }
+                .findAll { it }
+                .collect {
+                    try { Long.parseLong(it) } catch (NumberFormatException ignored) { null }
+                }
+                .findAll { it != null }
+
+            if (!taxNameIdList) {
+                flash.error = (mode == 'exist') ? 'Select at least one Tax Name to unmap.' : 'Select at least one Tax Name to map.'
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: taxType.id])
+                return
+            }
+
+            int count = 0
+            if (mode == 'exist') {
+                taxNameIdList.each { Long tnId ->
+                    TaxMaster tn = TaxMaster.get(tnId)
+                    if (tn && tn.mappedTaxType?.id == taxType.id) {
+                        tn.mappedTaxType = null
+                        tn.save(flush: true, failOnError: true)
+                        count++
+                    }
+                }
+                flash.message = count > 0
+                    ? "Unmapped ${count} tax name(s) from ${taxType.taxName}."
+                    : 'No matching tax name mappings found to unmap.'
+            } else {
+                taxNameIdList.each { Long tnId ->
+                    TaxMaster tn = TaxMaster.get(tnId)
+                    if (tn && tn.id != taxType.id) {
+                        tn.mappedTaxType = taxType
+                        tn.taxCategory = taxType.taxCategory
+                        tn.masterType = 'TAX_NAME'
+                        tn.save(flush: true, failOnError: true)
+                        count++
+                    }
+                }
+                flash.message = count > 0
+                    ? "Mapped ${count} tax name(s) to ${taxType.taxName}."
+                    : "Selected tax name(s) are already mapped to ${taxType.taxName}."
+            }
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: taxType.id])
+            return
+        }
+
+        if (!params.containsKey('businessTypeId') && !params.containsKey('jobIds') && (params.masterType || params.taxName || params.description)) {
+            Map res = persistTaxMasterEntry(params)
+            if (res.success) {
+                flash.message = res.message
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: (res.tax as TaxMaster).id])
+            } else {
+                flash.error = res.message
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            }
+            return
+        }
 
         String mode = (params.mode ?: 'new').toString().trim().toLowerCase()
         Long bizId = params.long('businessTypeId')
@@ -735,7 +876,7 @@ class ConfigurationController {
                 }.deleteAll() as int
                 if (deleted > 0) {
                     count++
-                    jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any { it.taxMaster?.taxCategory == 'GST' }
+                    jn.gstApplied = hasConfiguredTax(jn)
                     jn.save(flush: true)
                 }
             }
@@ -803,13 +944,26 @@ class ConfigurationController {
             jn.sgstPercent = sgst
             jn.cgstPercent = cgst
             jn.igstPercent = igst
-            jn.gstApplied = (sgst + cgst + igst) > 0.00G
-            jn.routingConfigured = true
-            jn.save(flush: true, failOnError: true)
         }
+        jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any {
+            (it.taxPercent ?: 0.00G) > 0.00G || (it.sgstPercent ?: 0.00G) > 0.00G || (it.cgstPercent ?: 0.00G) > 0.00G || (it.igstPercent ?: 0.00G) > 0.00G
+        }
+        jn.routingConfigured = true
+        jn.save(flush: true, failOnError: true)
 
         flash.message = "Tax Routing saved for '${jn.label}' (${tm.taxName})."
         redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.id])
+    }
+
+    private static boolean hasConfiguredTax(JobNameConfig jn) {
+        if (!jn) return false
+        return TaxJobMapping.findAllByJobName(jn).any {
+            it.taxMaster?.taxCategory == 'GST' ||
+            (it.taxPercent ?: 0.00G) > 0.00G ||
+            (it.sgstPercent ?: 0.00G) > 0.00G ||
+            (it.cgstPercent ?: 0.00G) > 0.00G ||
+            (it.igstPercent ?: 0.00G) > 0.00G
+        }
     }
 
     private static BigDecimal parseTaxPercent(def raw) {

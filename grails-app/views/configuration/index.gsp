@@ -3048,9 +3048,7 @@
             <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleCfgModal('businessMasterModal', false)" aria-label="Close">&times;</button>
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveMaster')}" method="POST" class="form-body" id="bmBizForm">
-            <input type="hidden" id="bmMasterTypeInput" value="BUSINESS_TYPE"/>
-            <input type="hidden" id="bmBizLabelHidden" name="label" value=""/>
-            <input type="hidden" id="bmServicesCsvHidden" name="servicesCsv" value=""/>
+            <input type="hidden" id="bmMasterTypeInput" name="masterType" value="${businessMasterTypes ? businessMasterTypes[0].typeKey : ''}"/>
             <div class="bm-master-section">
                 <div class="bm-master-top">
                     <span class="form-label">Master Name Type <span class="req">*</span></span>
@@ -3061,20 +3059,24 @@
                     </div>
                 </div>
                 <div class="bm-cards-row" id="bmMasterTypeCards">
-                    <button type="button" class="bm-type-card active" data-master-type="BUSINESS_TYPE" data-label="Business Type" onclick="selectBmMasterType('BUSINESS_TYPE')">
-                        <span class="bm-type-icon"><i class="bi bi-briefcase-fill"></i></span>
-                        <strong>Business Type</strong>
-                    </button>
-                    <button type="button" class="bm-type-card" data-master-type="JOB_NAME" data-label="Job Name" onclick="selectBmMasterType('JOB_NAME')">
-                        <span class="bm-type-icon"><i class="bi bi-card-checklist"></i></span>
-                        <strong>Job Name</strong>
-                    </button>
+                    <g:each in="${businessMasterTypes}" var="mnt" status="mIdx">
+                        <button type="button" class="bm-type-card ${mIdx == 0 ? 'active' : ''}"
+                                data-master-type="${mnt.typeKey}"
+                                data-label="${mnt.label}"
+                                data-placeholder="${mnt.placeholder ?: ('Enter ' + mnt.label + ' name')}"
+                                onclick="selectBmMasterType('${mnt.typeKey}')">
+                            <span class="bm-type-icon"><i class="bi ${mnt.icon ?: 'bi-tag-fill'}"></i></span>
+                            <strong>${mnt.label}</strong>
+                        </button>
+                    </g:each>
                     <span class="bm-cards-empty" id="bmMasterTypeEmpty">No matching type</span>
                 </div>
             </div>
             <div class="form-group">
                 <label class="form-label" for="bmDescriptionInput">Description <span class="req">*</span></label>
-                <input type="text" id="bmDescriptionInput" class="form-control" placeholder="Enter Business Type name (e.g. Xerox, Printout)" required maxlength="160"/>
+                <input type="text" id="bmDescriptionInput" name="masterName" class="form-control"
+                       placeholder="${businessMasterTypes ? (businessMasterTypes[0].placeholder ?: ('Enter ' + businessMasterTypes[0].label + ' name')) : 'Enter description'}"
+                       required maxlength="160"/>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('businessMasterModal', false)">Cancel</button>
@@ -3095,7 +3097,7 @@
         </div>
         <form action="${createLink(controller: 'configuration', action: 'saveTaxMaster')}" method="POST" class="form-body" id="tmTaxForm">
             <input type="hidden" id="tmEditId" name="id" value=""/>
-            <input type="hidden" id="tmMasterTypeInput" name="masterType" value="TAX_TYPE"/>
+            <input type="hidden" id="tmMasterTypeInput" name="masterType" value="${taxMasterTypes ? taxMasterTypes[0].typeKey : ''}"/>
             <input type="hidden" id="tmTaxCategoryInput" name="taxCategory" value="GST"/>
             <input type="hidden" id="tmTaxNameHidden" name="taxName" value=""/>
             <input type="hidden" id="tmDescHidden" name="description" value=""/>
@@ -3109,20 +3111,24 @@
                     </div>
                 </div>
                 <div class="bm-cards-row" id="tmMasterTypeCards">
-                    <button type="button" class="bm-type-card active" data-master-type="TAX_TYPE" data-label="Tax Type" onclick="selectTmMasterType('TAX_TYPE')">
-                        <span class="bm-type-icon"><i class="bi bi-percent"></i></span>
-                        <strong>Tax Type</strong>
-                    </button>
-                    <button type="button" class="bm-type-card" data-master-type="TAX_NAME" data-label="Tax Name" onclick="selectTmMasterType('TAX_NAME')">
-                        <span class="bm-type-icon"><i class="bi bi-receipt"></i></span>
-                        <strong>Tax Name</strong>
-                    </button>
+                    <g:each in="${taxMasterTypes}" var="mnt" status="mIdx">
+                        <button type="button" class="bm-type-card ${mIdx == 0 ? 'active' : ''}"
+                                data-master-type="${mnt.typeKey}"
+                                data-label="${mnt.label}"
+                                data-placeholder="${mnt.placeholder ?: ('Enter ' + mnt.label + ' name')}"
+                                onclick="selectTmMasterType('${mnt.typeKey}')">
+                            <span class="bm-type-icon"><i class="bi ${mnt.icon ?: 'bi-tag-fill'}"></i></span>
+                            <strong>${mnt.label}</strong>
+                        </button>
+                    </g:each>
                     <span class="bm-cards-empty" id="tmMasterTypeEmpty">No matching type</span>
                 </div>
             </div>
             <div class="form-group" style="margin-bottom: 10px;">
                 <label class="form-label" for="tmDescriptionInput">Description <span class="req">*</span></label>
-                <input type="text" id="tmDescriptionInput" class="form-control" placeholder="Enter Tax Type (e.g. GST, Normal Tax)" required maxlength="160"/>
+                <input type="text" id="tmDescriptionInput" class="form-control"
+                       placeholder="${taxMasterTypes ? (taxMasterTypes[0].placeholder ?: ('Enter ' + taxMasterTypes[0].label + ' name')) : 'Enter description'}"
+                       required maxlength="160"/>
             </div>
             <div class="form-group" style="margin-bottom: 6px;">
                 <label class="form-label" for="tmHintInput">Hint</label>
@@ -3222,7 +3228,7 @@
         </div>
         <form action="${createLink(controller: 'configuration', action: 'save')}" method="POST" class="form-body" id="addBizForm">
             <input type="hidden" id="bizEditId" name="id" value=""/>
-            <input type="hidden" id="editBmMasterTypeInput" name="masterType" value="BUSINESS_TYPE"/>
+            <input type="hidden" id="editBmMasterTypeInput" name="masterType" value="${businessMasterTypes ? businessMasterTypes[0].typeKey : ''}"/>
             <div class="bm-master-section">
                 <div class="bm-master-top">
                     <span class="form-label">Master Name Type <span class="req">*</span></span>
@@ -3233,20 +3239,24 @@
                     </div>
                 </div>
                 <div class="bm-cards-row" id="editBmMasterTypeCards">
-                    <button type="button" class="bm-type-card active" data-master-type="BUSINESS_TYPE" data-label="Business Type" onclick="selectEditBmMasterType('BUSINESS_TYPE')">
-                        <span class="bm-type-icon"><i class="bi bi-briefcase-fill"></i></span>
-                        <strong>Business Type</strong>
-                    </button>
-                    <button type="button" class="bm-type-card" data-master-type="JOB_NAME" data-label="Job Name" onclick="selectEditBmMasterType('JOB_NAME')">
-                        <span class="bm-type-icon"><i class="bi bi-card-checklist"></i></span>
-                        <strong>Job Name</strong>
-                    </button>
+                    <g:each in="${businessMasterTypes}" var="mnt" status="mIdx">
+                        <button type="button" class="bm-type-card ${mIdx == 0 ? 'active' : ''}"
+                                data-master-type="${mnt.typeKey}"
+                                data-label="${mnt.label}"
+                                data-placeholder="${mnt.placeholder ?: ('Enter ' + mnt.label + ' name')}"
+                                onclick="selectEditBmMasterType('${mnt.typeKey}')">
+                            <span class="bm-type-icon"><i class="bi ${mnt.icon ?: 'bi-tag-fill'}"></i></span>
+                            <strong>${mnt.label}</strong>
+                        </button>
+                    </g:each>
                     <span class="bm-cards-empty" id="editBmMasterTypeEmpty">No matching type</span>
                 </div>
             </div>
             <div class="form-group">
                 <label class="form-label" for="bizLabel">Description <span class="req">*</span></label>
-                <input type="text" id="bizLabel" name="label" class="form-control" placeholder="Enter Business Type name (e.g. Xerox, Printout)" required maxlength="160"/>
+                <input type="text" id="bizLabel" name="label" class="form-control"
+                       placeholder="${businessMasterTypes ? (businessMasterTypes[0].placeholder ?: ('Enter ' + businessMasterTypes[0].label + ' name')) : 'Enter description'}"
+                       required maxlength="160"/>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleCfgModal('addBizModal', false)">Cancel</button>
@@ -3591,20 +3601,29 @@
         el.dispatchEvent(new Event('change', { bubbles: true }));
     }
 
-    function selectEditBmMasterType(typeKey) {
-        var inpType = document.getElementById('editBmMasterTypeInput');
-        if (inpType) inpType.value = typeKey;
-        var cards = document.querySelectorAll('#editBmMasterTypeCards .bm-type-card');
+    function applyMasterTypeCardSelection(cardsId, hiddenId, inputId, typeKey) {
+        var inpType = document.getElementById(hiddenId);
+        if (inpType) inpType.value = typeKey || '';
+        var cards = document.querySelectorAll('#' + cardsId + ' .bm-type-card');
+        var chosenCard = null;
         for (var i = 0; i < cards.length; i++) {
-            cards[i].classList.toggle('active', cards[i].getAttribute('data-master-type') === typeKey);
+            var isActive = cards[i].getAttribute('data-master-type') === typeKey;
+            cards[i].classList.toggle('active', isActive);
+            if (isActive) chosenCard = cards[i];
         }
-        var descInp = document.getElementById('bizLabel');
+        var descInp = document.getElementById(inputId);
         if (descInp) {
-            descInp.placeholder = (typeKey === 'JOB_NAME')
-                ? 'Enter Job Name (e.g. Print Out, Xerox, Color, B/W, A0-A10)'
-                : 'Enter Business Type name (e.g. Xerox, Printout)';
+            if (chosenCard) {
+                var ph = chosenCard.getAttribute('data-placeholder') || ('Enter ' + (chosenCard.getAttribute('data-label') || 'description') + ' name');
+                descInp.placeholder = ph;
+            }
             descInp.focus();
         }
+        return chosenCard;
+    }
+
+    function selectEditBmMasterType(typeKey) {
+        applyMasterTypeCardSelection('editBmMasterTypeCards', 'editBmMasterTypeInput', 'bizLabel', typeKey);
     }
 
     function filterEditBmMasterTypes() {
@@ -3655,7 +3674,8 @@
         var descInp = document.getElementById('bizLabel');
         if (idInp) idInp.value = btnEl.dataset.id || '';
         if (descInp) descInp.value = btnEl.dataset.label || '';
-        selectEditBmMasterType('BUSINESS_TYPE');
+        var firstEditCard = document.querySelector('#editBmMasterTypeCards .bm-type-card');
+        selectEditBmMasterType(firstEditCard ? firstEditCard.getAttribute('data-master-type') : '');
         document.getElementById('addBizTitle').innerHTML = '<i class="bi bi-pencil-square"></i> Edit Business Type';
         var btn = document.getElementById('bizSubmitBtn');
         btn.innerHTML = '<i class="bi bi-check-circle-fill"></i> Save';
@@ -3784,19 +3804,7 @@
     }
 
     function selectBmMasterType(typeKey) {
-        var inpType = document.getElementById('bmMasterTypeInput');
-        if (inpType) inpType.value = typeKey;
-        var cards = document.querySelectorAll('#bmMasterTypeCards .bm-type-card');
-        for (var i = 0; i < cards.length; i++) {
-            cards[i].classList.toggle('active', cards[i].getAttribute('data-master-type') === typeKey);
-        }
-        var descInp = document.getElementById('bmDescriptionInput');
-        if (descInp) {
-            descInp.placeholder = (typeKey === 'JOB_NAME')
-                ? 'Enter Job Name (e.g. Print Out, Xerox, Color, B/W, A0-A10)'
-                : 'Enter Business Type name (e.g. Xerox, Printout)';
-            descInp.focus();
-        }
+        applyMasterTypeCardSelection('bmMasterTypeCards', 'bmMasterTypeInput', 'bmDescriptionInput', typeKey);
     }
 
     function filterBmMasterTypes() {
@@ -3830,20 +3838,13 @@
     var bmFormEl = document.getElementById('bmBizForm');
     if (bmFormEl) {
         bmFormEl.addEventListener('submit', function(e) {
-            var typeVal = (document.getElementById('bmMasterTypeInput') || {}).value || 'BUSINESS_TYPE';
+            var typeVal = ((document.getElementById('bmMasterTypeInput') || {}).value || '').trim();
             var descVal = ((document.getElementById('bmDescriptionInput') || {}).value || '').trim();
-            if (!descVal) {
+            if (!typeVal || !descVal) {
                 e.preventDefault();
+                var descEl = document.getElementById('bmDescriptionInput');
+                if (descEl && !descVal) descEl.focus();
                 return;
-            }
-            var lblHidden = document.getElementById('bmBizLabelHidden');
-            var jobHidden = document.getElementById('bmServicesCsvHidden');
-            if (typeVal === 'JOB_NAME') {
-                if (lblHidden) lblHidden.value = '';
-                if (jobHidden) jobHidden.value = descVal;
-            } else {
-                if (lblHidden) lblHidden.value = descVal;
-                if (jobHidden) jobHidden.value = '';
             }
         });
     }
@@ -3853,27 +3854,19 @@
         filterBmMasterTypes();
         var descInp = document.getElementById('bmDescriptionInput');
         if (descInp) descInp.value = '';
-        selectBmMasterType('BUSINESS_TYPE');
+        var firstCard = document.querySelector('#bmMasterTypeCards .bm-type-card');
+        selectBmMasterType(firstCard ? firstCard.getAttribute('data-master-type') : '');
         toggleCfgModal('businessMasterModal', true, 'bmDescriptionInput');
     }
 
     function selectTmMasterType(typeKey) {
-        var inpType = document.getElementById('tmMasterTypeInput');
-        if (inpType) inpType.value = typeKey;
-        var cards = document.querySelectorAll('#tmMasterTypeCards .bm-type-card');
-        for (var i = 0; i < cards.length; i++) {
-            cards[i].classList.toggle('active', cards[i].getAttribute('data-master-type') === typeKey);
-        }
-        var descInp = document.getElementById('tmDescriptionInput');
+        applyMasterTypeCardSelection('tmMasterTypeCards', 'tmMasterTypeInput', 'tmDescriptionInput', typeKey);
         var hintInp = document.getElementById('tmHintInput');
-        if (typeKey === 'TAX_NAME') {
-            if (descInp) descInp.placeholder = 'Enter Tax Name (e.g. SGST + CGST, IGST, Service Tax, Cess)';
-            if (hintInp) hintInp.placeholder = 'Enter Hint (e.g. SGST + CGST, Service Tax)';
-        } else {
-            if (descInp) descInp.placeholder = 'Enter Tax Type (e.g. GST, Normal Tax)';
-            if (hintInp) hintInp.placeholder = 'Enter Hint (e.g. GST, Normal Tax)';
+        if (hintInp) {
+            hintInp.placeholder = (typeKey === 'TAX_NAME')
+                ? 'Enter Hint (e.g. SGST + CGST, Service Tax)'
+                : 'Enter Hint (e.g. GST, Normal Tax)';
         }
-        if (descInp) descInp.focus();
     }
 
     function filterTmMasterTypes() {
@@ -3940,7 +3933,8 @@
         var hintInp = document.getElementById('tmHintInput');
         if (descInp) descInp.value = '';
         if (hintInp) hintInp.value = '';
-        selectTmMasterType('TAX_TYPE');
+        var firstTmCard = document.querySelector('#tmMasterTypeCards .bm-type-card');
+        selectTmMasterType(firstTmCard ? firstTmCard.getAttribute('data-master-type') : '');
         toggleCfgModal('taxMasterModal', true, 'tmDescriptionInput');
     }
 
@@ -3961,7 +3955,9 @@
         var masterType = (btnEl.dataset.masterType === 'TAX_TYPE' || storedDesc.toLowerCase() === 'tax type' || name.toUpperCase() === 'GST' || name.toUpperCase() === 'NORMAL TAX')
             ? 'TAX_TYPE'
             : 'TAX_NAME';
-        selectTmMasterType(masterType);
+        var matchedCard = document.querySelector('#tmMasterTypeCards .bm-type-card[data-master-type="' + masterType + '"]');
+        var fallbackCard = document.querySelector('#tmMasterTypeCards .bm-type-card');
+        selectTmMasterType(matchedCard ? masterType : (fallbackCard ? fallbackCard.getAttribute('data-master-type') : ''));
         toggleCfgModal('taxMasterModal', true, 'tmDescriptionInput');
     }
 

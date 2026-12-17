@@ -19,6 +19,8 @@ class ConfigurationController {
         boolean isMasterAjax = (request.getHeader('X-Requested-With') == 'XMLHttpRequest')
 
         List<BusinessTypeConfig> businessTypes = businessTypeService.listActiveConfigs()
+        List<MasterNameType> businessMasterTypes = MasterNameType.findAllByScopeAndActive('BUSINESS', true, [sort: 'displayOrder', order: 'asc']) ?: []
+        List<MasterNameType> taxMasterTypes = MasterNameType.findAllByScopeAndActive('TAX', true, [sort: 'displayOrder', order: 'asc']) ?: []
         BusinessTypeConfig selectedBiz = bizId ? businessTypes.find { it.id == bizId } : null
 
         List<BusinessJobMapping> allMappings = BusinessJobMapping.createCriteria().list {
@@ -73,6 +75,8 @@ class ConfigurationController {
                 activeSection: activeSection,
                 activeTab: activeTab,
                 businessTypes: businessTypes,
+                businessMasterTypes: businessMasterTypes,
+                taxMasterTypes: taxMasterTypes,
                 selectedBiz: selectedBiz,
                 jobNames: jobNames,
                 selectedJob: selectedJob,
@@ -143,6 +147,8 @@ class ConfigurationController {
             activeSection: activeSection,
             activeTab: activeTab,
             businessTypes: businessTypes,
+            businessMasterTypes: businessMasterTypes,
+            taxMasterTypes: taxMasterTypes,
             selectedBiz: selectedBiz,
             jobNames: jobNames,
             selectedJob: selectedJob,
@@ -166,7 +172,32 @@ class ConfigurationController {
         def account = resolveCurrentAccount()
         if (!account) return
 
-        Map result = businessTypeService.saveBusinessMaster(params)
+        String masterType = params.masterType?.toString()?.trim()?.toUpperCase()
+        String masterName = params.masterName?.toString()?.trim()
+        MasterNameType mnt = masterType ? MasterNameType.findByTypeKeyAndActive(masterType, true) : null
+        if (!mnt || !masterName) {
+            flash.error = !mnt ? 'Please select a valid Master Name Type.' : 'Please enter a Description.'
+            redirect(action: 'index', params: [section: 'job', tab: 'master'])
+            return
+        }
+
+        Map payload = new LinkedHashMap(params)
+        payload.remove('masterName')
+        Map result
+        if (mnt.handler == 'BUSINESS_TYPE') {
+            payload.label = masterName
+            payload.servicesCsv = ''
+            result = businessTypeService.saveBusinessMaster(payload)
+        } else if (mnt.handler == 'JOB_NAME') {
+            payload.label = ''
+            payload.servicesCsv = masterName
+            result = businessTypeService.saveBusinessMaster(payload)
+        } else {
+            flash.error = "'${mnt.label}' cannot be saved from Business Master."
+            redirect(action: 'index', params: [section: 'job', tab: 'master'])
+            return
+        }
+
         if (result.success) {
             BusinessTypeConfig cfg = result.config as BusinessTypeConfig
             flash.message = result.message
@@ -362,7 +393,13 @@ class ConfigurationController {
 
         Long editId = params.long('id')
         String masterType = params.masterType?.toString()?.trim()?.toUpperCase()
-        if (editId && masterType == 'JOB_NAME') {
+        MasterNameType mnt = masterType ? MasterNameType.findByTypeKeyAndActive(masterType, true) : null
+        if (!mnt) {
+            flash.error = 'Please select a valid Master Name Type.'
+            redirect(action: 'index', params: [section: 'job', tab: 'master'])
+            return
+        }
+        if (editId && mnt.handler == 'JOB_NAME') {
             Map convResult = businessTypeService.convertBusinessTypeToJobName(editId, params)
             if (convResult.success) {
                 flash.message = convResult.message
@@ -623,6 +660,14 @@ class ConfigurationController {
     def saveTaxMaster() {
         def account = resolveCurrentAccount()
         if (!account) return
+
+        String masterType = params.masterType?.toString()?.trim()?.toUpperCase()
+        MasterNameType mnt = masterType ? MasterNameType.findByTypeKeyAndActive(masterType, true) : null
+        if (!mnt || mnt.scope != 'TAX' || mnt.handler != 'TAX_MASTER') {
+            flash.error = 'Please select a valid Tax Master type.'
+            redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
+            return
+        }
 
         Map result = persistTaxMasterEntry(params)
         if (result.success) {

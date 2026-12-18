@@ -45,7 +45,6 @@ class BootStrap {
 
             println "\n" + "=" * 70
             println "[E-SEVAI PORTAL] BootStrap Completed Successfully"
-            println "1. Admin Account : admin / Admin@123"
             println "=" * 70 + "\n"
         }
     }

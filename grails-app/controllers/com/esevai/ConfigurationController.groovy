@@ -66,6 +66,16 @@ class ConfigurationController {
             ?: 'E-Sevai Store'
 
         if (isMasterAjax) {
+            List<TaxJobMapping> selectedJobTaxMappings = jobNames ? (TaxJobMapping.createCriteria().list {
+                'in'('jobName', jobNames)
+                fetchMode('taxMaster', FetchMode.JOIN)
+            } as List<TaxJobMapping>) : []
+            Map<Long, List<TaxJobMapping>> selectedTaxMap = selectedJobTaxMappings
+                .findAll { it.jobName?.id != null }
+                .groupBy { it.jobName.id }
+            Map<Long, BigDecimal> routingTotalByJobId = jobNames.collectEntries { JobNameConfig jn ->
+                [(jn.id): computeJobGrandTotal(jn, selectedTaxMap[jn.id] ?: [], selectedBiz?.id)]
+            }
             render(view: 'index', model: [
                 user: account,
                 shop: shopUser,
@@ -80,6 +90,7 @@ class ConfigurationController {
                 selectedBiz: selectedBiz,
                 jobNames: jobNames,
                 selectedJob: selectedJob,
+                routingTotalByJobId: routingTotalByJobId,
                 unmappedJobs: [],
                 mappedJobs: [],
                 routingJobs: [],
@@ -137,6 +148,9 @@ class ConfigurationController {
         List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
             buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id], taxMappingsByJobId[rj.id] ?: [])
         }
+        Map<Long, BigDecimal> routingTotalByJobId = jobNames.collectEntries { JobNameConfig jn ->
+            [(jn.id): computeJobGrandTotal(jn, taxMappingsByJobId[jn.id] ?: [], selectedBiz?.id)]
+        }
 
         render(view: 'index', model: [
             user: account,
@@ -152,6 +166,7 @@ class ConfigurationController {
             selectedBiz: selectedBiz,
             jobNames: jobNames,
             selectedJob: selectedJob,
+            routingTotalByJobId: routingTotalByJobId,
             unmappedJobs: unmappedJobs,
             mappedJobs: activeMappings,
             routingJobs: routingJobs,
@@ -305,7 +320,7 @@ class ConfigurationController {
         redirect(action: 'index', params: [section: 'job', tab: 'master', bizId: bizId])
     }
 
-    def fetchJobRoutingDetails(Long jobId) {
+    def fetchJobRoutingDetails(Long jobId, Long businessTypeId) {
         if (!resolveCurrentAccount(false)) {
             render([success: false, message: 'Unauthorized'] as JSON)
             return
@@ -315,31 +330,59 @@ class ConfigurationController {
             render([success: false, message: 'Job not found'] as JSON)
             return
         }
-        BusinessTypeConfig firstBiz = BusinessJobMapping.findByJobNameAndActive(rj, true)?.businessType
+        BusinessTypeConfig targetBiz = businessTypeId ? BusinessTypeConfig.get(businessTypeId) : null
+        BusinessTypeConfig firstBiz = targetBiz ?: BusinessJobMapping.findByJobNameAndActive(rj, true)?.businessType
         List<TaxJobMapping> jobTaxes = TaxJobMapping.createCriteria().list {
             eq('jobName', rj)
             fetchMode('taxMaster', FetchMode.JOIN)
+            fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>
-        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped', jobTaxes)
+        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped', jobTaxes, targetBiz?.id)
         render(([success: true, data: payload] as JSON))
     }
 
-    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText, List<TaxJobMapping> jobTaxes = []) {
+    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null) {
         BigDecimal svcRate = (rj.defaultFee ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
         BigDecimal partyRate = (rj.partyRate != null && rj.partyRate > 0)
             ? rj.partyRate
             : ((rj.serviceCharge != null && rj.serviceCharge > 0) ? rj.serviceCharge : 0.00G)
 
-        BigDecimal sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-        BigDecimal igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-        BigDecimal cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+        List<TaxJobMapping> validTaxes = (jobTaxes ?: []).findAll { it.taxMaster != null }
+        List<TaxJobMapping> scopedTaxes = (targetBizId != null)
+            ? scopeTaxMappingsForBiz(validTaxes, targetBizId)
+            : validTaxes
+
+        BigDecimal sgst
+        BigDecimal igst
+        BigDecimal cgst
+        if (targetBizId != null) {
+            if (!scopedTaxes.isEmpty()) {
+                Map<String, BigDecimal> pctMap = aggregateGstPercents(scopedTaxes)
+                sgst = pctMap.sgst
+                cgst = pctMap.cgst
+                igst = pctMap.igst
+            } else if (validTaxes.isEmpty()) {
+                sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            } else {
+                sgst = 0.00G
+                igst = 0.00G
+                cgst = 0.00G
+            }
+        } else {
+            sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+        }
         boolean gstApplied = (rj.gstApplied == true)
 
         String partyDisplay = rj.mayyam?.partyName ?: rj.partnerName ?: ''
         List<String> mappedParties = partyDisplay ? [partyDisplay] : []
 
-        List<Map> taxMappingsList = (jobTaxes ?: []).findAll { it.taxMaster != null }.collect { TaxJobMapping tjm ->
+        List<Map> taxMappingsList = scopedTaxes.collect { TaxJobMapping tjm ->
             [
+                bizId: (tjm.businessType?.id ?: '')?.toString(),
                 taxCategory: (tjm.taxMaster.taxCategory ?: 'GST').toUpperCase(),
                 taxName: (tjm.taxMaster.taxName ?: ''),
                 sgstPercent: (tjm.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP),
@@ -682,7 +725,7 @@ class ConfigurationController {
     private Map persistTaxMasterEntry(Map params) {
         String masterType = (params.masterType ?: '').toString().trim().toUpperCase()
         String rawDesc = params.description?.toString()?.trim()
-        String rawHint = params.hint?.toString()?.trim()
+        String rawHint = expandTaxHint(params.hint?.toString()?.trim())
         String explicitName = params.taxName?.toString()?.trim()
         String taxName = explicitName ?: rawDesc
         if (!taxName) {
@@ -745,8 +788,7 @@ class ConfigurationController {
                 tjm.delete(flush: true)
             }
             affectedJobs.each { JobNameConfig jn ->
-                jn.gstApplied = hasConfiguredTax(jn)
-                jn.save(flush: true)
+                syncJobTaxFields(jn)
             }
             TaxMaster.findAllByMappedTaxType(tm).each { TaxMaster child ->
                 child.mappedTaxType = null
@@ -793,8 +835,7 @@ class ConfigurationController {
             String taxName = tjm.taxMaster?.taxName ?: 'Tax'
             tjm.delete(flush: true)
             if (jn) {
-                jn.gstApplied = hasConfiguredTax(jn)
-                jn.save(flush: true)
+                syncJobTaxFields(jn)
             }
             flash.message = "Unmapped '${label}' from '${taxName}'."
         } else {
@@ -953,51 +994,164 @@ class ConfigurationController {
         def account = resolveCurrentAccount()
         if (!account) return
 
-        Long mappingId = params.long('taxJobMappingId')
-        TaxJobMapping tjm = mappingId ? TaxJobMapping.get(mappingId) : null
-        if (!tjm || !tjm.jobName || !tjm.taxMaster) {
-            flash.error = 'Please select a mapped Tax & Job first.'
+        Long taxMasterId = params.long('taxMasterId')
+        TaxMaster tm = taxMasterId ? TaxMaster.get(taxMasterId) : null
+        if (!tm) {
+            flash.error = 'Please select a Tax Name.'
             redirect(action: 'index', params: [section: 'gst', tab: 'gst'])
             return
         }
 
-        TaxMaster tm = tjm.taxMaster
-        JobNameConfig jn = tjm.jobName
+        List<Map<String, Long>> routePairs = []
+        Set<String> seenPairs = new LinkedHashSet<>()
+        String rawPairs = params.routePairs?.toString()?.trim()
+        if (rawPairs) {
+            rawPairs.split(',').each { String token ->
+                String clean = token?.trim()
+                if (!clean || !clean.contains(':')) return
+                String[] parts = clean.split(':', 2)
+                try {
+                    Long bId = Long.parseLong(parts[0].trim())
+                    Long jId = Long.parseLong(parts[1].trim())
+                    String key = "${bId}:${jId}"
+                    if (bId != null && jId != null && seenPairs.add(key)) {
+                        routePairs << [bizId: bId, jobId: jId]
+                    }
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+
+        if (!routePairs) {
+            List<Long> bizIdList = (params.businessTypeId?.toString() ?: '')
+                .split(',')
+                .collect { it.trim() }
+                .findAll { it }
+                .collect {
+                    try { Long.parseLong(it) } catch (NumberFormatException ignored) { null }
+                }
+                .findAll { it != null }
+            List<Long> jobIdList = (params.jobIds?.toString() ?: '')
+                .split(',')
+                .collect { it.trim() }
+                .findAll { it }
+                .collect {
+                    try { Long.parseLong(it) } catch (NumberFormatException ignored) { null }
+                }
+                .findAll { it != null }
+
+            if (!bizIdList) {
+                flash.error = 'Please select at least one Business Type.'
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.mappedTaxType?.id ?: tm.id])
+                return
+            }
+            if (!jobIdList) {
+                flash.error = 'Please select at least one Job Name.'
+                redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.mappedTaxType?.id ?: tm.id])
+                return
+            }
+            bizIdList.each { Long bId ->
+                jobIdList.each { Long jId ->
+                    String key = "${bId}:${jId}"
+                    if (seenPairs.add(key)) {
+                        routePairs << [bizId: bId, jobId: jId]
+                    }
+                }
+            }
+        }
+
+        BigDecimal pct = parseTaxPercent(params.taxPercent)
         BigDecimal sgst = 0.00G
         BigDecimal cgst = 0.00G
         BigDecimal igst = 0.00G
-        BigDecimal normalPct = 0.00G
-
-        if (tm.taxCategory == 'NORMAL_TAX') {
-            normalPct = parseTaxPercent(params.taxPercent)
-        } else if ((tm.taxName ?: '').toUpperCase().contains('IGST')) {
-            igst = parseTaxPercent(params.igstPercent)
-            normalPct = igst
-        } else {
-            sgst = parseTaxPercent(params.sgstPercent)
-            cgst = parseTaxPercent(params.cgstPercent)
-            normalPct = (sgst + cgst).setScale(2, RoundingMode.HALF_UP)
-        }
-
-        tjm.sgstPercent = sgst
-        tjm.cgstPercent = cgst
-        tjm.igstPercent = igst
-        tjm.taxPercent = normalPct
-        tjm.save(flush: true, failOnError: true)
-
+        String tmUpper = (tm.taxName ?: '').toUpperCase()
         if (tm.taxCategory != 'NORMAL_TAX') {
-            jn.sgstPercent = sgst
-            jn.cgstPercent = cgst
-            jn.igstPercent = igst
+            if (tmUpper.contains('IGST')) {
+                igst = pct
+            } else if (tmUpper.contains('SGST') && tmUpper.contains('CGST')) {
+                sgst = (pct / 2.0G).setScale(2, RoundingMode.HALF_UP)
+                cgst = (pct - sgst).setScale(2, RoundingMode.HALF_UP)
+            } else if (tmUpper.contains('SGST')) {
+                sgst = pct
+            } else if (tmUpper.contains('CGST')) {
+                cgst = pct
+            } else {
+                sgst = (pct / 2.0G).setScale(2, RoundingMode.HALF_UP)
+                cgst = (pct - sgst).setScale(2, RoundingMode.HALF_UP)
+            }
         }
-        jn.gstApplied = TaxJobMapping.findAllByJobName(jn).any {
-            (it.taxPercent ?: 0.00G) > 0.00G || (it.sgstPercent ?: 0.00G) > 0.00G || (it.cgstPercent ?: 0.00G) > 0.00G || (it.igstPercent ?: 0.00G) > 0.00G
+
+        int savedCount = 0
+        Map<Long, BusinessTypeConfig> bizCache = [:]
+        Map<Long, JobNameConfig> jobsToSync = [:]
+        routePairs.each { Map<String, Long> pair ->
+            BusinessTypeConfig bt = bizCache.computeIfAbsent(pair.bizId) { Long id -> BusinessTypeConfig.get(id) }
+            JobNameConfig jn = JobNameConfig.get(pair.jobId)
+            if (!bt || !bt.active || !jn || !jn.active) return
+            if (!rawPairs && params.businessTypeId?.toString()?.contains(',') && !BusinessJobMapping.findByBusinessTypeAndJobNameAndActive(bt, jn, true)) {
+                return
+            }
+            TaxJobMapping tjm = TaxJobMapping.findByTaxMasterAndBusinessTypeAndJobName(tm, bt, jn)
+                ?: new TaxJobMapping(taxMaster: tm, businessType: bt, jobName: jn)
+            tjm.sgstPercent = sgst
+            tjm.cgstPercent = cgst
+            tjm.igstPercent = igst
+            tjm.taxPercent = pct
+            tjm.save(flush: true, failOnError: true)
+            jobsToSync[jn.id] = jn
+            savedCount++
         }
+        jobsToSync.values().each { JobNameConfig jn ->
+            syncJobTaxFields(jn)
+        }
+
+        Long displayTaxId = tm.mappedTaxType?.id ?: tm.id
+        flash.message = savedCount > 0
+            ? "Tax Routing saved (${tm.taxName} ${pct}%) for ${savedCount} job(s)."
+            : 'No matching jobs found for Tax Routing.'
+        redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: displayTaxId])
+    }
+
+    private static List<TaxJobMapping> scopeTaxMappingsForBiz(List<TaxJobMapping> allTaxes, Long targetBizId) {
+        List<TaxJobMapping> valid = (allTaxes ?: []).findAll { it.taxMaster != null }
+        if (targetBizId == null) return valid
+        return valid.findAll { it.businessType == null || it.businessType.id == targetBizId }
+    }
+
+    private static List<TaxJobMapping> deduplicateByTaxMaster(List<TaxJobMapping> taxes) {
+        Map<Long, TaxJobMapping> byTaxMaster = new LinkedHashMap<>()
+        (taxes ?: []).each { TaxJobMapping tjm ->
+            Long tmId = tjm.taxMaster?.id ?: tjm.id
+            TaxJobMapping existing = byTaxMaster[tmId]
+            if (!existing || (tjm.businessType != null && existing.businessType == null) ||
+                ((tjm.lastUpdated ?: tjm.dateCreated) && (!existing.lastUpdated || tjm.lastUpdated >= existing.lastUpdated))) {
+                byTaxMaster[tmId] = tjm
+            }
+        }
+        return byTaxMaster.values() as List<TaxJobMapping>
+    }
+
+    private static Map<String, BigDecimal> aggregateGstPercents(List<TaxJobMapping> taxes) {
+        List<TaxJobMapping> uniqueTaxes = deduplicateByTaxMaster(taxes)
+        BigDecimal totalSgst = uniqueTaxes.sum { it.sgstPercent ?: 0.00G } ?: 0.00G
+        BigDecimal totalCgst = uniqueTaxes.sum { it.cgstPercent ?: 0.00G } ?: 0.00G
+        BigDecimal totalIgst = uniqueTaxes.sum { it.igstPercent ?: 0.00G } ?: 0.00G
+        return [
+            sgst: [100.00G, totalSgst].min().setScale(2, RoundingMode.HALF_UP),
+            cgst: [100.00G, totalCgst].min().setScale(2, RoundingMode.HALF_UP),
+            igst: [100.00G, totalIgst].min().setScale(2, RoundingMode.HALF_UP)
+        ]
+    }
+
+    private void syncJobTaxFields(JobNameConfig jn) {
+        if (!jn) return
+        List<TaxJobMapping> allForJob = TaxJobMapping.findAllByJobName(jn)
+        Map<String, BigDecimal> pctMap = aggregateGstPercents(allForJob)
+        jn.sgstPercent = pctMap.sgst
+        jn.cgstPercent = pctMap.cgst
+        jn.igstPercent = pctMap.igst
+        jn.gstApplied = hasConfiguredTax(jn)
         jn.routingConfigured = true
         jn.save(flush: true, failOnError: true)
-
-        flash.message = "Tax Routing saved for '${jn.label}' (${tm.taxName})."
-        redirect(action: 'index', params: [section: 'gst', tab: 'gst', taxId: tm.id])
     }
 
     private static boolean hasConfiguredTax(JobNameConfig jn) {
@@ -1009,6 +1163,65 @@ class ConfigurationController {
             (it.cgstPercent ?: 0.00G) > 0.00G ||
             (it.igstPercent ?: 0.00G) > 0.00G
         }
+    }
+
+    private static final Map<String, String> TAX_HINT_FULL_FORMS = [
+        gst : 'Goods and Services Tax',
+        igst: 'Integrated Goods and Services Tax',
+        sgst: 'State Goods and Services Tax',
+        cgst: 'Central Goods and Services Tax'
+    ]
+
+    private static String expandTaxHint(String rawHint) {
+        if (!rawHint) return null
+        return TAX_HINT_FULL_FORMS[rawHint.trim().toLowerCase()] ?: rawHint
+    }
+
+    private static BigDecimal computeJobGrandTotal(JobNameConfig jn, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null) {
+        if (!jn) return 0.00G
+        BigDecimal svcRate = [(jn.defaultFee ?: 0.00G), 0.00G].max().setScale(2, RoundingMode.HALF_UP)
+        boolean isOut = ((jn.routingType ?: 'INSOURCE').toUpperCase() == 'OUTSOURCE')
+        BigDecimal rawPartyRate = (jn.partyRate != null && jn.partyRate > 0.00G)
+            ? jn.partyRate
+            : ((jn.serviceCharge != null && jn.serviceCharge > 0.00G) ? jn.serviceCharge : 0.00G)
+        BigDecimal partyRate = isOut ? [rawPartyRate, 0.00G].max().setScale(2, RoundingMode.HALF_UP) : 0.00G
+        BigDecimal baseTotal = (svcRate + partyRate).setScale(2, RoundingMode.HALF_UP)
+
+        if (jn.gstApplied != true) {
+            return baseTotal
+        }
+
+        List<TaxJobMapping> validTaxes = (jobTaxes ?: []).findAll { it.taxMaster != null }
+        List<TaxJobMapping> scopedTaxes = (targetBizId != null)
+            ? deduplicateByTaxMaster(scopeTaxMappingsForBiz(validTaxes, targetBizId))
+            : deduplicateByTaxMaster(validTaxes)
+
+        if (targetBizId != null && scopedTaxes.isEmpty() && !validTaxes.isEmpty()) {
+            return baseTotal
+        }
+
+        List<TaxJobMapping> normalMapped = scopedTaxes.findAll { (it.taxMaster.taxCategory ?: '').toUpperCase() == 'NORMAL_TAX' }
+        List<TaxJobMapping> gstMapped = scopedTaxes.findAll { (it.taxMaster.taxCategory ?: 'GST').toUpperCase() != 'NORMAL_TAX' }
+        boolean showGstRows = !gstMapped.isEmpty() || normalMapped.isEmpty()
+
+        BigDecimal totalTax = 0.00G
+        if (showGstRows) {
+            Map<String, BigDecimal> pctMap = !scopedTaxes.isEmpty()
+                ? aggregateGstPercents(scopedTaxes)
+                : [
+                    sgst: [(jn.sgstPercent ?: 0.00G), 0.00G].max(),
+                    cgst: [(jn.cgstPercent ?: 0.00G), 0.00G].max(),
+                    igst: [(jn.igstPercent ?: 0.00G), 0.00G].max()
+                ]
+            totalTax += (baseTotal * pctMap.sgst / 100.00G).setScale(2, RoundingMode.HALF_UP)
+            totalTax += (baseTotal * pctMap.cgst / 100.00G).setScale(2, RoundingMode.HALF_UP)
+            totalTax += (baseTotal * pctMap.igst / 100.00G).setScale(2, RoundingMode.HALF_UP)
+        }
+        normalMapped.each { TaxJobMapping nm ->
+            BigDecimal nPct = [(nm.taxPercent ?: 0.00G), 0.00G].max()
+            totalTax += (baseTotal * nPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+        }
+        return (baseTotal + totalTax).setScale(2, RoundingMode.HALF_UP)
     }
 
     private static BigDecimal parseTaxPercent(def raw) {

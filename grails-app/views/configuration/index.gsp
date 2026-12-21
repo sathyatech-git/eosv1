@@ -5527,7 +5527,7 @@
         })) || (preJob && preJob.bizId && String(preJob.bizId) === selBizId);
         if (!selBizId || !selJobId || !preJob || !isJobMappedToBiz) {
             if (typeof showCfgErrorToast === 'function') {
-                showCfgErrorToast('Please select both Business Type and Job Name first.');
+                showCfgErrorToast('Please select the Job Name');
             }
             return false;
         }
@@ -5767,7 +5767,7 @@
             var pairIds = ((document.getElementById('trRoutePairsInput') || {}).value || '').trim();
             if (!taxId) {
                 e.preventDefault();
-                if (typeof showCfgErrorToast === 'function') showCfgErrorToast('Please select both Tax Type and Tax Name first.');
+                if (typeof showCfgErrorToast === 'function') showCfgErrorToast('Please select the Tax Name');
                 return;
             }
             if (!bizIds) {
@@ -5792,7 +5792,7 @@
         var tTaxId = String(preTaxId || selectedTaxNameId || '');
         if (!tTypeId || !tTaxId) {
             if (typeof showCfgErrorToast === 'function') {
-                showCfgErrorToast('Please select both Tax Type and Tax Name first.');
+                showCfgErrorToast('Please select the Tax Name');
             }
             return false;
         }

@@ -48,15 +48,12 @@ class UserActivityInterceptor {
         } catch (Exception ex) {
             if (databaseRecoveryService?.isMissingSchemaError(ex)) {
                 databaseRecoveryService.recoverSchema()
-                if (databaseRecoveryService.restoreAdminSessionIfApplicable(session)) {
+                databaseRecoveryService.clearSessionAccount(session)
+                if (uri == '/' || uri.startsWith('/home/index')) {
                     return true
                 }
-                if (!uri.startsWith('/login') && !uri.startsWith('/auth') && uri != '/' && !uri.startsWith('/home/index')) {
-                    flash.message = 'Database schema was recreated. Please log in to continue.'
-                    redirect(controller: 'auth', action: 'login')
-                    return false
-                }
-                return true
+                redirect(uri: '/')
+                return false
             }
             throw ex
         }

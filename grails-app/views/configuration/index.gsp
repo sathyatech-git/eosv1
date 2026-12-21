@@ -1242,6 +1242,12 @@
             color: var(--slate-400);
             font-weight: 500;
         }
+        .bmap-cards-grid .bmap-hint {
+            flex: 1 1 auto;
+            text-align: center;
+            padding: 8px 0;
+            white-space: nowrap;
+        }
         .bmap-carousel-wrap {
             display: flex;
             align-items: center;
@@ -1337,7 +1343,8 @@
         }
         .bmap-job-grid .bmap-hint {
             grid-column: 1 / -1;
-            padding: 8px 2px;
+            text-align: center;
+            padding: 14px 8px;
         }
         .bmap-cards-grid.is-leaving,
         .bmap-job-grid.is-leaving {
@@ -2387,12 +2394,18 @@
                         <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'Insource / Outsource'}</div>
                     </div>
                 </div>
-                <div class="master-list">
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="jobRouteSearch" class="panel-search-input" placeholder="Search routing..."/>
+                    </div>
+                </div>
+                <div class="master-list" id="jobRouteList">
                     <g:if test="${selectedBiz && jobNames}">
                         <g:each in="${jobNames}" var="jn">
                             <g:set var="rMode" value="${(jn.routingType ?: 'INSOURCE').toUpperCase()}"/>
                             <g:set var="rGrandTotal" value="${routingTotalByJobId?.get(jn.id) != null ? routingTotalByJobId.get(jn.id) : ((jn.defaultFee != null ? jn.defaultFee : 0.0G) as BigDecimal)}"/>
-                            <div class="master-row" style="justify-content: space-between; padding: 10px 12px;">
+                            <div class="master-row" data-search="${jn.label?.toLowerCase()} ${(jn.partnerName ?: '').toLowerCase()} ${rMode.toLowerCase()}" style="justify-content: space-between; padding: 10px 12px;">
                                 <div style="min-width:0;">
                                     <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${jn.label}</div>
                                     <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
@@ -2571,10 +2584,16 @@
                         <div class="master-panel-sub">Select a party to edit or delete</div>
                     </div>
                 </div>
-                <div class="master-list">
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="partyListSearch" class="panel-search-input" placeholder="Search parties..."/>
+                    </div>
+                </div>
+                <div class="master-list" id="partyMasterList">
                     <g:if test="${partyDetails}">
                         <g:each in="${partyDetails}" var="pt">
-                            <div class="master-row party-select-row" style="justify-content: space-between; padding: 10px 12px; cursor:pointer;"
+                            <div class="master-row party-select-row" data-search="${pt.partyName?.toLowerCase()} ${(pt.mobileNumber ?: '').toLowerCase()} ${(pt.gstin ?: '').toLowerCase()} ${(pt.mayyamType ?: '').toLowerCase()}" style="justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                                  onclick="selectPartyRow(this, '${pt.partyName?.encodeAsJavaScript()}')">
                                 <div style="min-width:0; flex:1;">
                                     <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
@@ -2615,10 +2634,17 @@
                         <div class="master-panel-sub" id="partyMapSub">Select a party</div>
                     </div>
                 </div>
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="partyMapSearch" class="panel-search-input" placeholder="Search mapping..."/>
+                    </div>
+                </div>
                 <div class="master-list" id="partyMapList">
                     <div class="empty-state" id="partyMapEmpty">Select a party to view mapped jobs.</div>
                     <g:each in="${routingJobs}" var="rj">
                         <div class="master-row party-map-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
+                             data-search="${rj.label?.toLowerCase()} ${(bizLabelsByJobId?.get(rj.id) ?: '').toLowerCase()} ${(rj.partnerName ?: '').toLowerCase()}"
                              data-job-id="${rj.id}"
                              data-biz-label="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"
                              data-job-label="${rj.label}"
@@ -2648,11 +2674,18 @@
                         <div class="master-panel-sub" id="partyRouteSub">Select a party</div>
                     </div>
                 </div>
+                <div class="panel-search-box">
+                    <div class="panel-search-wrap">
+                        <i class="bi bi-search"></i>
+                        <input type="text" id="partyRouteSearch" class="panel-search-input" placeholder="Search routing..."/>
+                    </div>
+                </div>
                 <div class="master-list" id="partyRouteList">
                     <div class="empty-state" id="partyRouteEmpty">Select a party to view routing.</div>
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
                         <div class="master-row party-route-row" data-party="${(rj.partnerName ?: '').toLowerCase()}"
+                             data-search="${rj.label?.toLowerCase()} ${(rj.partnerName ?: '').toLowerCase()} ${rMode.toLowerCase()}"
                              data-job-id="${rj.id}"
                              data-biz-label="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"
                              data-job-label="${rj.label}"
@@ -2826,6 +2859,12 @@
                             <div class="master-panel-sub" id="taxMapSub">Select a tax</div>
                         </div>
                     </div>
+                    <div class="panel-search-box">
+                        <div class="panel-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="taxMapSearch" class="panel-search-input" placeholder="Search mapping..."/>
+                        </div>
+                    </div>
                     <div class="master-list" id="taxMapList">
                         <div class="empty-state" id="taxMapEmpty">Select a tax to view mappings.</div>
                         <g:each in="${taxNameMasters}" var="tn">
@@ -2834,6 +2873,7 @@
                                      data-tax-id="${tn.mappedTaxType?.id}"
                                      data-tax-name-id="${tn.id}"
                                      data-tax-name-label="${tn.taxName}"
+                                     data-search="${tn.taxName?.toLowerCase()} ${(tn.description ?: '').toLowerCase()} ${(tn.mappedTaxType?.taxName ?: '').toLowerCase()}"
                                      style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                                      onclick="selectTaxNameRow(this, '${tn.id}', '${tn.taxName?.encodeAsJavaScript()}')">
                                     <div style="min-width:0; flex:1;">
@@ -2865,6 +2905,7 @@
                             <div class="master-row tax-map-row"
                                  data-tax-id="${tjm.taxMaster?.id}"
                                  data-tjm-id="${tjm.id}"
+                                 data-search="${(tjm.jobName?.label ?: '').toLowerCase()} ${(tjm.businessType?.label ?: (bizLabelsByJobId?.get(tjm.jobName?.id) ?: '')).toLowerCase()} ${(tjm.taxMaster?.taxName ?: '').toLowerCase()}"
                                  data-tax-cat="${tjm.taxMaster?.taxCategory ?: 'GST'}"
                                  data-tax-name="${tjm.taxMaster?.taxName ?: ''}"
                                  data-biz-id="${tjm.businessType?.id ?: ''}"
@@ -2913,12 +2954,19 @@
                             <div class="master-panel-sub" id="taxRouteSub">Select a tax</div>
                         </div>
                     </div>
+                    <div class="panel-search-box">
+                        <div class="panel-search-wrap">
+                            <i class="bi bi-search"></i>
+                            <input type="text" id="taxRouteSearch" class="panel-search-input" placeholder="Search routing..."/>
+                        </div>
+                    </div>
                     <div class="master-list" id="taxRouteList">
                         <div class="empty-state" id="taxRouteEmpty">Select a tax to view routing.</div>
                         <g:each in="${taxJobMappings}" var="tjm">
                             <g:set var="effPct" value="${(tjm.taxPercent != null ? tjm.taxPercent : 0.0G) as BigDecimal}"/>
                             <g:set var="trParentTypeId" value="${tjm.taxMaster?.mappedTaxType?.id ?: tjm.taxMaster?.id}"/>
                             <div class="master-row tax-route-row" data-tax-id="${trParentTypeId}" data-tjm-id="${tjm.id}"
+                                 data-search="${(tjm.jobName?.label ?: '').toLowerCase()} ${(tjm.taxMaster?.taxName ?: '').toLowerCase()} ${(tjm.businessType?.label ?: (bizLabelsByJobId?.get(tjm.jobName?.id) ?: '')).toLowerCase()}"
                                  style="display:none; justify-content: space-between; padding: 10px 12px;">
                                 <div style="min-width:0; flex:1;">
                                     <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tjm.jobName?.label}</div>
@@ -3127,10 +3175,10 @@
                                     <span>${bt.label}</span>
                                 </button>
                             </g:each>
-                            <span class="bmap-hint" id="bmapBizEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching business type</span>
+                            <span class="bmap-hint" id="bmapBizEmpty" style="display: none;">No matching business type</span>
                         </g:if>
                         <g:else>
-                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Business Types available</span>
+                            <span class="bmap-hint">No Business Types available</span>
                         </g:else>
                     </div>
                     <button type="button" class="bmap-nav-btn" id="bmapBizNextBtn" aria-label="Next business types" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
@@ -3306,10 +3354,10 @@
                                     <span>${tt.taxName}</span>
                                 </button>
                             </g:each>
-                            <span class="bmap-hint" id="tmapTypeEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching tax type</span>
+                            <span class="bmap-hint" id="tmapTypeEmpty" style="display: none;">No matching tax type</span>
                         </g:if>
                         <g:else>
-                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Tax Types created in Tax Master yet</span>
+                            <span class="bmap-hint">No Tax Types Available</span>
                         </g:else>
                     </div>
                     <button type="button" class="bmap-nav-btn" id="tmapTypeNextBtn" aria-label="Next tax types" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
@@ -3389,10 +3437,10 @@
                                     <span class="tr-biz-cnt" style="display:none;"></span>
                                 </button>
                             </g:each>
-                            <span class="bmap-hint" id="trBizEmpty" style="display: none; padding: 8px 10px; white-space: nowrap;">No matching business type</span>
+                            <span class="bmap-hint" id="trBizEmpty" style="display: none;">No matching business type</span>
                         </g:if>
                         <g:else>
-                            <span class="bmap-hint" style="padding: 8px 10px; white-space: nowrap;">No Business Types</span>
+                            <span class="bmap-hint">No Business Types</span>
                         </g:else>
                     </div>
                     <button type="button" class="bmap-nav-btn" id="trBizNextBtn" aria-label="Next business types" title="Scroll right"><i class="bi bi-chevron-right"></i></button>
@@ -3889,6 +3937,18 @@
         openBusinessMappingModal(bizId, 'exist');
     }
 
+    function matchesSearchQuery(rawText, q) {
+        if (!q) return true;
+        var text = (rawText || '').toLowerCase().trim();
+        if (!text) return false;
+        if (text.indexOf(q) === 0) return true;
+        var words = text.split(/[\s,.\-_/()]+/);
+        for (var w = 0; w < words.length; w++) {
+            if (words[w].indexOf(q) === 0) return true;
+        }
+        return false;
+    }
+
     function wirePanelSearch(inputId, listId) {
         var inp = document.getElementById(inputId);
         var list = document.getElementById(listId);
@@ -3898,13 +3958,75 @@
             var rows = list.querySelectorAll('.master-row');
             for (var i = 0; i < rows.length; i++) {
                 var txt = rows[i].getAttribute('data-search') || rows[i].textContent.toLowerCase();
-                rows[i].style.display = (!q || txt.indexOf(q) !== -1) ? '' : 'none';
+                rows[i].style.display = matchesSearchQuery(txt, q) ? '' : 'none';
             }
         });
     }
     wirePanelSearch('bizListSearch', 'bizMasterList');
     wirePanelSearch('jobListSearch', 'jobMasterList');
+    wirePanelSearch('jobRouteSearch', 'jobRouteList');
+    wirePanelSearch('partyListSearch', 'partyMasterList');
     wirePanelSearch('taxListSearch', 'taxMasterList');
+
+    function applyTaxChildFilters() {
+        var tKey = selectedTaxMasterId;
+        var mapQ = ((document.getElementById('taxMapSearch') || {}).value || '').trim().toLowerCase();
+        var mapRows = document.querySelectorAll('#taxMapList .tax-map-row');
+        var mapCount = 0;
+        for (var j = 0; j < mapRows.length; j++) {
+            var match = tKey && (mapRows[j].getAttribute('data-tax-id') || '') === tKey;
+            if (match && mapQ) {
+                var mTxt = mapRows[j].getAttribute('data-search') || mapRows[j].textContent.toLowerCase();
+                match = matchesSearchQuery(mTxt, mapQ);
+            }
+            mapRows[j].style.display = match ? 'flex' : 'none';
+            if (match) mapCount++;
+        }
+        var mapEmpty = document.getElementById('taxMapEmpty');
+        if (mapEmpty) {
+            mapEmpty.style.display = mapCount === 0 ? '' : 'none';
+            if (!tKey) {
+                mapEmpty.textContent = 'Select a tax to view mappings.';
+            } else {
+                mapEmpty.textContent = mapQ
+                    ? ('No matching mappings for "' + mapQ + '".')
+                    : ('No jobs mapped to ' + selectedTaxMasterName + '.');
+            }
+        }
+        var mapCntEl = document.getElementById('taxMapCount');
+        if (mapCntEl) mapCntEl.textContent = mapCount;
+
+        var routeQ = ((document.getElementById('taxRouteSearch') || {}).value || '').trim().toLowerCase();
+        var routeRows = document.querySelectorAll('#taxRouteList .tax-route-row');
+        var routeCount = 0;
+        for (var k = 0; k < routeRows.length; k++) {
+            var rMatch = tKey && (routeRows[k].getAttribute('data-tax-id') || '') === tKey;
+            if (rMatch && routeQ) {
+                var rTxt = routeRows[k].getAttribute('data-search') || routeRows[k].textContent.toLowerCase();
+                rMatch = matchesSearchQuery(rTxt, routeQ);
+            }
+            routeRows[k].style.display = rMatch ? 'flex' : 'none';
+            if (rMatch) routeCount++;
+        }
+        var routeEmpty = document.getElementById('taxRouteEmpty');
+        if (routeEmpty) {
+            routeEmpty.style.display = routeCount === 0 ? '' : 'none';
+            if (!tKey) {
+                routeEmpty.textContent = 'Select a tax to view routing.';
+            } else {
+                routeEmpty.textContent = routeQ
+                    ? ('No matching routing entries for "' + routeQ + '".')
+                    : ('No routing entries for ' + selectedTaxMasterName + '.');
+            }
+        }
+        var routeCntEl = document.getElementById('taxRouteCount');
+        if (routeCntEl) routeCntEl.textContent = routeCount;
+    }
+
+    var taxMapSearchEl = document.getElementById('taxMapSearch');
+    if (taxMapSearchEl) taxMapSearchEl.addEventListener('input', applyTaxChildFilters);
+    var taxRouteSearchEl = document.getElementById('taxRouteSearch');
+    if (taxRouteSearchEl) taxRouteSearchEl.addEventListener('input', applyTaxChildFilters);
 
     var selectedTaxMasterId = '';
     var selectedTaxMasterName = '';
@@ -3920,41 +4042,13 @@
         selectedTaxNameId = '';
         selectedTaxNameLabel = '';
 
-        var tKey = selectedTaxMasterId;
         var mapRows = document.querySelectorAll('#taxMapList .tax-map-row');
-        var mapCount = 0;
-        for (var j = 0; j < mapRows.length; j++) {
-            var match = (mapRows[j].getAttribute('data-tax-id') || '') === tKey;
-            mapRows[j].style.display = match ? 'flex' : 'none';
-            mapRows[j].classList.remove('active');
-            if (match) mapCount++;
-        }
-        var mapEmpty = document.getElementById('taxMapEmpty');
-        if (mapEmpty) {
-            mapEmpty.style.display = mapCount === 0 ? '' : 'none';
-            mapEmpty.textContent = 'No jobs mapped to ' + taxName + '.';
-        }
-        var mapCntEl = document.getElementById('taxMapCount');
-        if (mapCntEl) mapCntEl.textContent = mapCount;
+        for (var j = 0; j < mapRows.length; j++) mapRows[j].classList.remove('active');
         var mapSubEl = document.getElementById('taxMapSub');
         if (mapSubEl) mapSubEl.textContent = taxName;
-
-        var routeRows = document.querySelectorAll('#taxRouteList .tax-route-row');
-        var routeCount = 0;
-        for (var k = 0; k < routeRows.length; k++) {
-            var rMatch = (routeRows[k].getAttribute('data-tax-id') || '') === tKey;
-            routeRows[k].style.display = rMatch ? 'flex' : 'none';
-            if (rMatch) routeCount++;
-        }
-        var routeEmpty = document.getElementById('taxRouteEmpty');
-        if (routeEmpty) {
-            routeEmpty.style.display = routeCount === 0 ? '' : 'none';
-            routeEmpty.textContent = 'No routing entries for ' + taxName + '.';
-        }
-        var routeCntEl = document.getElementById('taxRouteCount');
-        if (routeCntEl) routeCntEl.textContent = routeCount;
         var routeSubEl = document.getElementById('taxRouteSub');
         if (routeSubEl) routeSubEl.textContent = taxName;
+        applyTaxChildFilters();
     }
 
     function selectTaxNameRow(rowEl, nameId, nameLabel) {
@@ -5166,7 +5260,7 @@
         var visible = 0;
         for (var i = 0; i < cards.length; i++) {
             var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
-            var match = !q || lbl.indexOf(q) !== -1;
+            var match = matchesSearchQuery(lbl, q);
             cards[i].style.display = match ? '' : 'none';
             if (match) visible++;
         }
@@ -5208,14 +5302,14 @@
             if (tmapNameClearEl) tmapNameClearEl.classList.toggle('show', q.length > 0);
 
             var list = q
-                ? baseList.filter(function(n) { return (n.label || '').toLowerCase().indexOf(q) !== -1; })
+                ? baseList.filter(function(n) { return matchesSearchQuery(n.label || '', q); })
                 : baseList;
 
             if (!list.length) {
                 var emptySpan = document.createElement('span');
                 emptySpan.className = 'bmap-hint';
                 emptySpan.textContent = !tmapSelectedTypeId
-                    ? 'Create a Tax Type in Tax Master first'
+                    ? 'No Tax Types Available'
                     : (q ? 'No matching tax name' : (tmapMode === 'exist' ? 'No Tax Names mapped to this Tax Type yet' : 'No unmapped Tax Names available'));
                 wrap.appendChild(emptySpan);
                 syncTmapHiddenNames();
@@ -5561,7 +5655,7 @@
         var visible = 0;
         for (var i = 0; i < cards.length; i++) {
             var lbl = (cards[i].getAttribute('data-label') || '').toLowerCase();
-            var match = !q || lbl.indexOf(q) !== -1;
+            var match = matchesSearchQuery(lbl, q);
             cards[i].style.display = match ? '' : 'none';
             if (match) visible++;
         }
@@ -5832,7 +5926,7 @@
         var items = document.querySelectorAll(selector);
         for (var i = 0; i < items.length; i++) {
             var lbl = items[i].getAttribute('data-label') || '';
-            items[i].style.display = (!q || lbl.indexOf(q) !== -1) ? '' : 'none';
+            items[i].style.display = matchesSearchQuery(lbl, q) ? '' : 'none';
         }
     }
 
@@ -5947,7 +6041,7 @@
         var opts = menu.querySelectorAll('.party-ms-opt');
         for (var i = 0; i < opts.length; i++) {
             var nm = opts[i].getAttribute('data-name') || '';
-            opts[i].style.display = (!q || nm.indexOf(q) !== -1) ? 'flex' : 'none';
+            opts[i].style.display = matchesSearchQuery(nm, q) ? 'flex' : 'none';
         }
     }
 
@@ -5968,54 +6062,91 @@
         }
     });
 
-    function selectPartyRow(rowEl, partyName) {
-        var all = document.querySelectorAll('.party-select-row');
-        for (var i = 0; i < all.length; i++) all[i].style.borderColor = '';
-        if (rowEl) rowEl.style.borderColor = '#165bc9';
+    var selectedPartyDisplayName = '';
 
-        var pKey = (partyName || '').toLowerCase();
-        selectedRoutingPartyName = pKey;
-        selectedRoutingJobId = '';
-
+    function applyPartyChildFilters() {
+        var pKey = selectedRoutingPartyName || '';
+        var pLabel = selectedPartyDisplayName || pKey;
+        var mapQ = ((document.getElementById('partyMapSearch') || {}).value || '').trim().toLowerCase();
         var mapRows = document.querySelectorAll('.party-map-row');
         var mapCount = 0;
         for (var j = 0; j < mapRows.length; j++) {
             var pAttr = mapRows[j].getAttribute('data-party') || '';
             var pList = pAttr.split(',').map(function(s) { return s.trim(); });
-            var match = pList.indexOf(pKey) !== -1;
+            var match = !!pKey && pList.indexOf(pKey) !== -1;
+            if (match && mapQ) {
+                var mTxt = mapRows[j].getAttribute('data-search') || mapRows[j].textContent.toLowerCase();
+                match = matchesSearchQuery(mTxt, mapQ);
+            }
             mapRows[j].style.display = match ? 'flex' : 'none';
-            mapRows[j].style.borderColor = '';
             if (match) mapCount++;
         }
         var mapEmpty = document.getElementById('partyMapEmpty');
         if (mapEmpty) {
             mapEmpty.style.display = mapCount === 0 ? '' : 'none';
-            mapEmpty.textContent = 'No jobs mapped to ' + partyName + '.';
+            if (!pKey) {
+                mapEmpty.textContent = 'Select a party to view mapped jobs.';
+            } else {
+                mapEmpty.textContent = mapQ
+                    ? ('No matching mapped jobs for "' + mapQ + '".')
+                    : ('No jobs mapped to ' + pLabel + '.');
+            }
         }
         var mapCntEl = document.getElementById('partyMapCount');
         if (mapCntEl) mapCntEl.textContent = mapCount;
-        var mapSubEl = document.getElementById('partyMapSub');
-        if (mapSubEl) mapSubEl.textContent = partyName;
 
+        var routeQ = ((document.getElementById('partyRouteSearch') || {}).value || '').trim().toLowerCase();
         var routeRows = document.querySelectorAll('.party-route-row');
         var routeCount = 0;
         for (var k = 0; k < routeRows.length; k++) {
             var rAttr = routeRows[k].getAttribute('data-party') || '';
             var rList = rAttr.split(',').map(function(s) { return s.trim(); });
-            var rMatch = rList.indexOf(pKey) !== -1;
+            var rMatch = !!pKey && rList.indexOf(pKey) !== -1;
+            if (rMatch && routeQ) {
+                var rTxt = routeRows[k].getAttribute('data-search') || routeRows[k].textContent.toLowerCase();
+                rMatch = matchesSearchQuery(rTxt, routeQ);
+            }
             routeRows[k].style.display = rMatch ? 'flex' : 'none';
-            routeRows[k].style.borderColor = '';
             if (rMatch) routeCount++;
         }
         var routeEmpty = document.getElementById('partyRouteEmpty');
         if (routeEmpty) {
             routeEmpty.style.display = routeCount === 0 ? '' : 'none';
-            routeEmpty.textContent = 'No routing entries for ' + partyName + '.';
+            if (!pKey) {
+                routeEmpty.textContent = 'Select a party to view routing.';
+            } else {
+                routeEmpty.textContent = routeQ
+                    ? ('No matching routing entries for "' + routeQ + '".')
+                    : ('No routing entries for ' + pLabel + '.');
+            }
         }
         var routeCntEl = document.getElementById('partyRouteCount');
         if (routeCntEl) routeCntEl.textContent = routeCount;
+    }
+
+    var partyMapSearchEl = document.getElementById('partyMapSearch');
+    if (partyMapSearchEl) partyMapSearchEl.addEventListener('input', applyPartyChildFilters);
+    var partyRouteSearchEl = document.getElementById('partyRouteSearch');
+    if (partyRouteSearchEl) partyRouteSearchEl.addEventListener('input', applyPartyChildFilters);
+
+    function selectPartyRow(rowEl, partyName) {
+        var all = document.querySelectorAll('.party-select-row');
+        for (var i = 0; i < all.length; i++) all[i].style.borderColor = '';
+        if (rowEl) rowEl.style.borderColor = '#165bc9';
+
+        selectedPartyDisplayName = partyName || '';
+        selectedRoutingPartyName = (partyName || '').toLowerCase();
+        selectedRoutingJobId = '';
+
+        var mapRows = document.querySelectorAll('.party-map-row');
+        for (var j = 0; j < mapRows.length; j++) mapRows[j].style.borderColor = '';
+        var routeRows = document.querySelectorAll('.party-route-row');
+        for (var k = 0; k < routeRows.length; k++) routeRows[k].style.borderColor = '';
+        var mapSubEl = document.getElementById('partyMapSub');
+        if (mapSubEl) mapSubEl.textContent = partyName;
         var routeSubEl = document.getElementById('partyRouteSub');
         if (routeSubEl) routeSubEl.textContent = partyName;
+        applyPartyChildFilters();
     }
 
     var selectedPartyJobData = null;
@@ -6122,7 +6253,7 @@
                            (priceOverviewFilter === 'insource' && mode === 'insource') ||
                            (priceOverviewFilter === 'outsource' && mode === 'outsource') ||
                            (priceOverviewFilter === 'gst' && gst === 'true');
-            var matchSearch = (!q || text.indexOf(q) !== -1);
+            var matchSearch = matchesSearchQuery(text, q);
             var show = matchFlt && matchSearch;
             r.style.display = show ? '' : 'none';
             if (show) visible++;
@@ -6229,6 +6360,7 @@
                     curMaster.innerHTML = newMaster.innerHTML;
                     wirePanelSearch('bizListSearch', 'bizMasterList');
                     wirePanelSearch('jobListSearch', 'jobMasterList');
+                    wirePanelSearch('jobRouteSearch', 'jobRouteList');
                 }
                 var m = url.match(/jobId=(\d+)/);
                 var bm = url.match(/bizId=(\d+)/);
@@ -6412,13 +6544,18 @@
                         <i class="bi bi-chevron-left"></i>
                     </button>
                     <div style="display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; scrollbar-width:none; flex:1;" id="pmapPartyPills">
-                        <g:each in="${partyDetails}" var="pt">
-                            <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
-                                    onclick="selectPmapParty(this, '${pt.id}')"
-                                    style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease; white-space:nowrap; flex-shrink:0;">
-                                ${pt.partyName}
-                            </button>
-                        </g:each>
+                        <g:if test="${partyDetails}">
+                            <g:each in="${partyDetails}" var="pt">
+                                <button type="button" class="pmap-pill pmap-party-pill" data-party-id="${pt.id}" data-label="${pt.partyName?.toLowerCase()}"
+                                        onclick="selectPmapParty(this, '${pt.id}')"
+                                        style="padding:8px 16px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease; white-space:nowrap; flex-shrink:0;">
+                                    ${pt.partyName}
+                                </button>
+                            </g:each>
+                        </g:if>
+                        <g:else>
+                            <span class="bmap-hint" style="flex:1 1 auto; text-align:center; padding:8px 0;">No parties available</span>
+                        </g:else>
                     </div>
                     <button type="button" onclick="document.getElementById('pmapPartyPills').scrollBy({left:180, behavior:'smooth'})"
                             style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; width:28px; height:34px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475569; flex-shrink:0;">
@@ -6432,7 +6569,7 @@
                     <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Job Name</span>
                     <input type="text" class="cfg-inline-input" placeholder="Search job name..." oninput="filterPmapPills('.pmap-job-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
                 </div>
-                <div id="pmapJobEmpty" style="font-size:12.5px; color:var(--slate-500); padding:10px 0;">Select a Party above to view jobs.</div>
+                <div id="pmapJobEmpty" class="bmap-hint" style="text-align:center; padding:14px 8px;">Select a Party above to view jobs.</div>
                 <div style="display:none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; height:210px; align-content:start; overflow-y:auto;" id="pmapJobPills">
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="mappedPartyIds" value="${rj.mayyam?.id ? [rj.mayyam.id] : []}"/>

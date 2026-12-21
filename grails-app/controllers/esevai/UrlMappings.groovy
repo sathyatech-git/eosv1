@@ -19,7 +19,7 @@ class UrlMappings {
         "/logout"(controller: 'auth', action: 'logout')
         "/register"(controller: 'user', action: 'register')
 
-        "500"(view: '/error')
+        "500"(controller: 'error', action: 'handle')
         "404"(view: '/notFound')
     }
 }

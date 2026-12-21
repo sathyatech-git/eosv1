@@ -3,6 +3,7 @@ package com.esevai
 class UserActivityInterceptor {
 
     AuthService authService
+    DatabaseRecoveryService databaseRecoveryService
 
     int order = HIGHEST_PRECEDENCE + 100
 
@@ -20,27 +21,44 @@ class UserActivityInterceptor {
 
     boolean before() {
         String uri = request.forwardURI ?: request.requestURI ?: ''
-        def account = authService?.resolveSessionAccount(session)
+        def account = null
+        try {
+            account = authService?.resolveSessionAccount(session)
 
-        if (!account && !uri.startsWith('/logout') && !uri.startsWith('/auth/logout')) {
-            String rememberToken = request.cookies?.find { it.name == 'eos_remember_auth' }?.value
-            if (rememberToken && authService) {
-                def rememberedAccount = authService.validateRememberToken(rememberToken)
-                if (rememberedAccount) {
-                    session.loggedInUser = rememberedAccount
-                    session.loggedInAdminId = (rememberedAccount instanceof Admin) ? rememberedAccount.id : null
-                    session.loggedInUserId = (rememberedAccount instanceof User) ? rememberedAccount.id : null
-                    session.isAdmin = rememberedAccount.isAdmin()
-                    session.isShopOwner = rememberedAccount.isShopOwner()
-                    session.isEmployee = rememberedAccount.isEmployee()
-                    session.userType = rememberedAccount.userType
-                    session.shop = (rememberedAccount instanceof User && rememberedAccount.shopName) ? rememberedAccount : null
-                    session.rememberMe = true
-                    session.lastActiveTime = System.currentTimeMillis()
-                    session.setMaxInactiveInterval(30 * 24 * 60 * 60)
-                    account = rememberedAccount
+            if (!account && !uri.startsWith('/logout') && !uri.startsWith('/auth/logout')) {
+                String rememberToken = request.cookies?.find { it.name == 'eos_remember_auth' }?.value
+                if (rememberToken && authService) {
+                    def rememberedAccount = authService.validateRememberToken(rememberToken)
+                    if (rememberedAccount) {
+                        session.loggedInUser = rememberedAccount
+                        session.loggedInAdminId = (rememberedAccount instanceof Admin) ? rememberedAccount.id : null
+                        session.loggedInUserId = (rememberedAccount instanceof User) ? rememberedAccount.id : null
+                        session.isAdmin = rememberedAccount.isAdmin()
+                        session.isShopOwner = rememberedAccount.isShopOwner()
+                        session.isEmployee = rememberedAccount.isEmployee()
+                        session.userType = rememberedAccount.userType
+                        session.shop = (rememberedAccount instanceof User && rememberedAccount.shopName) ? rememberedAccount : null
+                        session.rememberMe = true
+                        session.lastActiveTime = System.currentTimeMillis()
+                        session.setMaxInactiveInterval(30 * 24 * 60 * 60)
+                        account = rememberedAccount
+                    }
                 }
             }
+        } catch (Exception ex) {
+            if (databaseRecoveryService?.isMissingSchemaError(ex)) {
+                databaseRecoveryService.recoverSchema()
+                if (databaseRecoveryService.restoreAdminSessionIfApplicable(session)) {
+                    return true
+                }
+                if (!uri.startsWith('/login') && !uri.startsWith('/auth') && uri != '/' && !uri.startsWith('/home/index')) {
+                    flash.message = 'Database schema was recreated. Please log in to continue.'
+                    redirect(controller: 'auth', action: 'login')
+                    return false
+                }
+                return true
+            }
+            throw ex
         }
 
         if (account) {

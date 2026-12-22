@@ -544,6 +544,9 @@
             transition: opacity 0.26s ease;
             z-index: 200;
         }
+        #createJobOrderPanel {
+            z-index: 220;
+        }
         .job-modal-overlay::-webkit-scrollbar { display: none; }
         .job-modal-overlay.open {
             display: flex;
@@ -1617,6 +1620,276 @@
             .jo-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
+        /* Expandable Transaction Item Table (Sketch 2) */
+        .jo-txn-items-wrap {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .jo-txn-items-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+            background: #ffffff;
+        }
+        .jo-txn-items-table th {
+            text-align: left;
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--slate-500);
+            padding: 8px 10px;
+            border-bottom: 1.5px solid #e2ebf8;
+            background: #ffffff;
+        }
+        .jo-txn-items-table td {
+            padding: 9px 10px;
+            font-size: 12.5px;
+            color: var(--navy-900);
+            border-bottom: 1px dashed #e2ebf8;
+            vertical-align: middle;
+        }
+        .jo-txn-items-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* Add Job Details Modal (Sketch 1) */
+        .ajd-dialog {
+            max-width: 920px;
+        }
+        .ajd-customer-bar {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 10px 14px;
+            margin-bottom: 12px;
+        }
+        .ajd-box {
+            border: 1.5px solid #cbd9ee;
+            border-radius: 14px;
+            background: #f8fbff;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .ajd-box-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .ajd-box-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--navy-900);
+        }
+        .ajd-empty-picker {
+            width: 100%;
+            border: 2px dashed #93b8f3;
+            border-radius: 12px;
+            background: #ffffff;
+            padding: 26px 18px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            text-align: center;
+            cursor: pointer;
+            font-family: inherit;
+            transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.18s var(--ease-fluid);
+        }
+        .ajd-empty-picker:hover {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            transform: translateY(-1px);
+        }
+        .ajd-empty-picker i {
+            font-size: 26px;
+            color: var(--blue-600);
+        }
+        .ajd-empty-picker strong {
+            font-size: 14px;
+            color: var(--navy-900);
+        }
+        .ajd-empty-picker span {
+            font-size: 12px;
+            color: var(--slate-500);
+        }
+        .ajd-cart-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 360px;
+            overflow-y: auto;
+        }
+        .ajd-item-card {
+            background: #ffffff;
+            border: 1.5px solid #dce6f5;
+            border-radius: 12px;
+            overflow: hidden;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .ajd-item-card.is-expanded {
+            border-color: var(--blue-600);
+            box-shadow: 0 8px 18px -10px rgba(18, 84, 196, 0.22);
+        }
+        .ajd-item-summary {
+            width: 100%;
+            border: none;
+            background: #ffffff;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            cursor: pointer;
+            font-family: inherit;
+            text-align: left;
+        }
+        .ajd-item-summary:hover {
+            background: #f8fbff;
+        }
+        .ajd-item-sum-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+            flex: 1;
+        }
+        .ajd-item-idx {
+            width: 22px;
+            height: 22px;
+            border-radius: 999px;
+            background: #eef4fc;
+            color: var(--blue-600);
+            font-family: var(--font-mono);
+            font-size: 11.5px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .ajd-item-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .ajd-item-sum-right {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            flex-shrink: 0;
+        }
+        .ajd-item-qty {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--slate-600);
+        }
+        .ajd-item-total {
+            font-family: var(--font-mono);
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--navy-900);
+        }
+        .ajd-chevron {
+            color: var(--slate-500);
+            font-size: 13px;
+            transition: transform 0.2s var(--ease-fluid), color 0.2s ease;
+        }
+        .ajd-item-card.is-expanded .ajd-chevron {
+            transform: rotate(180deg);
+            color: var(--blue-600);
+        }
+        .ajd-item-body {
+            display: none;
+            border-top: 1px dashed #dce6f5;
+            background: #fcfdff;
+            padding: 11px 14px;
+            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+            gap: 12px 16px;
+            align-items: start;
+        }
+        .ajd-item-card.is-expanded .ajd-item-body {
+            display: grid;
+        }
+        .ajd-col {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+        .ajd-col-mid {
+            border-left: 1px solid #e2ebf8;
+            border-right: 1px solid #e2ebf8;
+            padding: 0 14px;
+        }
+        .ajd-kv {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12px;
+        }
+        .ajd-k {
+            color: var(--slate-500);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .ajd-v {
+            color: var(--navy-900);
+            font-weight: 700;
+            text-align: right;
+            overflow-wrap: anywhere;
+        }
+        .ajd-v.mono {
+            font-family: var(--font-mono);
+        }
+        .ajd-col-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            justify-content: center;
+        }
+        .ajd-totals-bar {
+            margin-top: 10px;
+            border: 1.5px solid #93b8f3;
+            background: linear-gradient(135deg, #eff6ff 0%, #e0edff 100%);
+            border-radius: 12px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        @media (max-width: 720px) {
+            .ajd-customer-bar,
+            .ajd-item-body {
+                grid-template-columns: minmax(0, 1fr);
+            }
+            .ajd-col-mid {
+                border-left: none;
+                border-right: none;
+                border-top: 1px solid #e2ebf8;
+                border-bottom: 1px solid #e2ebf8;
+                padding: 8px 0;
+            }
+            .ajd-col-actions {
+                flex-direction: row;
+                justify-content: flex-end;
+            }
+        }
+
         .empty-state {
             text-align: center;
             padding: 30px 16px;
@@ -1815,7 +2088,7 @@
                             <i class="bi bi-arrow-counterclockwise"></i> Reset
                         </button>
                     </div>
-                    <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="toggleJobOrderForm(true)">
+                    <button type="button" id="topCreateJobBtn" class="btn-create-job" onclick="openAddJobDetailsModal(true)">
                         <i class="bi bi-plus-circle-fill"></i> Create Job Order
                     </button>
                 </div>
@@ -1831,117 +2104,116 @@
                         <span>Contact Number</span>
                         <span>Status</span>
                     </div>
-                    <g:if test="${jobOrders}">
+                    <g:if test="${transactionGroups}">
                         <div class="jo-orders-list" id="jobsTableWrap">
-                            <g:each in="${jobOrders}" var="job" status="jIdx">
-                                <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
-                                <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
-                                <g:set var="parsedExtras" value="${job.customFieldsJson ? new groovy.json.JsonSlurper().parseText(job.customFieldsJson) : []}"/>
+                            <g:each in="${transactionGroups}" var="txn" status="tIdx">
                                 <div class="jo-order-card"
-                                     data-business="${jobBiz}"
-                                     data-business-label="${jobBizLabel}"
-                                     data-status="${job.status}"
-                                     data-priority="${job.priority ?: 'NORMAL'}"
-                                     data-service="${job.serviceName}"
-                                     data-job-number="${job.jobNumber}"
-                                     data-customer="${job.customerName ?: 'Walk-in Customer'}"
-                                     data-mobile="${job.customerMobile ?: ''}"
-                                     data-paper-size="${job.paperSize ?: ''}">
+                                     data-business="${txn.businessTypes?.join(',') ?: 'E_SEVAI'}"
+                                     data-business-label="${txn.businessLabels?.join(', ') ?: 'Job Service'}"
+                                     data-status="${txn.overallStatus}"
+                                     data-service="${txn.items?.collect { it.serviceName }?.findAll { it }?.unique()?.join(', ') ?: ''}"
+                                     data-job-number="${txn.transactionNumber}"
+                                     data-customer="${txn.customerName ?: 'Walk-in Customer'}"
+                                     data-mobile="${txn.customerMobile ?: ''}"
+                                     data-paper-size="${txn.items?.collect { it.paperSize }?.findAll { it }?.unique()?.join(', ') ?: ''}">
                                     <button type="button" class="jo-order-summary" aria-expanded="false" onclick="toggleJobOrderCard(this)">
-                                        <span class="jo-sno-badge">${jIdx + 1}</span>
+                                        <span class="jo-sno-badge">${tIdx + 1}</span>
                                         <span>
-                                            <span class="mono" style="display:block; font-weight:700; font-size:13px; color:var(--navy-900);">${job.jobNumber}</span>
+                                            <span class="mono" style="display:block; font-weight:700; font-size:13px; color:var(--navy-900);">${txn.transactionNumber}</span>
                                             <span style="display:block; font-size:11px; color:var(--slate-500); margin-top:1px;">
-                                                <g:formatDate date="${job.dateCreated}" format="dd MMM yyyy"/>
+                                                <g:formatDate date="${txn.dateCreated}" format="dd MMM yyyy"/>
+                                                <g:if test="${txn.items?.size() > 1}">
+                                                    &bull; ${txn.items.size()} jobs
+                                                </g:if>
                                             </span>
                                         </span>
                                         <span class="mono" style="font-weight:800; font-size:13.5px; color:var(--navy-900);">
-                                            &#8377;<g:formatNumber number="${job.feeAmount}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                            &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
                                         </span>
                                         <span style="font-weight:600; font-size:13px; color:var(--slate-900); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
-                                            ${job.customerName ?: 'Walk-in Customer'}
+                                            ${txn.customerName ?: 'Walk-in Customer'}
                                         </span>
                                         <span class="mono" style="font-size:12.5px; color:var(--slate-600);">
-                                            ${job.customerMobile ?: '-'}
+                                            ${txn.customerMobile ?: '-'}
                                         </span>
                                         <span class="jo-status-cell">
-                                            <span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span>
+                                            <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus?.replace('_', ' ')}</span>
                                             <i class="bi bi-chevron-down jo-expand-chevron"></i>
                                         </span>
                                     </button>
                                     <div class="jo-order-details">
                                         <div class="jo-order-details-box" onclick="event.stopPropagation();">
-                                            <div class="jo-details-grid">
-                                                <div class="jo-detail-item">
-                                                    <span class="jo-detail-lbl">Business Type</span>
-                                                    <span class="jo-detail-val"><span class="biz-badge ${jobBiz.toLowerCase()}" style="margin-bottom:0;">${jobBizLabel}</span></span>
-                                                </div>
-                                                <div class="jo-detail-item">
-                                                    <span class="jo-detail-lbl">Job Name</span>
-                                                    <span class="jo-detail-val">${job.serviceName}</span>
-                                                </div>
-                                                <g:if test="${job.quantity != null}">
-                                                    <div class="jo-detail-item">
-                                                        <span class="jo-detail-lbl">Quantity &amp; Rate</span>
-                                                        <span class="jo-detail-val mono">${job.quantity} &times; &#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
-                                                    </div>
-                                                </g:if>
-                                                <g:if test="${job.paperSize || job.printSide || job.colorMode}">
-                                                    <div class="jo-detail-item">
-                                                        <span class="jo-detail-lbl">Specification</span>
-                                                        <span class="jo-detail-val">${[job.paperSize, job.printSide, job.colorMode].findAll { it }.join(' • ')}</span>
-                                                    </div>
-                                                </g:if>
-                                                <g:each in="${parsedExtras}" var="ext">
-                                                    <div class="jo-detail-item">
-                                                        <span class="jo-detail-lbl">${ext.label}</span>
-                                                        <span class="jo-detail-val">${ext.value}</span>
-                                                    </div>
-                                                </g:each>
-                                                <g:if test="${job.createdByName}">
-                                                    <div class="jo-detail-item">
-                                                        <span class="jo-detail-lbl">Created By</span>
-                                                        <span class="jo-detail-val">${job.createdByName}</span>
-                                                    </div>
-                                                </g:if>
-                                                <g:if test="${job.remarks}">
-                                                    <div class="jo-detail-item" style="grid-column: 1 / -1;">
-                                                        <span class="jo-detail-lbl">Remarks</span>
-                                                        <span class="jo-detail-val" style="font-weight:500;">${job.remarks}</span>
-                                                    </div>
-                                                </g:if>
-                                            </div>
-                                            <div class="jo-details-foot" style="justify-content: flex-end;">
-                                                <g:set var="discountExt" value="${parsedExtras?.find { it.key == 'discount' }}"/>
-                                                <g:set var="discountExtStr" value="${discountExt?.percent?.toString() ?: discountExt?.value?.toString() ?: '0'}"/>
-                                                <g:set var="discountFirstToken" value="${discountExt?.percent != null ? discountExtStr : (discountExtStr.contains('%') ? discountExtStr.substring(0, discountExtStr.indexOf('%')) : '0.00')}"/>
-                                                <g:set var="cleanDiscountVal" value="${discountFirstToken.replaceAll('[^0-9.]', '') ?: '0.00'}"/>
-                                                <div class="row-actions">
-                                                    <button type="button" class="btn-mini edit"
-                                                            data-id="${job.id}"
-                                                            data-biz-type="${jobBiz}"
-                                                            data-service-name="${job.serviceName}"
-                                                            data-qty="${job.quantity ?: 1}"
-                                                            data-discount="${cleanDiscountVal}"
-                                                            onclick="openEditJobOrderModal(this)">
-                                                        <i class="bi bi-pencil-square"></i> Edit
-                                                    </button>
-                                                    <g:if test="${job.status == 'PENDING'}">
-                                                        <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                            <input type="hidden" name="status" value="IN_PROGRESS"/>
-                                                            <button type="submit" class="btn-mini start">Start</button>
-                                                        </form>
-                                                    </g:if>
-                                                    <g:if test="${job.status != 'COMPLETED'}">
-                                                        <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                            <input type="hidden" name="status" value="COMPLETED"/>
-                                                            <button type="submit" class="btn-mini complete">Complete</button>
-                                                        </form>
-                                                    </g:if>
-                                                    <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
-                                                        <button type="submit" class="btn-mini del">Delete</button>
-                                                    </form>
-                                                </div>
+                                            <div class="jo-txn-items-wrap">
+                                                <table class="jo-txn-items-table">
+                                                    <thead>
+                                                        <tr>
+                                                            <th>Job Name</th>
+                                                            <th>Qty</th>
+                                                            <th>Party</th>
+                                                            <th>Amt</th>
+                                                            <th>Disc</th>
+                                                            <th>Tax</th>
+                                                            <th>GTotal</th>
+                                                            <th>Status</th>
+                                                            <th style="text-align:right;">Actions</th>
+                                                        </tr>
+                                                    </thead>
+                                                    <tbody>
+                                                        <g:each in="${txn.items}" var="job">
+                                                            <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
+                                                            <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
+                                                            <g:set var="parsedExtras" value="${job.customFieldsJson ? new groovy.json.JsonSlurper().parseText(job.customFieldsJson) : []}"/>
+                                                            <g:set var="partyVal" value="${parsedExtras?.find { it.key == 'party_name' }?.value ?: (parsedExtras?.find { it.key == 'source_type' }?.value ?: '-')}"/>
+                                                            <g:set var="discountExt" value="${parsedExtras?.find { it.key == 'discount' }}"/>
+                                                            <g:set var="discountExtStr" value="${discountExt?.percent?.toString() ?: discountExt?.value?.toString() ?: '0'}"/>
+                                                            <g:set var="discountFirstToken" value="${discountExt?.percent != null ? discountExtStr : (discountExtStr.contains('%') ? discountExtStr.substring(0, discountExtStr.indexOf('%')) : '0.00')}"/>
+                                                            <g:set var="cleanDiscountVal" value="${discountFirstToken.replaceAll('[^0-9.]', '') ?: '0.00'}"/>
+                                                            <g:set var="taxVal" value="${parsedExtras?.find { it.key == 'total_tax' }?.value ?: '₹0.00'}"/>
+                                                            <tr>
+                                                                <td>
+                                                                    <div style="font-weight:700; color:var(--navy-900);">${job.serviceName}</div>
+                                                                    <span class="biz-badge ${jobBiz.toLowerCase()}" style="margin-top:2px; margin-bottom:0;">${jobBizLabel}</span>
+                                                                </td>
+                                                                <td class="mono" style="font-weight:700;">${job.quantity ?: 1}</td>
+                                                                <td>${partyVal}</td>
+                                                                <td class="mono">&#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
+                                                                <td class="mono">${discountExt ? discountExt.value : '0.00%'}</td>
+                                                                <td class="mono">${taxVal}</td>
+                                                                <td class="mono" style="font-weight:800; color:var(--navy-900);">&#8377;<g:formatNumber number="${job.feeAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
+                                                                <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span></td>
+                                                                <td style="text-align:right;">
+                                                                    <div class="row-actions">
+                                                                        <button type="button" class="btn-mini edit"
+                                                                                data-id="${job.id}"
+                                                                                data-txn-no="${txn.transactionNumber}"
+                                                                                data-biz-type="${jobBiz}"
+                                                                                data-service-name="${job.serviceName}"
+                                                                                data-qty="${job.quantity ?: 1}"
+                                                                                data-discount="${cleanDiscountVal}"
+                                                                                onclick="openEditTransactionModal(this)">
+                                                                            <i class="bi bi-pencil-square"></i> Edit
+                                                                        </button>
+                                                                        <g:if test="${job.status == 'PENDING'}">
+                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                                                <input type="hidden" name="status" value="IN_PROGRESS"/>
+                                                                                <button type="submit" class="btn-mini start">Start</button>
+                                                                            </form>
+                                                                        </g:if>
+                                                                        <g:if test="${job.status != 'COMPLETED'}">
+                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                                                <input type="hidden" name="status" value="COMPLETED"/>
+                                                                                <button type="submit" class="btn-mini complete">Complete</button>
+                                                                            </form>
+                                                                        </g:if>
+                                                                        <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
+                                                                            <button type="submit" class="btn-mini del">Delete</button>
+                                                                        </form>
+                                                                    </div>
+                                                                </td>
+                                                            </tr>
+                                                        </g:each>
+                                                    </tbody>
+                                                </table>
                                             </div>
                                         </div>
                                     </div>
@@ -1963,8 +2235,69 @@
     <span>&copy; ${new java.text.SimpleDateFormat('yyyy').format(new Date())} EOS. All rights reserved.</span>
 </footer>
 
-<!-- Create Job Order Popup Modal -->
-<div class="job-modal-overlay ${showForm ? 'open' : ''}" id="createJobOrderPanel" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
+<!-- Add Job Details Window (Pre-selector Cart before Job Order Details) -->
+<div class="job-modal-overlay ${showForm ? 'open' : ''}" id="addJobDetailsPanel" role="dialog" aria-modal="true" aria-labelledby="addJobDetailsTitle">
+    <section class="info-card job-modal-dialog ajd-dialog">
+        <div class="approval-card-header">
+            <h2 id="addJobDetailsTitle"><i class="bi bi-layers-fill"></i> Add Job Details</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleAddJobDetailsModal(false)" aria-label="Close">&times;</button>
+        </div>
+        <form action="${createLink(controller: 'jobOrder', action: 'save')}" method="POST" class="form-body" id="addJobDetailsForm">
+            <input type="hidden" name="orderMode" value="batch"/>
+            <input type="hidden" id="ajdTransactionNumberInput" name="transactionNumber" value=""/>
+            <input type="hidden" id="ajdItemsJsonInput" name="itemsJson" value="[]"/>
+
+            <div class="ajd-customer-bar">
+                <div class="form-group">
+                    <label class="form-label" for="ajdCustomerName">Customer Name</label>
+                    <input type="text" id="ajdCustomerName" name="customerName" class="form-control" placeholder="Walk-in Customer"/>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="ajdCustomerMobile">Contact Number</label>
+                    <input type="text" id="ajdCustomerMobile" name="customerMobile" class="form-control" placeholder="Enter mobile number"/>
+                </div>
+            </div>
+
+            <div class="ajd-box" id="addJobSelectBox">
+                <div class="ajd-box-head">
+                    <span class="ajd-box-title">
+                        <i class="bi bi-briefcase-fill" style="color: var(--blue-600);"></i>
+                        Job Details List
+                        <span class="count-badge" id="ajdItemCountBadge">0</span>
+                    </span>
+                    <button type="button" id="ajdAddJobBtn" class="btn-save-job" style="padding: 6px 13px; font-size: 12.5px;" onclick="openJobSelectorFromCart(-1)">
+                        <i class="bi bi-plus-circle-fill"></i> Add Job
+                    </button>
+                </div>
+
+                <button type="button" class="ajd-empty-picker" id="ajdEmptyPickerBox" onclick="openJobSelectorFromCart(-1)">
+                    <i class="bi bi-plus-square-dotted"></i>
+                    <strong>Select Job Details</strong>
+                    <span>Click here to pick Business Type, Job Name, Party &amp; Tax details</span>
+                </button>
+
+                <div class="ajd-cart-list" id="ajdCartList" style="display: none;"></div>
+            </div>
+
+            <div class="ajd-totals-bar">
+                <div style="display:flex; align-items:center; gap:12px;">
+                    <span class="jo-grand-label">Total Payable (<span id="ajdSummaryCount">0</span> jobs)</span>
+                </div>
+                <span class="jo-grand-val" id="ajdGrandTotalVal">&#8377;0.00</span>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleAddJobDetailsModal(false)">Cancel</button>
+                <button type="submit" id="saveBatchJobOrderBtn" class="btn-save-job" disabled>
+                    <i class="bi bi-check-lg"></i> Save Job Order
+                </button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<!-- Create Job Order Popup Modal (Job Order Details Item Selector / Edit) -->
+<div class="job-modal-overlay" id="createJobOrderPanel" role="dialog" aria-modal="true" aria-labelledby="jobModalTitle">
     <section class="info-card job-modal-dialog">
         <div class="approval-card-header">
             <h2 id="jobModalTitle"><i class="bi bi-file-earmark-plus-fill"></i> Job Order Details</h2>
@@ -2182,6 +2515,8 @@
     <span id="previewToastText">Coming soon</span>
 </div>
 
+<script type="application/json" id="txnEditDataJson">${raw((transactionEditMapJson ?: '{}').replace('</', '<\\/'))}</script>
+
 <script>
     function goBackPage() {
         if (window.history.length > 1) {
@@ -2192,6 +2527,328 @@
     }
 
     var modalCloseTimer = null;
+    var ajdCloseTimer = null;
+    var selectorMode = 'cart'; // 'cart' | 'direct-edit'
+    var editingCartIndex = -1;
+    var pendingJobCart = [];
+    var ajdExpandedMap = {};
+    var lastCalculatedSummary = null;
+    var TXN_EDIT_MAP = {};
+    (function loadTxnEditMap() {
+        var jsonEl = document.getElementById('txnEditDataJson');
+        if (jsonEl && jsonEl.textContent) {
+            try {
+                TXN_EDIT_MAP = JSON.parse(jsonEl.textContent) || {};
+            } catch (ignored) {
+                TXN_EDIT_MAP = {};
+            }
+        }
+    })();
+
+    function createAjdKv(label, val, isMono) {
+        var row = document.createElement('div');
+        row.className = 'ajd-kv';
+        var kEl = document.createElement('span');
+        kEl.className = 'ajd-k';
+        kEl.textContent = label;
+        var vEl = document.createElement('span');
+        vEl.className = 'ajd-v' + (isMono ? ' mono' : '');
+        vEl.textContent = val;
+        row.appendChild(kEl);
+        row.appendChild(vEl);
+        return row;
+    }
+
+    function renderAjdCart() {
+        var listEl = document.getElementById('ajdCartList');
+        var emptyBox = document.getElementById('ajdEmptyPickerBox');
+        var countBadge = document.getElementById('ajdItemCountBadge');
+        var sumCount = document.getElementById('ajdSummaryCount');
+        var grandEl = document.getElementById('ajdGrandTotalVal');
+        var saveBtn = document.getElementById('saveBatchJobOrderBtn');
+        var itemsInp = document.getElementById('ajdItemsJsonInput');
+
+        var totalJobs = pendingJobCart.length;
+        var totalGrand = 0;
+        var payloadArr = [];
+
+        if (listEl) listEl.innerHTML = '';
+
+        for (var i = 0; i < totalJobs; i++) {
+            (function(item, idx) {
+                totalGrand += Number(item.grandTotal || 0);
+                payloadArr.push({
+                    id: item.id || null,
+                    businessType: item.businessType,
+                    jobNameId: item.jobNameId,
+                    serviceName: item.serviceName,
+                    quantity: item.quantity,
+                    discount: item.discountPct
+                });
+
+                if (!listEl) return;
+                var isExpanded = !!ajdExpandedMap[idx];
+                var card = document.createElement('div');
+                card.className = 'ajd-item-card' + (isExpanded ? ' is-expanded' : '');
+
+                var summaryBtn = document.createElement('button');
+                summaryBtn.type = 'button';
+                summaryBtn.className = 'ajd-item-summary';
+                summaryBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
+                summaryBtn.addEventListener('click', function() {
+                    ajdExpandedMap[idx] = !card.classList.contains('is-expanded');
+                    card.classList.toggle('is-expanded', ajdExpandedMap[idx]);
+                    summaryBtn.setAttribute('aria-expanded', ajdExpandedMap[idx] ? 'true' : 'false');
+                });
+
+                var sumLeft = document.createElement('div');
+                sumLeft.className = 'ajd-item-sum-left';
+                var idxPill = document.createElement('span');
+                idxPill.className = 'ajd-item-idx';
+                idxPill.textContent = String(idx + 1);
+                var titleSpan = document.createElement('span');
+                titleSpan.className = 'ajd-item-title';
+                titleSpan.textContent = item.serviceName || '';
+                var bizTag = document.createElement('span');
+                bizTag.className = 'biz-badge ' + String(item.businessType || '').toLowerCase();
+                bizTag.style.marginBottom = '0';
+                bizTag.textContent = item.businessLabel || item.businessType || '';
+                sumLeft.appendChild(idxPill);
+                sumLeft.appendChild(titleSpan);
+                sumLeft.appendChild(bizTag);
+
+                var sumRight = document.createElement('div');
+                sumRight.className = 'ajd-item-sum-right';
+                var qtySpan = document.createElement('span');
+                qtySpan.className = 'ajd-item-qty';
+                qtySpan.textContent = 'Qty ' + item.quantity + ' \u00D7 ' + fmtRupee(item.unitAmount || 0);
+                var totSpan = document.createElement('span');
+                totSpan.className = 'ajd-item-total';
+                totSpan.textContent = fmtRupee(item.grandTotal || 0);
+                var chev = document.createElement('i');
+                chev.className = 'bi bi-chevron-down ajd-chevron';
+                sumRight.appendChild(qtySpan);
+                sumRight.appendChild(totSpan);
+                sumRight.appendChild(chev);
+
+                summaryBtn.appendChild(sumLeft);
+                summaryBtn.appendChild(sumRight);
+
+                var body = document.createElement('div');
+                body.className = 'ajd-item-body';
+
+                var col1 = document.createElement('div');
+                col1.className = 'ajd-col';
+                col1.appendChild(createAjdKv('Business Type', item.businessLabel || item.businessType, false));
+                col1.appendChild(createAjdKv('Job Name', item.serviceName || '', false));
+                col1.appendChild(createAjdKv('Source Type', item.sourceDisplay || 'Insource', false));
+                col1.appendChild(createAjdKv('Party Name', item.partyDisplay || '-', false));
+                col1.appendChild(createAjdKv('Party Charge', fmtRupee(item.partyCharge || 0), true));
+                col1.appendChild(createAjdKv('Service Charges', fmtRupee(item.serviceCharge || 0), true));
+                col1.appendChild(createAjdKv('Amount', fmtRupee(item.unitAmount || 0), true));
+
+                var col2 = document.createElement('div');
+                col2.className = 'ajd-col ajd-col-mid';
+                col2.appendChild(createAjdKv('Qty / Money', item.quantity + ' \u00D7 ' + fmtRupee(item.unitAmount || 0) + ' = ' + fmtRupee(item.serviceChargesTotal || 0), true));
+                col2.appendChild(createAjdKv('Discount', Number(item.discountPct || 0).toFixed(2) + '% (' + fmtRupee(item.discountAmt || 0) + ')', true));
+                col2.appendChild(createAjdKv('Service charges', fmtRupee(item.taxableAmt || 0), true));
+                col2.appendChild(createAjdKv('Tax Amount', fmtRupee(item.totalTax || 0), true));
+                col2.appendChild(createAjdKv('Grand Total', fmtRupee(item.grandTotal || 0), true));
+
+                var col3 = document.createElement('div');
+                col3.className = 'ajd-col-actions';
+                var editBtn = document.createElement('button');
+                editBtn.type = 'button';
+                editBtn.className = 'btn-mini edit';
+                editBtn.innerHTML = '<i class="bi bi-pencil-square"></i> Edit';
+                editBtn.addEventListener('click', function() {
+                    openJobSelectorFromCart(idx);
+                });
+                var delBtn = document.createElement('button');
+                delBtn.type = 'button';
+                delBtn.className = 'btn-mini del';
+                delBtn.innerHTML = '<i class="bi bi-trash3"></i> Remove';
+                delBtn.addEventListener('click', function() {
+                    removeCartJob(idx);
+                });
+                col3.appendChild(editBtn);
+                col3.appendChild(delBtn);
+
+                body.appendChild(col1);
+                body.appendChild(col2);
+                body.appendChild(col3);
+
+                card.appendChild(summaryBtn);
+                card.appendChild(body);
+                listEl.appendChild(card);
+            })(pendingJobCart[i], i);
+        }
+
+        if (emptyBox) emptyBox.style.display = totalJobs > 0 ? 'none' : 'flex';
+        if (listEl) listEl.style.display = totalJobs > 0 ? 'flex' : 'none';
+        if (countBadge) countBadge.textContent = String(totalJobs);
+        if (sumCount) sumCount.textContent = String(totalJobs);
+        if (grandEl) grandEl.textContent = fmtRupee(totalGrand);
+        if (saveBtn) saveBtn.disabled = (totalJobs === 0);
+        if (itemsInp) itemsInp.value = JSON.stringify(payloadArr);
+    }
+
+    function removeCartJob(idx) {
+        if (idx >= 0 && idx < pendingJobCart.length) {
+            pendingJobCart.splice(idx, 1);
+            var nextExpanded = {};
+            for (var k in ajdExpandedMap) {
+                if (!Object.prototype.hasOwnProperty.call(ajdExpandedMap, k)) continue;
+                var ki = parseInt(k, 10);
+                if (ki < idx) nextExpanded[ki] = ajdExpandedMap[k];
+                else if (ki > idx) nextExpanded[ki - 1] = ajdExpandedMap[k];
+            }
+            ajdExpandedMap = nextExpanded;
+            renderAjdCart();
+        }
+    }
+
+    function openAddJobDetailsModal(reset) {
+        if (reset) {
+            pendingJobCart = [];
+            ajdExpandedMap = {};
+            var txnInp = document.getElementById('ajdTransactionNumberInput');
+            var titleEl = document.getElementById('addJobDetailsTitle');
+            var custInp = document.getElementById('ajdCustomerName');
+            var mobInp = document.getElementById('ajdCustomerMobile');
+            if (txnInp) txnInp.value = '';
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-layers-fill"></i> Add Job Details';
+            if (custInp) custInp.value = '';
+            if (mobInp) mobInp.value = '';
+        }
+        renderAjdCart();
+        toggleAddJobDetailsModal(true);
+    }
+
+    function openEditTransactionModal(btnEl) {
+        if (!btnEl) return;
+        var txnNo = (btnEl.dataset.txnNo || '').trim();
+        var focusId = btnEl.dataset.id ? String(btnEl.dataset.id) : '';
+        var txnData = TXN_EDIT_MAP[txnNo];
+        if (!txnData || !Array.isArray(txnData.items) || txnData.items.length === 0) {
+            openEditJobOrderModal(btnEl);
+            return;
+        }
+        var txnInp = document.getElementById('ajdTransactionNumberInput');
+        var titleEl = document.getElementById('addJobDetailsTitle');
+        var custInp = document.getElementById('ajdCustomerName');
+        var mobInp = document.getElementById('ajdCustomerMobile');
+        if (txnInp) txnInp.value = txnNo;
+        if (titleEl) {
+            titleEl.textContent = '';
+            var iconEl = document.createElement('i');
+            iconEl.className = 'bi bi-pencil-square';
+            titleEl.appendChild(iconEl);
+            titleEl.appendChild(document.createTextNode(' Edit Job Details (' + txnNo + ')'));
+        }
+        if (custInp) custInp.value = txnData.customerName || '';
+        if (mobInp) mobInp.value = txnData.customerMobile || '';
+
+        pendingJobCart = [];
+        ajdExpandedMap = {};
+        for (var i = 0; i < txnData.items.length; i++) {
+            var src = txnData.items[i];
+            pendingJobCart.push(Object.assign({}, src));
+            if (focusId && String(src.id) === focusId) {
+                ajdExpandedMap[i] = true;
+            }
+        }
+        if (Object.keys(ajdExpandedMap).length === 0 && pendingJobCart.length > 0) {
+            ajdExpandedMap[0] = true;
+        }
+        renderAjdCart();
+        toggleAddJobDetailsModal(true);
+    }
+
+    function toggleAddJobDetailsModal(open) {
+        var panel = document.getElementById('addJobDetailsPanel');
+        if (!panel) return;
+        var willOpen = (typeof open === 'boolean') ? open : !panel.classList.contains('open');
+        closeAllEosSelects();
+        if (ajdCloseTimer) {
+            clearTimeout(ajdCloseTimer);
+            ajdCloseTimer = null;
+        }
+        if (willOpen) {
+            panel.style.display = 'flex';
+            panel.offsetHeight;
+            panel.classList.add('open');
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+        } else {
+            panel.classList.remove('open');
+            var selectorPanel = document.getElementById('createJobOrderPanel');
+            if (!selectorPanel || !selectorPanel.classList.contains('open')) {
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
+            }
+            ajdCloseTimer = setTimeout(function() {
+                if (!panel.classList.contains('open')) {
+                    panel.style.display = '';
+                }
+            }, 280);
+        }
+    }
+
+    function applySelectorModalValues(bizCode, svcName, qtyVal, discVal, jobNameId) {
+        if (typeof selectBusinessType === 'function' && bizCode) {
+            selectBusinessType(bizCode);
+        }
+        var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[bizCode || currentBizKey] : null;
+        if (cfg && Array.isArray(cfg.jobNames)) {
+            var matchedJob = null;
+            for (var i = 0; i < cfg.jobNames.length; i++) {
+                if ((jobNameId && String(cfg.jobNames[i].id) === String(jobNameId)) ||
+                    (svcName && (cfg.jobNames[i].name || '').trim() === svcName)) {
+                    matchedJob = cfg.jobNames[i];
+                    break;
+                }
+            }
+            if (matchedJob && typeof selectJobName === 'function') {
+                selectJobName(matchedJob.id);
+            }
+        }
+        var qtyInp = document.getElementById('joQtyInput');
+        var discInp = document.getElementById('joDiscountInput');
+        if (qtyInp) qtyInp.value = String(Math.max(1, parseInt(qtyVal, 10) || 1));
+        if (discInp) discInp.value = Number(discVal || 0).toFixed(2);
+        if (typeof recalculateJobOrderSummary === 'function') {
+            recalculateJobOrderSummary();
+        }
+    }
+
+    function openJobSelectorFromCart(cartIdx) {
+        selectorMode = 'cart';
+        editingCartIndex = (typeof cartIdx === 'number' && cartIdx >= 0 && cartIdx < pendingJobCart.length) ? cartIdx : -1;
+        var idInp = document.getElementById('jobOrderIdInput');
+        if (idInp) idInp.value = '';
+        var titleEl = document.getElementById('jobModalTitle');
+        var submitBtn = document.getElementById('submitJobOrderBtn');
+
+        if (editingCartIndex >= 0) {
+            var item = pendingJobCart[editingCartIndex];
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square"></i> Update Job Details';
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Update';
+                submitBtn.dataset.origHtml = submitBtn.innerHTML;
+            }
+            applySelectorModalValues(item.businessType, item.serviceName, item.quantity, item.discountPct, item.jobNameId);
+            toggleJobOrderForm(true, true);
+        } else {
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-file-earmark-plus-fill"></i> Job Order Details';
+            if (submitBtn) {
+                submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Add';
+                submitBtn.dataset.origHtml = submitBtn.innerHTML;
+            }
+            toggleJobOrderForm(true, false);
+        }
+    }
+
     function resetCreateJobOrderModal() {
         var idInp = document.getElementById('jobOrderIdInput');
         if (idInp) idInp.value = '';
@@ -2238,8 +2895,11 @@
             if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
             panel.classList.remove('open');
-            document.documentElement.style.overflow = '';
-            document.body.style.overflow = '';
+            var ajdPanel = document.getElementById('addJobDetailsPanel');
+            if (!ajdPanel || !ajdPanel.classList.contains('open')) {
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
+            }
             modalCloseTimer = setTimeout(function() {
                 if (!panel.classList.contains('open')) {
                     panel.style.display = '';
@@ -2250,6 +2910,8 @@
 
     function openEditJobOrderModal(btnEl) {
         if (!btnEl) return;
+        selectorMode = 'direct-edit';
+        editingCartIndex = -1;
         var idInp = document.getElementById('jobOrderIdInput');
         if (idInp) idInp.value = btnEl.dataset.id || '';
         var titleEl = document.getElementById('jobModalTitle');
@@ -2260,36 +2922,31 @@
             submitBtn.dataset.origHtml = submitBtn.innerHTML;
         }
 
-        var bizCode = btnEl.dataset.bizType || '';
-        var svcName = (btnEl.dataset.serviceName || '').trim();
-        var qtyVal = btnEl.dataset.qty || '1';
-        var discVal = btnEl.dataset.discount || '0.00';
-
-        if (typeof selectBusinessType === 'function' && bizCode) {
-            selectBusinessType(bizCode);
-        }
-        var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[bizCode || currentBizKey] : null;
-        if (cfg && Array.isArray(cfg.jobNames) && svcName) {
-            var matchedJob = null;
-            for (var i = 0; i < cfg.jobNames.length; i++) {
-                if ((cfg.jobNames[i].name || '').trim() === svcName) {
-                    matchedJob = cfg.jobNames[i];
-                    break;
-                }
-            }
-            if (matchedJob && typeof selectJobName === 'function') {
-                selectJobName(matchedJob.id);
-            }
-        }
-
-        var qtyInp = document.getElementById('joQtyInput');
-        var discInp = document.getElementById('joDiscountInput');
-        if (qtyInp) qtyInp.value = String(Math.max(1, parseInt(qtyVal, 10) || 1));
-        if (discInp) discInp.value = Number(discVal || 0).toFixed(2);
-        if (typeof recalculateJobOrderSummary === 'function') {
-            recalculateJobOrderSummary();
-        }
+        applySelectorModalValues(
+            btnEl.dataset.bizType || '',
+            (btnEl.dataset.serviceName || '').trim(),
+            btnEl.dataset.qty || '1',
+            btnEl.dataset.discount || '0.00',
+            null
+        );
         toggleJobOrderForm(true, true);
+    }
+
+    var ajdModalEl = document.getElementById('addJobDetailsPanel');
+    if (ajdModalEl) {
+        if (ajdModalEl.classList.contains('open')) {
+            ajdModalEl.style.display = 'flex';
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+            if (window.history && typeof window.history.replaceState === 'function' && window.location.search.indexOf('showForm=true') !== -1) {
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        }
+        ajdModalEl.addEventListener('click', function(e) {
+            if (e.target === ajdModalEl) {
+                toggleAddJobDetailsModal(false);
+            }
+        });
     }
 
     var jobModalEl = document.getElementById('createJobOrderPanel');
@@ -2317,6 +2974,68 @@
         });
     }
 
+    var createJobOrderFormEl = document.getElementById('createJobOrderForm');
+    if (createJobOrderFormEl) {
+        createJobOrderFormEl.addEventListener('submit', function(e) {
+            if (selectorMode !== 'cart') return;
+            e.preventDefault();
+            if (!currentJobCfg) {
+                var sb = document.getElementById('submitJobOrderBtn');
+                if (sb) sb.disabled = true;
+                return;
+            }
+            if (typeof recalculateJobOrderSummary === 'function') {
+                recalculateJobOrderSummary();
+            }
+            var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[currentBizKey] : null;
+            var rMode = ((currentJobCfg.routingType) || 'INSOURCE').toUpperCase();
+            var srcLabel = (rMode === 'OUTSOURCE') ? 'Outsource' : 'Insource';
+            var partyDisp = (currentJobCfg.partyName && currentJobCfg.partyName.trim())
+                ? currentJobCfg.partyName.trim()
+                : (srcLabel === 'Insource' ? 'In-House Store' : 'Unassigned');
+            var s = lastCalculatedSummary || {};
+            var existingItemId = (editingCartIndex >= 0 && editingCartIndex < pendingJobCart.length) ? pendingJobCart[editingCartIndex].id : null;
+            var entry = {
+                id: existingItemId,
+                businessType: currentBizKey,
+                businessLabel: (cfg && cfg.label) ? cfg.label : currentBizKey,
+                jobNameId: currentJobCfg.id,
+                serviceName: currentJobCfg.name,
+                sourceDisplay: srcLabel,
+                partyDisplay: partyDisp,
+                partyCharge: s.partyCharge || 0,
+                serviceCharge: s.serviceCharge || 0,
+                unitAmount: s.unitAmount || 0,
+                quantity: s.qty || 1,
+                serviceChargesTotal: s.serviceChargesTotal || 0,
+                discountPct: s.discountPct || 0,
+                discountAmt: s.discountAmt || 0,
+                taxableAmt: s.taxableAmt || 0,
+                totalTax: s.totalTax || 0,
+                grandTotal: s.grandTotal || 0
+            };
+            if (editingCartIndex >= 0 && editingCartIndex < pendingJobCart.length) {
+                pendingJobCart[editingCartIndex] = entry;
+            } else {
+                pendingJobCart.push(entry);
+            }
+            editingCartIndex = -1;
+            renderAjdCart();
+            toggleJobOrderForm(false);
+        });
+    }
+
+    var addJobDetailsFormEl = document.getElementById('addJobDetailsForm');
+    if (addJobDetailsFormEl) {
+        addJobDetailsFormEl.addEventListener('submit', function(e) {
+            if (pendingJobCart.length === 0) {
+                e.preventDefault();
+                return;
+            }
+            renderAjdCart();
+        });
+    }
+
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
             if (typeof window.closeJobSearchSuggestions === 'function' && window.closeJobSearchSuggestions()) return;
@@ -2324,6 +3043,11 @@
             var panel = document.getElementById('createJobOrderPanel');
             if (panel && panel.classList.contains('open')) {
                 toggleJobOrderForm(false);
+                return;
+            }
+            var ajdPanel = document.getElementById('addJobDetailsPanel');
+            if (ajdPanel && ajdPanel.classList.contains('open')) {
+                toggleAddJobDetailsModal(false);
             }
         }
     });
@@ -2711,6 +3435,19 @@
         var totalTax = roundMoney(cgstAmt + sgstAmt + igstAmt + cessAmt + extraTaxSum);
         var grandTotal = roundMoney(taxableAmt + totalTax);
 
+        lastCalculatedSummary = {
+            partyCharge: partyCharge,
+            serviceCharge: serviceCharge,
+            unitAmount: unitAmount,
+            qty: qty,
+            serviceChargesTotal: serviceChargesTotal,
+            discountPct: discountPct,
+            discountAmt: discountAmt,
+            taxableAmt: taxableAmt,
+            totalTax: totalTax,
+            grandTotal: grandTotal
+        };
+
         if (totalTaxEl) totalTaxEl.textContent = fmtRupee(totalTax);
         if (grandTotalEl) grandTotalEl.textContent = fmtRupee(grandTotal);
     }
@@ -3075,8 +3812,9 @@
             if (statusFilter !== 'ALL' && rowStatus !== statusFilter) continue;
 
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
+            var rowBizList = rowBiz.split(',');
             var rowService = row.getAttribute('data-service') || '';
-            if (bizType !== 'ALL' && rowBiz !== bizType) continue;
+            if (bizType !== 'ALL' && rowBizList.indexOf(bizType) === -1) continue;
 
             var jobNo = row.getAttribute('data-job-number') || '';
             var customer = row.getAttribute('data-customer') || '';
@@ -3281,10 +4019,11 @@
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
+            var rowBizList = rowBiz.split(',');
             var rowStatus = row.getAttribute('data-status') || '';
             var rowText = (row.textContent || '').toLowerCase();
 
-            var matchesBiz = (bizType === 'ALL' || rowBiz === bizType);
+            var matchesBiz = (bizType === 'ALL' || rowBizList.indexOf(bizType) !== -1);
             var matchesStatus = (status === 'ALL' || rowStatus === status);
             var matchesSearch = (!query || rowText.indexOf(query) !== -1);
 

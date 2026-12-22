@@ -18,6 +18,8 @@ class JobOrderController {
         List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
+        List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels)
+        Map<String, Map> transactionEditMap = buildTransactionEditMap(transactionGroups, businessTypes, allBusinessLabels)
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
         String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
         User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
@@ -35,6 +37,8 @@ class JobOrderController {
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer'),
             jobOrders: jobOrders,
+            transactionGroups: transactionGroups,
+            transactionEditMapJson: (transactionEditMap as JSON).toString(),
             businessTypes: businessTypes,
             defaultBusinessType: defaultBusinessType,
             legacyBusinessLabels: allBusinessLabels,
@@ -58,17 +62,156 @@ class JobOrderController {
         }
 
         String defaultKey = businessTypes.keySet().iterator().next()
+        String customerName = params.customerName?.trim()
+        String customerMobile = params.customerMobile?.trim()
+        String priority = (params.priority ?: 'NORMAL').trim().toUpperCase()
+        if (!['NORMAL', 'URGENT'].contains(priority)) {
+            priority = 'NORMAL'
+        }
+        String remarks = params.remarks?.trim()
+
+        if (params.orderMode?.toString()?.trim() == 'batch') {
+            String rawItems = params.itemsJson?.toString()?.trim()
+            List<Map> requestedItems = []
+            if (rawItems) {
+                try {
+                    def parsed = new groovy.json.JsonSlurper().parseText(rawItems)
+                    if (parsed instanceof List) {
+                        requestedItems = parsed.findAll { it instanceof Map } as List<Map>
+                    }
+                } catch (Exception ignored) {}
+            }
+            if (!requestedItems) {
+                flash.error = 'Please add at least one Job Detail before saving.'
+                redirect(action: 'index', params: [showForm: 'true'])
+                return
+            }
+
+            String editTxnNo = params.transactionNumber?.toString()?.trim()
+            List<JobOrder> existingTxnOrders = []
+            Map<Long, JobOrder> existingById = [:]
+            if (editTxnNo) {
+                existingTxnOrders = JobOrder.findAllByTransactionNumber(editTxnNo)
+                if (!existingTxnOrders) {
+                    existingTxnOrders = JobOrder.findAllByJobNumber(editTxnNo)
+                }
+                if (!existingTxnOrders || existingTxnOrders.any { !canAccessJobOrder(account, it) }) {
+                    flash.error = 'Job order not found.'
+                    redirect(action: 'index')
+                    return
+                }
+                existingTxnOrders.each { existingById[it.id] = it }
+            }
+
+            String txnNumber = editTxnNo ?: generateUniqueJobNumber()
+            String resolvedCustomerName = customerName ?: 'Walk-in Customer'
+            String resolvedCustomerMobile = customerMobile ?: null
+            Set<Long> retainedIds = [] as Set<Long>
+            int itemIdx = 0
+            int nextNewSeq = existingTxnOrders.size()
+            Set<String> usedJobNumbers = existingTxnOrders.collect { it.jobNumber } as Set<String>
+
+            for (Map itemMap : requestedItems) {
+                itemIdx++
+                String itemBizCode = (itemMap.businessType ?: defaultKey).toString().trim().toUpperCase()
+                if (!businessTypes.containsKey(itemBizCode)) {
+                    itemBizCode = defaultKey
+                }
+                Map itemBizCfg = businessTypes[itemBizCode]
+                List<Map> itemJobEntries = (itemBizCfg.jobNames ?: []) as List<Map>
+                Long itemJobId = null
+                try {
+                    if (itemMap.jobNameId != null && itemMap.jobNameId.toString().trim()) {
+                        itemJobId = Long.parseLong(itemMap.jobNameId.toString().trim())
+                    }
+                } catch (NumberFormatException ignored) {}
+                String itemSvcName = itemMap.serviceName?.toString()?.trim()
+                Map matchedJob = (itemJobId ? itemJobEntries.find { (it.id as Long) == itemJobId } : null) ?:
+                    (itemSvcName ? itemJobEntries.find { it.name == itemSvcName } : null)
+                if (!matchedJob) {
+                    flash.error = "Invalid Job Name selected for ${itemBizCfg.label}."
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
+
+                Map calc
+                try {
+                    calc = buildSummaryOrderValues(itemBizCfg, matchedJob, itemMap.quantity, itemMap.discount)
+                } catch (NumberFormatException ignored) {
+                    flash.error = 'Please enter a valid numeric Discount (%).'
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
+
+                Long existingItemId = null
+                try {
+                    if (itemMap.id != null && itemMap.id.toString().trim()) {
+                        existingItemId = Long.parseLong(itemMap.id.toString().trim())
+                    }
+                } catch (NumberFormatException ignored) {}
+
+                JobOrder targetOrder = (existingItemId && existingById.containsKey(existingItemId)) ? existingById[existingItemId] : null
+                if (targetOrder) {
+                    retainedIds << targetOrder.id
+                    targetOrder.transactionNumber = txnNumber
+                    targetOrder.businessType = itemBizCode
+                    targetOrder.customerName = resolvedCustomerName
+                    targetOrder.customerMobile = resolvedCustomerMobile
+                    targetOrder.serviceName = matchedJob.name as String
+                    targetOrder.quantity = calc.quantity as Integer
+                    targetOrder.unitPrice = calc.unitPrice as BigDecimal
+                    targetOrder.feeAmount = calc.feeAmount as BigDecimal
+                    if (remarks) targetOrder.remarks = remarks
+                    targetOrder.customFieldsJson = calc.extraCustomValues ? (calc.extraCustomValues as JSON).toString() : null
+                    targetOrder.save(flush: true, failOnError: true)
+                } else {
+                    nextNewSeq++
+                    String candidateNo = (!editTxnNo && requestedItems.size() == 1) ? txnNumber : "${txnNumber}-${nextNewSeq}"
+                    String itemJobNo = ensureUniqueLineJobNumber(candidateNo, usedJobNumbers)
+                    usedJobNumbers << itemJobNo
+                    JobOrder jobOrder = new JobOrder(
+                        jobNumber: itemJobNo,
+                        transactionNumber: txnNumber,
+                        businessType: itemBizCode,
+                        customerName: resolvedCustomerName,
+                        customerMobile: resolvedCustomerMobile,
+                        serviceName: matchedJob.name as String,
+                        quantity: calc.quantity as Integer,
+                        unitPrice: calc.unitPrice as BigDecimal,
+                        feeAmount: calc.feeAmount as BigDecimal,
+                        priority: priority,
+                        status: 'PENDING',
+                        remarks: remarks ?: null,
+                        customFieldsJson: calc.extraCustomValues ? (calc.extraCustomValues as JSON).toString() : null,
+                        createdBy: (account instanceof User) ? (account as User) : null,
+                        createdByName: account.fullName ?: account.username
+                    )
+                    jobOrder.save(flush: true, failOnError: true)
+                }
+            }
+
+            if (editTxnNo) {
+                existingTxnOrders.each { JobOrder oldOrder ->
+                    if (!retainedIds.contains(oldOrder.id)) {
+                        oldOrder.delete(flush: true)
+                    }
+                }
+                flash.message = "Job Order ${txnNumber} updated (${requestedItems.size()} job${requestedItems.size() == 1 ? '' : 's'})."
+            } else {
+                flash.message = (requestedItems.size() == 1)
+                    ? "Job Order ${txnNumber} created successfully."
+                    : "Job Order ${txnNumber} (${requestedItems.size()} jobs) created successfully."
+            }
+            redirect(action: 'index')
+            return
+        }
+
         String businessType = (params.businessType ?: defaultKey).trim().toUpperCase()
         if (!businessTypes.containsKey(businessType)) {
             businessType = defaultKey
         }
         Map bizConfig = businessTypes[businessType]
-
-        String customerName = params.customerName?.trim()
-        String customerMobile = params.customerMobile?.trim()
         String serviceName = params.serviceName?.trim()
-        String priority = (params.priority ?: 'NORMAL').trim().toUpperCase()
-        String remarks = params.remarks?.trim()
 
         List<Map> jobNameEntries = (bizConfig.jobNames ?: []) as List<Map>
         if (jobNameEntries.isEmpty()) {
@@ -105,69 +248,18 @@ class JobOrderController {
         BigDecimal feeAmount = 0.00G
 
         if (params.orderMode?.toString()?.trim() == 'summary') {
-            int parsedQty = 1
+            Map calc
             try {
-                if (params.quantity?.toString()?.trim()) {
-                    parsedQty = Integer.parseInt(params.quantity.toString().trim())
-                }
-            } catch (NumberFormatException ignored) {}
-            quantity = Math.max(1, parsedQty)
-
-            BigDecimal partyCharges = ((selectedJobCfg.partyCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
-            BigDecimal serviceCharge = ((selectedJobCfg.serviceCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
-            unitPrice = (partyCharges + serviceCharge).setScale(2, RoundingMode.HALF_UP)
-            BigDecimal serviceChargesTotal = (unitPrice * quantity).setScale(2, RoundingMode.HALF_UP)
-
-            BigDecimal discountPercent = 0.00G
-            if (params.discount?.toString()?.trim()) {
-                try {
-                    discountPercent = new BigDecimal(params.discount.toString().trim())
-                } catch (NumberFormatException ignored) {
-                    flash.error = 'Please enter a valid numeric Discount (%).'
-                    redirect(action: 'index', params: [showForm: 'true'])
-                    return
-                }
+                calc = buildSummaryOrderValues(bizConfig, selectedJobCfg, params.quantity, params.discount)
+            } catch (NumberFormatException ignored) {
+                flash.error = 'Please enter a valid numeric Discount (%).'
+                redirect(action: 'index', params: [showForm: 'true'])
+                return
             }
-            if (discountPercent < 0.00G) discountPercent = 0.00G
-            if (discountPercent > 100.00G) discountPercent = 100.00G
-            discountPercent = discountPercent.setScale(2, RoundingMode.HALF_UP)
-
-            BigDecimal discountAmount = (serviceChargesTotal * discountPercent / 100.00G).setScale(2, RoundingMode.HALF_UP)
-            if (discountAmount > serviceChargesTotal) discountAmount = serviceChargesTotal
-
-            BigDecimal taxableAmt = (serviceChargesTotal - discountAmount).setScale(2, RoundingMode.HALF_UP)
-            boolean gstApplied = (selectedJobCfg.gstApplied == true)
-            BigDecimal totalTax = 0.00G
-            if (gstApplied) {
-                List<Map> normalTaxes = (selectedJobCfg.normalTaxes ?: []) as List<Map>
-                boolean showGst = normalTaxes.isEmpty() || ((selectedJobCfg.sgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.cgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.igstPercent ?: 0.00G) > 0.00G)
-                if (showGst) {
-                    totalTax += (taxableAmt * ((selectedJobCfg.cgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
-                    totalTax += (taxableAmt * ((selectedJobCfg.sgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
-                    totalTax += (taxableAmt * ((selectedJobCfg.igstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
-                }
-                normalTaxes.each { Map nt ->
-                    totalTax += (taxableAmt * ((nt.taxPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
-                }
-            }
-            totalTax = totalTax.setScale(2, RoundingMode.HALF_UP)
-            feeAmount = (taxableAmt + totalTax).setScale(2, RoundingMode.HALF_UP)
-
-            String sourceDisplay = ((selectedJobCfg.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource'
-            String partyDisplay = selectedJobCfg.partyName?.toString()?.trim() ?: (sourceDisplay == 'Insource' ? 'In-House Store' : 'Unassigned')
-            extraCustomValues << [key: 'source_type', label: 'Source', value: sourceDisplay]
-            extraCustomValues << [key: 'party_name', label: 'Party', value: partyDisplay]
-            if (discountPercent > 0.00G) {
-                extraCustomValues << [
-                    key: 'discount',
-                    label: 'Discount',
-                    value: "${String.format('%.2f', discountPercent)}% (₹${String.format('%.2f', discountAmount)})",
-                    percent: String.format('%.2f', discountPercent)
-                ]
-            }
-            if (totalTax > 0.00G) {
-                extraCustomValues << [key: 'total_tax', label: 'Tax', value: "₹${String.format('%.2f', totalTax)}"]
-            }
+            quantity = calc.quantity as Integer
+            unitPrice = calc.unitPrice as BigDecimal
+            feeAmount = calc.feeAmount as BigDecimal
+            extraCustomValues = calc.extraCustomValues as List<Map>
         } else {
             for (Map fld : configuredFields) {
                 String fKey = fld.fieldKey as String
@@ -279,6 +371,7 @@ class JobOrderController {
         String jobNumber = generateUniqueJobNumber()
         JobOrder jobOrder = new JobOrder(
             jobNumber: jobNumber,
+            transactionNumber: jobNumber,
             businessType: businessType,
             customerName: resolvedCustomerName,
             customerMobile: resolvedCustomerMobile,
@@ -367,6 +460,200 @@ class JobOrderController {
     private boolean canAccessJobOrder(def account, JobOrder jobOrder) {
         if (account.isAdmin()) return true
         return (account instanceof User) && jobOrder.createdBy?.id == (account as User).id
+    }
+
+    private Map buildSummaryOrderValues(Map bizConfig, Map selectedJobCfg, def qtyRaw, def discountRaw) {
+        int parsedQty = 1
+        try {
+            if (qtyRaw?.toString()?.trim()) {
+                parsedQty = Integer.parseInt(qtyRaw.toString().trim())
+            }
+        } catch (NumberFormatException ignored) {}
+        int quantity = Math.max(1, parsedQty)
+
+        BigDecimal partyCharges = ((selectedJobCfg.partyCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal serviceCharge = ((selectedJobCfg.serviceCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal unitPrice = (partyCharges + serviceCharge).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal serviceChargesTotal = (unitPrice * quantity).setScale(2, RoundingMode.HALF_UP)
+
+        BigDecimal discountPercent = 0.00G
+        if (discountRaw?.toString()?.trim()) {
+            discountPercent = new BigDecimal(discountRaw.toString().trim())
+        }
+        if (discountPercent < 0.00G) discountPercent = 0.00G
+        if (discountPercent > 100.00G) discountPercent = 100.00G
+        discountPercent = discountPercent.setScale(2, RoundingMode.HALF_UP)
+
+        BigDecimal discountAmount = (serviceChargesTotal * discountPercent / 100.00G).setScale(2, RoundingMode.HALF_UP)
+        if (discountAmount > serviceChargesTotal) discountAmount = serviceChargesTotal
+
+        BigDecimal taxableAmt = (serviceChargesTotal - discountAmount).setScale(2, RoundingMode.HALF_UP)
+        boolean gstApplied = (selectedJobCfg.gstApplied == true)
+        BigDecimal totalTax = 0.00G
+        if (gstApplied) {
+            List<Map> normalTaxes = (selectedJobCfg.normalTaxes ?: []) as List<Map>
+            boolean showGst = normalTaxes.isEmpty() || ((selectedJobCfg.sgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.cgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.igstPercent ?: 0.00G) > 0.00G)
+            if (showGst) {
+                totalTax += (taxableAmt * ((selectedJobCfg.cgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                totalTax += (taxableAmt * ((selectedJobCfg.sgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                totalTax += (taxableAmt * ((selectedJobCfg.igstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+            }
+            normalTaxes.each { Map nt ->
+                totalTax += (taxableAmt * ((nt.taxPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+            }
+        }
+        totalTax = totalTax.setScale(2, RoundingMode.HALF_UP)
+        BigDecimal feeAmount = (taxableAmt + totalTax).setScale(2, RoundingMode.HALF_UP)
+
+        String sourceDisplay = ((selectedJobCfg.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource'
+        String partyDisplay = selectedJobCfg.partyName?.toString()?.trim() ?: (sourceDisplay == 'Insource' ? 'In-House Store' : 'Unassigned')
+        List<Map> extraCustomValues = [
+            [key: 'source_type', label: 'Source', value: sourceDisplay],
+            [key: 'party_name', label: 'Party', value: partyDisplay]
+        ]
+        if (discountPercent > 0.00G) {
+            extraCustomValues << [
+                key: 'discount',
+                label: 'Discount',
+                value: "${String.format('%.2f', discountPercent)}% (₹${String.format('%.2f', discountAmount)})",
+                percent: String.format('%.2f', discountPercent)
+            ]
+        }
+        if (totalTax > 0.00G) {
+            extraCustomValues << [key: 'total_tax', label: 'Tax', value: "₹${String.format('%.2f', totalTax)}"]
+        }
+
+        return [
+            quantity: quantity,
+            unitPrice: unitPrice,
+            feeAmount: feeAmount,
+            discountPercent: discountPercent,
+            discountAmount: discountAmount,
+            totalTax: totalTax,
+            extraCustomValues: extraCustomValues
+        ]
+    }
+
+    private List<Map> buildTransactionGroups(List<JobOrder> jobOrders, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels) {
+        Map<String, List<JobOrder>> grouped = new LinkedHashMap<>()
+        jobOrders.each { JobOrder j ->
+            String key = j.transactionNumber?.trim() ?: j.jobNumber
+            List<JobOrder> bucket = grouped.get(key)
+            if (bucket == null) {
+                bucket = []
+                grouped.put(key, bucket)
+            }
+            bucket << j
+        }
+        List<Map> result = []
+        grouped.each { String txnNo, List<JobOrder> items ->
+            BigDecimal totalPaid = 0.00G
+            String custName = null
+            String custMobile = null
+            List<String> bizCodes = []
+            List<String> bizLabels = []
+            items.each { JobOrder it ->
+                totalPaid += (it.feeAmount ?: 0.00G)
+                if (!custName && it.customerName?.trim()) custName = it.customerName.trim()
+                if (!custMobile && it.customerMobile?.trim()) custMobile = it.customerMobile.trim()
+                String code = it.businessType ?: 'E_SEVAI'
+                if (!bizCodes.contains(code)) {
+                    bizCodes << code
+                    bizLabels << (businessTypes[code]?.label ?: allBusinessLabels[code] ?: code)
+                }
+            }
+            List<String> statuses = items.collect { (it.status ?: 'PENDING').toUpperCase() }.unique()
+            String overallStatus = (statuses.size() == 1) ? statuses[0] : (statuses.contains('IN_PROGRESS') || statuses.contains('COMPLETED') ? 'IN_PROGRESS' : 'PENDING')
+            List<JobOrder> orderedItems = items.sort(false) { a, b -> (a.id ?: 0L) <=> (b.id ?: 0L) }
+            result << [
+                transactionNumber: txnNo,
+                totalPaidAmount: totalPaid.setScale(2, RoundingMode.HALF_UP),
+                customerName: custName ?: 'Walk-in Customer',
+                customerMobile: custMobile ?: '',
+                dateCreated: items[0]?.dateCreated,
+                overallStatus: overallStatus,
+                businessTypes: bizCodes,
+                businessLabels: bizLabels,
+                items: orderedItems
+            ]
+        }
+        return result
+    }
+
+    private Map<String, Map> buildTransactionEditMap(List<Map> transactionGroups, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels) {
+        Map<String, Map> editMap = new LinkedHashMap<>()
+        groovy.json.JsonSlurper slurper = new groovy.json.JsonSlurper()
+        transactionGroups.each { Map grp ->
+            String txnNo = grp.transactionNumber as String
+            List<Map> itemPayloads = []
+            (grp.items as List<JobOrder>).each { JobOrder j ->
+                String code = j.businessType ?: 'E_SEVAI'
+                Map bizCfg = businessTypes[code]
+                List<Map> jobEntries = (bizCfg?.jobNames ?: []) as List<Map>
+                Map matchedJob = jobEntries.find { (it.name?.toString()?.trim()) == (j.serviceName?.trim()) }
+                def parsedExtras = j.customFieldsJson ? slurper.parseText(j.customFieldsJson) : []
+                def discExt = (parsedExtras instanceof List) ? parsedExtras.find { it.key == 'discount' } : null
+                BigDecimal discPct = 0.00G
+                if (discExt) {
+                    String rawPct = (discExt.percent != null) ? discExt.percent.toString() : (discExt.value?.toString()?.contains('%') ? discExt.value.toString().substring(0, discExt.value.toString().indexOf('%')) : '0')
+                    try {
+                        discPct = new BigDecimal(rawPct.replaceAll('[^0-9.]', '') ?: '0')
+                    } catch (NumberFormatException ignored) {}
+                }
+                int qty = Math.max(1, (j.quantity ?: 1) as int)
+                BigDecimal unitAmt = (j.unitPrice ?: 0.00G) as BigDecimal
+                BigDecimal partyCharge = (matchedJob?.partyCharge != null) ? ((matchedJob.partyCharge as BigDecimal).setScale(2, RoundingMode.HALF_UP)) : 0.00G
+                BigDecimal serviceCharge = (matchedJob?.serviceCharge != null) ? ((matchedJob.serviceCharge as BigDecimal).setScale(2, RoundingMode.HALF_UP)) : unitAmt
+                BigDecimal svcTotal = (unitAmt * qty).setScale(2, RoundingMode.HALF_UP)
+                BigDecimal discAmt = (svcTotal * discPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                BigDecimal taxable = (svcTotal - discAmt).max(0.00G).setScale(2, RoundingMode.HALF_UP)
+                BigDecimal grand = (j.feeAmount ?: taxable).setScale(2, RoundingMode.HALF_UP)
+                BigDecimal taxAmt = (grand - taxable).max(0.00G).setScale(2, RoundingMode.HALF_UP)
+
+                String srcDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'source_type' }?.value?.toString() : null) ?: 'Insource'
+                String partyDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'party_name' }?.value?.toString() : null) ?: 'In-House Store'
+
+                itemPayloads << [
+                    id: j.id,
+                    businessType: code,
+                    businessLabel: bizCfg?.label ?: allBusinessLabels[code] ?: code,
+                    jobNameId: matchedJob?.id ?: '',
+                    serviceName: j.serviceName,
+                    sourceDisplay: srcDisp,
+                    partyDisplay: partyDisp,
+                    partyCharge: partyCharge,
+                    serviceCharge: serviceCharge,
+                    unitAmount: unitAmt,
+                    quantity: qty,
+                    serviceChargesTotal: svcTotal,
+                    discountPct: discPct,
+                    discountAmt: discAmt,
+                    taxableAmt: taxable,
+                    totalTax: taxAmt,
+                    grandTotal: grand
+                ]
+            }
+            editMap[txnNo] = [
+                transactionNumber: txnNo,
+                customerName: (grp.customerName == 'Walk-in Customer') ? '' : (grp.customerName ?: ''),
+                customerMobile: grp.customerMobile ?: '',
+                items: itemPayloads
+            ]
+        }
+        return editMap
+    }
+
+    private String ensureUniqueLineJobNumber(String candidate, Set<String> usedJobNumbers = [] as Set<String>) {
+        if (!usedJobNumbers.contains(candidate) && !JobOrder.findByJobNumber(candidate)) {
+            return candidate
+        }
+        for (int attempt = 0; attempt < 20; attempt++) {
+            String nextNo = generateUniqueJobNumber()
+            if (!usedJobNumbers.contains(nextNo)) {
+                return nextNo
+            }
+        }
+        return 'JOB-' + System.currentTimeMillis().toString().takeRight(7)
     }
 
     private String generateUniqueJobNumber() {

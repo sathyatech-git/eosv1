@@ -2,6 +2,7 @@ package com.esevai
 
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
+import java.math.RoundingMode
 
 class JobOrderController {
 
@@ -20,10 +21,17 @@ class JobOrderController {
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
         String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
         User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
+        List<EsevaiMayyam> partyDetails = EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc'])
+        String storeName = shopUser?.shopName
+            ?: partyDetails.find { it.mayyamType == 'INSOURCE' }?.partyName
+            ?: User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName
+            ?: 'E-Sevai Store'
 
         render(view: 'index', model: [
             user: account,
             shop: shopUser,
+            storeName: storeName,
+            partyDetails: partyDetails,
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer'),
             jobOrders: jobOrders,
@@ -94,84 +102,175 @@ class JobOrderController {
         Integer quantity = null
         BigDecimal unitPrice = null
         List<Map> extraCustomValues = []
+        BigDecimal feeAmount = 0.00G
 
-        for (Map fld : configuredFields) {
-            String fKey = fld.fieldKey as String
-            String fLabel = fld.fieldLabel as String
-            String fType = fld.fieldType as String
-            boolean fReq = fld.required as boolean
-            String rawVal = params["dynField_${fKey}"]?.toString()?.trim()
-
-            if (fReq && !rawVal) {
-                flash.error = "${fLabel} is required for ${serviceName}."
-                redirect(action: 'index', params: [showForm: 'true'])
-                return
-            }
-
-            if (fKey == 'customer_name' && rawVal) {
-                customerName = rawVal
-            } else if (fKey == 'customer_mobile' && rawVal) {
-                customerMobile = rawVal
-            } else if (fKey == 'paper_size' && rawVal) {
-                paperSize = rawVal
-            } else if (fKey == 'print_side' && rawVal) {
-                printSide = rawVal
-            } else if (fKey == 'color_mode' && rawVal) {
-                colorMode = rawVal
-            } else if (fKey == 'quantity') {
-                if (rawVal) {
-                    try {
-                        quantity = Integer.parseInt(rawVal)
-                        if (quantity < 1) quantity = 1
-                    } catch (NumberFormatException ignored) {
-                        flash.error = "Please enter a valid numeric value for ${fLabel}."
-                        redirect(action: 'index', params: [showForm: 'true'])
-                        return
-                    }
-                }
-            } else if (fKey == 'unit_price') {
-                if (rawVal) {
-                    try {
-                        unitPrice = new BigDecimal(rawVal)
-                        if (unitPrice < 0) unitPrice = 0.00
-                    } catch (NumberFormatException ignored) {
-                        flash.error = "Please enter a valid numeric value for ${fLabel}."
-                        redirect(action: 'index', params: [showForm: 'true'])
-                        return
-                    }
-                }
-            } else if (rawVal) {
-                if (fType == 'NUMBER') {
-                    try {
-                        new BigDecimal(rawVal)
-                    } catch (NumberFormatException ignored) {
-                        flash.error = "Please enter a valid number for ${fLabel}."
-                        redirect(action: 'index', params: [showForm: 'true'])
-                        return
-                    }
-                }
-                extraCustomValues << [key: fKey, label: fLabel, value: rawVal]
-            }
-        }
-
-        BigDecimal feeAmount = 0.00
-        if (params.feeAmount?.toString()?.trim()) {
+        if (params.orderMode?.toString()?.trim() == 'summary') {
+            int parsedQty = 1
             try {
-                feeAmount = new BigDecimal(params.feeAmount.toString().trim())
-                if (feeAmount < 0) feeAmount = 0.00
-            } catch (NumberFormatException ignored) {
-                flash.error = 'Please enter a valid numeric fee amount.'
-                redirect(action: 'index', params: [showForm: 'true'])
-                return
+                if (params.quantity?.toString()?.trim()) {
+                    parsedQty = Integer.parseInt(params.quantity.toString().trim())
+                }
+            } catch (NumberFormatException ignored) {}
+            quantity = Math.max(1, parsedQty)
+
+            BigDecimal partyCharges = ((selectedJobCfg.partyCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+            BigDecimal serviceCharge = ((selectedJobCfg.serviceCharge ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+            unitPrice = (partyCharges + serviceCharge).setScale(2, RoundingMode.HALF_UP)
+            BigDecimal serviceChargesTotal = (unitPrice * quantity).setScale(2, RoundingMode.HALF_UP)
+
+            BigDecimal discountPercent = 0.00G
+            if (params.discount?.toString()?.trim()) {
+                try {
+                    discountPercent = new BigDecimal(params.discount.toString().trim())
+                } catch (NumberFormatException ignored) {
+                    flash.error = 'Please enter a valid numeric Discount (%).'
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
             }
-        } else if (quantity != null && unitPrice != null) {
-            feeAmount = unitPrice * quantity
+            if (discountPercent < 0.00G) discountPercent = 0.00G
+            if (discountPercent > 100.00G) discountPercent = 100.00G
+            discountPercent = discountPercent.setScale(2, RoundingMode.HALF_UP)
+
+            BigDecimal discountAmount = (serviceChargesTotal * discountPercent / 100.00G).setScale(2, RoundingMode.HALF_UP)
+            if (discountAmount > serviceChargesTotal) discountAmount = serviceChargesTotal
+
+            BigDecimal taxableAmt = (serviceChargesTotal - discountAmount).setScale(2, RoundingMode.HALF_UP)
+            boolean gstApplied = (selectedJobCfg.gstApplied == true)
+            BigDecimal totalTax = 0.00G
+            if (gstApplied) {
+                List<Map> normalTaxes = (selectedJobCfg.normalTaxes ?: []) as List<Map>
+                boolean showGst = normalTaxes.isEmpty() || ((selectedJobCfg.sgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.cgstPercent ?: 0.00G) > 0.00G) || ((selectedJobCfg.igstPercent ?: 0.00G) > 0.00G)
+                if (showGst) {
+                    totalTax += (taxableAmt * ((selectedJobCfg.cgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    totalTax += (taxableAmt * ((selectedJobCfg.sgstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    totalTax += (taxableAmt * ((selectedJobCfg.igstPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                }
+                normalTaxes.each { Map nt ->
+                    totalTax += (taxableAmt * ((nt.taxPercent ?: 0.00G) as BigDecimal) / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                }
+            }
+            totalTax = totalTax.setScale(2, RoundingMode.HALF_UP)
+            feeAmount = (taxableAmt + totalTax).setScale(2, RoundingMode.HALF_UP)
+
+            String sourceDisplay = ((selectedJobCfg.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource'
+            String partyDisplay = selectedJobCfg.partyName?.toString()?.trim() ?: (sourceDisplay == 'Insource' ? 'In-House Store' : 'Unassigned')
+            extraCustomValues << [key: 'source_type', label: 'Source', value: sourceDisplay]
+            extraCustomValues << [key: 'party_name', label: 'Party', value: partyDisplay]
+            if (discountPercent > 0.00G) {
+                extraCustomValues << [
+                    key: 'discount',
+                    label: 'Discount',
+                    value: "${String.format('%.2f', discountPercent)}% (₹${String.format('%.2f', discountAmount)})",
+                    percent: String.format('%.2f', discountPercent)
+                ]
+            }
+            if (totalTax > 0.00G) {
+                extraCustomValues << [key: 'total_tax', label: 'Tax', value: "₹${String.format('%.2f', totalTax)}"]
+            }
         } else {
-            feeAmount = (selectedJobCfg.price != null ? (selectedJobCfg.price as BigDecimal) : (bizConfig.defaultFee as BigDecimal ?: 0.00))
+            for (Map fld : configuredFields) {
+                String fKey = fld.fieldKey as String
+                String fLabel = fld.fieldLabel as String
+                String fType = fld.fieldType as String
+                boolean fReq = fld.required as boolean
+                String rawVal = params["dynField_${fKey}"]?.toString()?.trim()
+
+                if (fReq && !rawVal) {
+                    flash.error = "${fLabel} is required for ${serviceName}."
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
+
+                if (fKey == 'customer_name' && rawVal) {
+                    customerName = rawVal
+                } else if (fKey == 'customer_mobile' && rawVal) {
+                    customerMobile = rawVal
+                } else if (fKey == 'paper_size' && rawVal) {
+                    paperSize = rawVal
+                } else if (fKey == 'print_side' && rawVal) {
+                    printSide = rawVal
+                } else if (fKey == 'color_mode' && rawVal) {
+                    colorMode = rawVal
+                } else if (fKey == 'quantity') {
+                    if (rawVal) {
+                        try {
+                            quantity = Integer.parseInt(rawVal)
+                            if (quantity < 1) quantity = 1
+                        } catch (NumberFormatException ignored) {
+                            flash.error = "Please enter a valid numeric value for ${fLabel}."
+                            redirect(action: 'index', params: [showForm: 'true'])
+                            return
+                        }
+                    }
+                } else if (fKey == 'unit_price') {
+                    if (rawVal) {
+                        try {
+                            unitPrice = new BigDecimal(rawVal)
+                            if (unitPrice < 0) unitPrice = 0.00
+                        } catch (NumberFormatException ignored) {
+                            flash.error = "Please enter a valid numeric value for ${fLabel}."
+                            redirect(action: 'index', params: [showForm: 'true'])
+                            return
+                        }
+                    }
+                } else if (rawVal) {
+                    if (fType == 'NUMBER') {
+                        try {
+                            new BigDecimal(rawVal)
+                        } catch (NumberFormatException ignored) {
+                            flash.error = "Please enter a valid number for ${fLabel}."
+                            redirect(action: 'index', params: [showForm: 'true'])
+                            return
+                        }
+                    }
+                    extraCustomValues << [key: fKey, label: fLabel, value: rawVal]
+                }
+            }
+
+            if (params.feeAmount?.toString()?.trim()) {
+                try {
+                    feeAmount = new BigDecimal(params.feeAmount.toString().trim())
+                    if (feeAmount < 0) feeAmount = 0.00
+                } catch (NumberFormatException ignored) {
+                    flash.error = 'Please enter a valid numeric fee amount.'
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
+            } else if (quantity != null && unitPrice != null) {
+                feeAmount = unitPrice * quantity
+            } else {
+                feeAmount = (selectedJobCfg.price != null ? (selectedJobCfg.price as BigDecimal) : (bizConfig.defaultFee as BigDecimal ?: 0.00))
+            }
         }
 
         if (!['NORMAL', 'URGENT'].contains(priority)) {
             priority = 'NORMAL'
+        }
+
+        Long editId = params.long('id')
+        if (editId) {
+            JobOrder existingOrder = JobOrder.get(editId)
+            if (!existingOrder || !canAccessJobOrder(account, existingOrder)) {
+                flash.error = 'Job order not found.'
+                redirect(action: 'index')
+                return
+            }
+            existingOrder.businessType = businessType
+            existingOrder.serviceName = serviceName
+            existingOrder.paperSize = paperSize ?: existingOrder.paperSize
+            existingOrder.printSide = printSide ?: existingOrder.printSide
+            existingOrder.colorMode = colorMode ?: existingOrder.colorMode
+            existingOrder.quantity = quantity
+            existingOrder.unitPrice = unitPrice
+            existingOrder.feeAmount = feeAmount
+            existingOrder.remarks = remarks ?: existingOrder.remarks
+            existingOrder.customFieldsJson = extraCustomValues ? (extraCustomValues as JSON).toString() : null
+            existingOrder.save(flush: true, failOnError: true)
+
+            flash.message = "Job Order ${existingOrder.jobNumber} updated successfully."
+            redirect(action: 'index')
+            return
         }
 
         String resolvedCustomerName = customerName ?: 'Walk-in Customer'

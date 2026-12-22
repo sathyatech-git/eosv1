@@ -2353,19 +2353,22 @@
                 <div class="master-list" id="jobMasterList">
                     <g:if test="${selectedBiz && jobNames}">
                         <g:each in="${jobNames}" var="jn">
+                            <g:set var="jnBjm" value="${selectedBizMappingByJobId?.get(jn.id)}"/>
+                            <g:set var="jnHasBjmCfg" value="${configuredBjmJobIds?.contains(jn.id)}"/>
+                            <g:set var="jnUnitFee" value="${(jnBjm && (jnBjm.routingConfigured == true || jnBjm.serviceRate != null)) ? (jnBjm.serviceRate ?: 0.0G) : (!jnHasBjmCfg ? (jn.defaultFee ?: 0.0G) : 0.0G)}"/>
                             <div class="master-row ${selectedJob?.id == jn.id ? 'active' : ''}" data-search="${jn.label?.toLowerCase()} ${jn.code?.toLowerCase()}">
                                 <a href="${createLink(controller: 'configuration', action: 'index', params: [bizId: selectedBiz.id, jobId: jn.id])}" class="master-row-link">
                                     <span class="biz-icon-box"><i class="bi bi-file-earmark-text"></i></span>
                                     <span class="master-row-meta">
                                         <strong>${jn.label}</strong>
-                                        <span>&#8377;<g:formatNumber number="${jn.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                                        <span>&#8377;<g:formatNumber number="${jnUnitFee}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
                                     </span>
                                 </a>
                                 <button type="button" class="btn-icon-edit" title="Edit ${jn.label}"
                                         data-id="${jn.id}"
                                         data-biz-id="${selectedBiz?.id ?: ''}"
                                         data-label="${jn.label}"
-                                        data-default-fee="${jn.defaultFee ?: 0}"
+                                        data-default-fee="${jnUnitFee}"
                                         data-description="${jn.description ?: ''}"
                                         onclick="openEditJobModal(this)">
                                     <i class="bi bi-pencil-square"></i>
@@ -2403,15 +2406,19 @@
                 <div class="master-list" id="jobRouteList">
                     <g:if test="${selectedBiz && jobNames}">
                         <g:each in="${jobNames}" var="jn">
-                            <g:set var="rMode" value="${(jn.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                            <g:set var="rGrandTotal" value="${routingTotalByJobId?.get(jn.id) != null ? routingTotalByJobId.get(jn.id) : ((jn.defaultFee != null ? jn.defaultFee : 0.0G) as BigDecimal)}"/>
-                            <div class="master-row" data-search="${jn.label?.toLowerCase()} ${(jn.partnerName ?: '').toLowerCase()} ${rMode.toLowerCase()}" style="justify-content: space-between; padding: 10px 12px;">
+                            <g:set var="rBjm" value="${selectedBizMappingByJobId?.get(jn.id)}"/>
+                            <g:set var="rHasBjmCfg" value="${configuredBjmJobIds?.contains(jn.id)}"/>
+                            <g:set var="rUseBjm" value="${rBjm != null && (rBjm.routingConfigured == true || rBjm.serviceRate != null)}"/>
+                            <g:set var="rMode" value="${(rUseBjm ? (rBjm.routingType ?: 'INSOURCE') : (!rHasBjmCfg ? (jn.routingType ?: 'INSOURCE') : 'INSOURCE')).toUpperCase()}"/>
+                            <g:set var="rPartner" value="${rUseBjm ? (rBjm.mayyam?.partyName ?: rBjm.partnerName) : (!rHasBjmCfg ? (jn.mayyam?.partyName ?: jn.partnerName) : null)}"/>
+                            <g:set var="rGrandTotal" value="${routingTotalByJobId?.get(jn.id) != null ? routingTotalByJobId.get(jn.id) : (rUseBjm ? (rBjm.serviceRate ?: 0.0G) : (!rHasBjmCfg ? (jn.defaultFee ?: 0.0G) : 0.0G))}"/>
+                            <div class="master-row" data-search="${jn.label?.toLowerCase()} ${(rPartner ?: '').toLowerCase()} ${rMode.toLowerCase()}" style="justify-content: space-between; padding: 10px 12px;">
                                 <div style="min-width:0;">
                                     <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${jn.label}</div>
                                     <div style="font-size:11.5px; color:var(--slate-500); margin-top:2px;">
                                         <span class="mono">&#8377;${String.format('%.2f', rGrandTotal as BigDecimal)}</span>
-                                        <g:if test="${rMode == 'OUTSOURCE' && jn.partnerName}">
-                                            &middot; ${jn.partnerName}
+                                        <g:if test="${rMode == 'OUTSOURCE' && rPartner}">
+                                            &middot; ${rPartner}
                                         </g:if>
                                     </div>
                                 </div>
@@ -2533,7 +2540,7 @@
                                         <tr>
                                             <td>
                                                 <div style="font-weight: 700; color: var(--navy-900);">${mj.jobName?.label}</div>
-                                                <div style="font-size: 11.5px; color: var(--slate-500);">&#8377;<g:formatNumber number="${mj.jobName?.defaultFee ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></div>
+                                                <div style="font-size: 11.5px; color: var(--slate-500);">&#8377;<g:formatNumber number="${(mj.serviceRate != null ? mj.serviceRate : (!configuredBjmJobIds?.contains(mj.jobName?.id) ? (mj.jobName?.defaultFee ?: 0) : 0))}" type="number" minFractionDigits="2" maxFractionDigits="2"/></div>
                                             </td>
                                             <td><span class="pill-chip"><i class="bi ${mj.businessType?.icon ?: 'bi-briefcase-fill'}"></i> ${mj.businessType?.label}</span></td>
                                             <td>
@@ -4397,10 +4404,17 @@
         </g:each>
     ];
 
-    function findRouteJobById(jobId) {
+    function findRouteJobById(jobId, bizId) {
         if (!jobId) return null;
-        for (var i = 0; i < routeJobsData.length; i++) {
-            if (String(routeJobsData[i].id) === String(jobId)) return routeJobsData[i];
+        if (bizId) {
+            for (var i = 0; i < routeJobsData.length; i++) {
+                if (String(routeJobsData[i].id) === String(jobId) && String(routeJobsData[i].bizId) === String(bizId)) {
+                    return routeJobsData[i];
+                }
+            }
+        }
+        for (var j = 0; j < routeJobsData.length; j++) {
+            if (String(routeJobsData[j].id) === String(jobId)) return routeJobsData[j];
         }
         return null;
     }
@@ -4408,7 +4422,8 @@
     function upsertRouteJobInCache(freshData) {
         if (!freshData || !freshData.id) return null;
         for (var i = 0; i < routeJobsData.length; i++) {
-            if (String(routeJobsData[i].id) === String(freshData.id)) {
+            if (String(routeJobsData[i].id) === String(freshData.id) &&
+                (!freshData.bizId || String(routeJobsData[i].bizId) === String(freshData.bizId))) {
                 routeJobsData[i] = freshData;
                 return routeJobsData[i];
             }
@@ -4651,8 +4666,7 @@
             .then(function(res) { return res.ok ? res.json() : null; })
             .then(function(payload) {
                 if (seq !== _routeFetchSeq || !payload || !payload.success || !payload.data) return;
-                var fresh = payload.data;
-                if (!bizId) upsertRouteJobInCache(fresh);
+                var fresh = upsertRouteJobInCache(payload.data);
                 var jobSel = document.getElementById('routeJobSelect');
                 if (jobSel && String(jobSel.value) === String(fresh.id)) {
                     applyJobRatesToRoutingForm(fresh, true, bizId || fresh.bizId);
@@ -4776,8 +4790,9 @@
         }
         if (jobSel) {
             jobSel.addEventListener('change', function() {
-                var jobObj = findRouteJobById(jobSel.value);
-                applyJobRatesToRoutingForm(jobObj);
+                var currentBizId = bizSel ? bizSel.value : '';
+                var jobObj = findRouteJobById(jobSel.value, currentBizId);
+                applyJobRatesToRoutingForm(jobObj, false, currentBizId);
             });
         }
         var svcInp = document.getElementById('routeServiceRate');
@@ -4788,7 +4803,7 @@
         }
         if (workSel) {
             workSel.addEventListener('change', function() {
-                var jobObj = findRouteJobById(jobSel ? jobSel.value : '');
+                var jobObj = findRouteJobById(jobSel ? jobSel.value : '', bizSel ? bizSel.value : '');
                 applyWorkSourceUi(jobObj);
             });
         }
@@ -4800,7 +4815,7 @@
         if (gstChk) {
             gstChk.addEventListener('change', function() {
                 if (gstChk.checked) {
-                    var jobObj = findRouteJobById(jobSel ? jobSel.value : '');
+                    var jobObj = findRouteJobById(jobSel ? jobSel.value : '', bizSel ? bizSel.value : '');
                     var sgstInp = document.getElementById('routeSgstPct');
                     var igstInp = document.getElementById('routeIgstPct');
                     var cgstInp = document.getElementById('routeCgstPct');
@@ -5521,7 +5536,7 @@
         var hasOverride = !!(overrideBizId && overrideJobId);
         var selBizId = overrideBizId ? String(overrideBizId) : ((typeof selectedRoutingBizId !== 'undefined') ? String(selectedRoutingBizId || '') : '${selectedBiz?.id ?: ""}');
         var selJobId = overrideJobId ? String(overrideJobId) : ((typeof selectedRoutingJobId !== 'undefined') ? String(selectedRoutingJobId || '') : '${selectedJob?.id ?: ""}');
-        var preJob = findRouteJobById(selJobId);
+        var preJob = findRouteJobById(selJobId, selBizId);
         var isJobMappedToBiz = hasOverride || (typeof bmapMappedJobs !== 'undefined' && bmapMappedJobs.some(function(m) {
             return String(m.id) === selJobId && String(m.bizId) === selBizId;
         })) || (preJob && preJob.bizId && String(preJob.bizId) === selBizId);

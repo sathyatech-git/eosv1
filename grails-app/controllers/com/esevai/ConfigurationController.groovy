@@ -41,6 +41,8 @@ class ConfigurationController {
         List<JobNameConfig> jobNames = []
         Set<Long> mappedJobIds = new LinkedHashSet<>()
         Map<Long, List<BusinessTypeConfig>> bizByJobId = [:].withDefault { [] }
+        Map<Long, BusinessJobMapping> selectedBizMappingByJobId = [:]
+        Set<Long> configuredBjmJobIds = new LinkedHashSet<>()
 
         activeMappings.each { BusinessJobMapping bjm ->
             Long btId = bjm.businessType.id
@@ -48,8 +50,12 @@ class ConfigurationController {
             jobNameCounts[btId] = (jobNameCounts[btId] ?: 0) + 1
             mappedJobIds.add(jId)
             bizByJobId[jId] << bjm.businessType
+            if (bjm.routingConfigured == true || bjm.serviceRate != null) {
+                configuredBjmJobIds.add(jId)
+            }
             if (selectedBiz && btId == selectedBiz.id) {
                 jobNames << bjm.jobName
+                selectedBizMappingByJobId[jId] = bjm
             }
         }
 
@@ -74,7 +80,7 @@ class ConfigurationController {
                 .findAll { it.jobName?.id != null }
                 .groupBy { it.jobName.id }
             Map<Long, BigDecimal> routingTotalByJobId = jobNames.collectEntries { JobNameConfig jn ->
-                [(jn.id): computeJobGrandTotal(jn, selectedTaxMap[jn.id] ?: [], selectedBiz?.id)]
+                [(jn.id): computeJobGrandTotal(jn, selectedTaxMap[jn.id] ?: [], selectedBiz?.id, selectedBizMappingByJobId[jn.id], configuredBjmJobIds.contains(jn.id))]
             }
             render(view: 'index', model: [
                 user: account,
@@ -90,6 +96,8 @@ class ConfigurationController {
                 selectedBiz: selectedBiz,
                 jobNames: jobNames,
                 selectedJob: selectedJob,
+                selectedBizMappingByJobId: selectedBizMappingByJobId,
+                configuredBjmJobIds: configuredBjmJobIds,
                 routingTotalByJobId: routingTotalByJobId,
                 unmappedJobs: [],
                 mappedJobs: [],
@@ -145,11 +153,14 @@ class ConfigurationController {
             .findAll { it.jobName?.id != null }
             .groupBy { it.jobName.id }
 
-        List<Map> routingPayloads = routingJobs.collect { JobNameConfig rj ->
-            buildJobRoutingPayload(rj, bizByJobId[rj.id]?.getAt(0), bizLabelsByJobId[rj.id], taxMappingsByJobId[rj.id] ?: [])
+        List<Map> routingPayloads = activeMappings.collect { BusinessJobMapping bjm ->
+            JobNameConfig rj = bjm.jobName
+            buildJobRoutingPayload(rj, bjm.businessType, bjm.businessType?.label ?: 'Unmapped', taxMappingsByJobId[rj.id] ?: [], bjm.businessType?.id, bjm, configuredBjmJobIds.contains(rj.id))
+        } + unmappedJobs.collect { JobNameConfig uj ->
+            buildJobRoutingPayload(uj, null, 'Unmapped', taxMappingsByJobId[uj.id] ?: [], null, null, false)
         }
         Map<Long, BigDecimal> routingTotalByJobId = jobNames.collectEntries { JobNameConfig jn ->
-            [(jn.id): computeJobGrandTotal(jn, taxMappingsByJobId[jn.id] ?: [], selectedBiz?.id)]
+            [(jn.id): computeJobGrandTotal(jn, taxMappingsByJobId[jn.id] ?: [], selectedBiz?.id, selectedBizMappingByJobId[jn.id], configuredBjmJobIds.contains(jn.id))]
         }
 
         render(view: 'index', model: [
@@ -166,6 +177,8 @@ class ConfigurationController {
             selectedBiz: selectedBiz,
             jobNames: jobNames,
             selectedJob: selectedJob,
+            selectedBizMappingByJobId: selectedBizMappingByJobId,
+            configuredBjmJobIds: configuredBjmJobIds,
             routingTotalByJobId: routingTotalByJobId,
             unmappedJobs: unmappedJobs,
             mappedJobs: activeMappings,
@@ -331,21 +344,29 @@ class ConfigurationController {
             return
         }
         BusinessTypeConfig targetBiz = businessTypeId ? BusinessTypeConfig.get(businessTypeId) : null
-        BusinessTypeConfig firstBiz = targetBiz ?: BusinessJobMapping.findByJobNameAndActive(rj, true)?.businessType
+        BusinessJobMapping targetBjm = (targetBiz != null)
+            ? BusinessJobMapping.findByBusinessTypeAndJobNameAndActive(targetBiz, rj, true)
+            : BusinessJobMapping.findByJobNameAndActive(rj, true)
+        BusinessTypeConfig resolvedBiz = targetBiz ?: targetBjm?.businessType
+        List<BusinessJobMapping> allActiveForJob = BusinessJobMapping.findAllByJobNameAndActive(rj, true)
+        boolean anyBjmConfigured = allActiveForJob.any { it.routingConfigured == true || it.serviceRate != null }
         List<TaxJobMapping> jobTaxes = TaxJobMapping.createCriteria().list {
             eq('jobName', rj)
             fetchMode('taxMaster', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>
-        Map payload = buildJobRoutingPayload(rj, firstBiz, firstBiz?.label ?: 'Unmapped', jobTaxes, targetBiz?.id)
+        Map payload = buildJobRoutingPayload(rj, resolvedBiz, resolvedBiz?.label ?: 'Unmapped', jobTaxes, resolvedBiz?.id, targetBjm, anyBjmConfigured)
         render(([success: true, data: payload] as JSON))
     }
 
-    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null) {
-        BigDecimal svcRate = (rj.defaultFee ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-        BigDecimal partyRate = (rj.partyRate != null && rj.partyRate > 0)
-            ? rj.partyRate
-            : ((rj.serviceCharge != null && rj.serviceCharge > 0) ? rj.serviceCharge : 0.00G)
+    private Map buildJobRoutingPayload(JobNameConfig rj, BusinessTypeConfig firstBiz, String bizLabelText, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null, BusinessJobMapping targetBjm = null, boolean anyBjmConfigured = false) {
+        Map routingState = BusinessTypeService.resolveMappingRoutingState(targetBjm, rj, anyBjmConfigured)
+        BigDecimal svcRate = ((routingState.serviceRate ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+        BigDecimal rawPr = routingState.partyRate as BigDecimal
+        BigDecimal rawSc = routingState.serviceCharge as BigDecimal
+        BigDecimal partyRate = (rawPr != null && rawPr > 0.00G)
+            ? rawPr
+            : ((rawSc != null && rawSc > 0.00G) ? rawSc : 0.00G)
 
         List<TaxJobMapping> validTaxes = (jobTaxes ?: []).findAll { it.taxMaster != null }
         List<TaxJobMapping> scopedTaxes = (targetBizId != null)
@@ -362,22 +383,23 @@ class ConfigurationController {
                 cgst = pctMap.cgst
                 igst = pctMap.igst
             } else if (validTaxes.isEmpty()) {
-                sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-                igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-                cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                sgst = ((routingState.sgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+                igst = ((routingState.igstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+                cgst = ((routingState.cgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
             } else {
                 sgst = 0.00G
                 igst = 0.00G
                 cgst = 0.00G
             }
         } else {
-            sgst = (rj.sgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-            igst = (rj.igstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
-            cgst = (rj.cgstPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            sgst = ((routingState.sgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+            igst = ((routingState.igstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+            cgst = ((routingState.cgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
         }
-        boolean gstApplied = (rj.gstApplied == true)
+        boolean gstApplied = (routingState.gstApplied == true)
 
-        String partyDisplay = rj.mayyam?.partyName ?: rj.partnerName ?: ''
+        EsevaiMayyam resolvedMayyam = routingState.mayyam as EsevaiMayyam
+        String partyDisplay = resolvedMayyam?.partyName ?: (routingState.partnerName as String) ?: ''
         List<String> mappedParties = partyDisplay ? [partyDisplay] : []
 
         List<Map> taxMappingsList = scopedTaxes.collect { TaxJobMapping tjm ->
@@ -397,7 +419,7 @@ class ConfigurationController {
             label: rj.label ?: '',
             bizId: firstBiz?.id ? firstBiz.id.toString() : '',
             bizLabel: bizLabelText ?: 'Unmapped',
-            routingType: (rj.routingType ?: 'INSOURCE').toUpperCase(),
+            routingType: (routingState.routingType ?: 'INSOURCE') as String,
             partnerName: partyDisplay,
             serviceRate: svcRate,
             partyRate: partyRate.setScale(2, RoundingMode.HALF_UP),
@@ -1103,6 +1125,16 @@ class ConfigurationController {
         jobsToSync.values().each { JobNameConfig jn ->
             syncJobTaxFields(jn)
         }
+        routePairs.each { Map<String, Long> pair ->
+            BusinessTypeConfig bt = bizCache[pair.bizId]
+            JobNameConfig jn = jobsToSync[pair.jobId]
+            if (!bt || !jn) return
+            BusinessJobMapping bjm = BusinessJobMapping.findByBusinessTypeAndJobNameAndActive(bt, jn, true)
+            if (bjm && (bjm.routingConfigured == true || bjm.serviceRate != null)) {
+                bjm.gstApplied = true
+                bjm.save(flush: true, failOnError: true)
+            }
+        }
 
         Long displayTaxId = tm.mappedTaxType?.id ?: tm.id
         flash.message = savedCount > 0
@@ -1177,17 +1209,20 @@ class ConfigurationController {
         return TAX_HINT_FULL_FORMS[rawHint.trim().toLowerCase()] ?: rawHint
     }
 
-    private static BigDecimal computeJobGrandTotal(JobNameConfig jn, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null) {
+    private static BigDecimal computeJobGrandTotal(JobNameConfig jn, List<TaxJobMapping> jobTaxes = [], Long targetBizId = null, BusinessJobMapping targetBjm = null, boolean anyBjmConfigured = false) {
         if (!jn) return 0.00G
-        BigDecimal svcRate = [(jn.defaultFee ?: 0.00G), 0.00G].max().setScale(2, RoundingMode.HALF_UP)
-        boolean isOut = ((jn.routingType ?: 'INSOURCE').toUpperCase() == 'OUTSOURCE')
-        BigDecimal rawPartyRate = (jn.partyRate != null && jn.partyRate > 0.00G)
-            ? jn.partyRate
-            : ((jn.serviceCharge != null && jn.serviceCharge > 0.00G) ? jn.serviceCharge : 0.00G)
+        Map routingState = BusinessTypeService.resolveMappingRoutingState(targetBjm, jn, anyBjmConfigured)
+        BigDecimal svcRate = [((routingState.serviceRate ?: 0.00G) as BigDecimal), 0.00G].max().setScale(2, RoundingMode.HALF_UP)
+        boolean isOut = (((routingState.routingType ?: 'INSOURCE') as String).toUpperCase() == 'OUTSOURCE')
+        BigDecimal prVal = routingState.partyRate as BigDecimal
+        BigDecimal scVal = routingState.serviceCharge as BigDecimal
+        BigDecimal rawPartyRate = (prVal != null && prVal > 0.00G)
+            ? prVal
+            : ((scVal != null && scVal > 0.00G) ? scVal : 0.00G)
         BigDecimal partyRate = isOut ? [rawPartyRate, 0.00G].max().setScale(2, RoundingMode.HALF_UP) : 0.00G
         BigDecimal baseTotal = (svcRate + partyRate).setScale(2, RoundingMode.HALF_UP)
 
-        if (jn.gstApplied != true) {
+        if (routingState.gstApplied != true) {
             return baseTotal
         }
 
@@ -1209,9 +1244,9 @@ class ConfigurationController {
             Map<String, BigDecimal> pctMap = !scopedTaxes.isEmpty()
                 ? aggregateGstPercents(scopedTaxes)
                 : [
-                    sgst: [(jn.sgstPercent ?: 0.00G), 0.00G].max(),
-                    cgst: [(jn.cgstPercent ?: 0.00G), 0.00G].max(),
-                    igst: [(jn.igstPercent ?: 0.00G), 0.00G].max()
+                    sgst: [((routingState.sgstPercent ?: 0.00G) as BigDecimal), 0.00G].max(),
+                    cgst: [((routingState.cgstPercent ?: 0.00G) as BigDecimal), 0.00G].max(),
+                    igst: [((routingState.igstPercent ?: 0.00G) as BigDecimal), 0.00G].max()
                 ]
             totalTax += (baseTotal * pctMap.sgst / 100.00G).setScale(2, RoundingMode.HALF_UP)
             totalTax += (baseTotal * pctMap.cgst / 100.00G).setScale(2, RoundingMode.HALF_UP)

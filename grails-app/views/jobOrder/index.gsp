@@ -445,6 +445,20 @@
             overflow: visible;
             box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
         }
+        .jo-main-card {
+            flex: 1;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+        }
+        .jo-main-card > .info-card-body {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #ffffff;
+            border-radius: 0 0 15px 15px;
+        }
         .approval-card-header {
             background: linear-gradient(90deg, #0b2e6b 0%, #1248a3 100%);
             color: #ffffff;
@@ -821,6 +835,149 @@
             gap: 7px;
         }
         .btn-save-job:hover { filter: brightness(1.06); }
+        .jo-inline-ro {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--navy-900);
+        }
+        .jo-ro-chip {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 96px;
+            padding: 4px 12px;
+            border-radius: 999px;
+            background: #eef4fc;
+            border: 1px solid #cbd9ee;
+            color: var(--navy-900);
+            font-size: 12px;
+            font-weight: 700;
+        }
+        .jo-ro-chip.is-outsource {
+            background: #fff7ed;
+            border-color: #fed7aa;
+            color: #c2410c;
+        }
+        .jo-ro-chip.is-insource {
+            background: #ecfdf5;
+            border-color: #a7f3d0;
+            color: #047857;
+        }
+        .jo-party-carousel .biz-type-card {
+            pointer-events: none;
+            cursor: default;
+        }
+        .jo-3col-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px 14px;
+            margin-top: 8px;
+            align-items: end;
+        }
+        .jo-ro-input {
+            background: #f1f5fb !important;
+            border-color: #dce6f5 !important;
+            color: #0f254b !important;
+            font-family: var(--font-mono);
+            font-weight: 700;
+            cursor: default !important;
+            pointer-events: none;
+        }
+        .jo-edit-input {
+            background: #ffffff !important;
+            border-color: #93b8f3 !important;
+            color: var(--navy-900) !important;
+            font-family: var(--font-mono);
+            font-weight: 700;
+        }
+        .jo-bottom-split {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+            gap: 14px;
+            margin-top: 10px;
+            align-items: stretch;
+        }
+        .jo-left-totals {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .jo-grand-box {
+            border: 1.5px solid #93b8f3;
+            background: linear-gradient(135deg, #eff6ff 0%, #e0edff 100%);
+            border-radius: 12px;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .jo-grand-label {
+            font-family: var(--font-display);
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--navy-900);
+        }
+        .jo-grand-val {
+            font-family: var(--font-mono);
+            font-size: 18px;
+            font-weight: 800;
+            color: #0b2e6b;
+        }
+        .jo-tax-card {
+            border: 1.5px solid #cbd9ee;
+            border-radius: 12px;
+            background: #f8fbff;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        .jo-tax-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy-900);
+            border-bottom: 1px solid #dce6f5;
+            padding-bottom: 4px;
+            margin-bottom: 2px;
+        }
+        .jo-tax-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            font-size: 12px;
+            color: var(--slate-700);
+        }
+        .jo-tax-row .jo-tax-amt {
+            font-family: var(--font-mono);
+            font-weight: 600;
+            color: var(--navy-900);
+        }
+        .jo-tax-total-row {
+            margin-top: 3px;
+            padding-top: 5px;
+            border-top: 1.5px solid #cbd9ee;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 12.5px;
+            font-weight: 800;
+            color: var(--navy-900);
+        }
+        .jo-tax-total-row .jo-tax-amt {
+            font-family: var(--font-mono);
+        }
+        @media (max-width: 640px) {
+            .jo-3col-row,
+            .jo-bottom-split {
+                grid-template-columns: minmax(0, 1fr);
+            }
+        }
         .btn-save-job:disabled,
         .btn-save-job.is-submitting,
         .btn-mini:disabled,
@@ -1313,9 +1470,152 @@
             gap: 4px;
         }
         .btn-mini.start { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .btn-mini.edit { background: #eff6ff; color: #165bc9; border: 1px solid #bfdbfe; }
         .btn-mini.complete { background: #16a34a; color: #ffffff; }
         .btn-mini.del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
         .btn-mini:hover { filter: brightness(0.95); }
+
+        /* Expandable Job Order Details List */
+        .jo-orders-shell {
+            width: 100%;
+            overflow-x: auto;
+        }
+        .jo-list-head {
+            display: grid;
+            grid-template-columns: 74px minmax(150px, 1.15fr) minmax(115px, 0.9fr) minmax(150px, 1.15fr) minmax(130px, 1fr) minmax(150px, 0.95fr);
+            gap: 12px;
+            align-items: center;
+            padding: 13px 22px;
+            background: #f8fbff;
+            border-bottom: 1.5px solid #cbd9ee;
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy-900);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            min-width: 780px;
+        }
+        .jo-list-head > span:last-child {
+            text-align: right;
+            padding-right: 26px;
+        }
+        .jo-orders-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px 18px 18px;
+            min-width: 780px;
+        }
+        .jo-order-card {
+            background: #ffffff;
+            border: 1.5px solid #dce6f5;
+            border-radius: 16px;
+            box-shadow: 0 3px 10px -5px rgba(11, 46, 107, 0.12);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+            overflow: hidden;
+        }
+        .jo-order-card:hover {
+            border-color: #93b8f3;
+            box-shadow: 0 8px 20px -10px rgba(18, 84, 196, 0.22);
+        }
+        .jo-order-card.is-expanded {
+            border-color: var(--blue-600);
+            box-shadow: 0 12px 26px -12px rgba(18, 84, 196, 0.26);
+        }
+        .jo-order-summary {
+            width: 100%;
+            display: grid;
+            grid-template-columns: 74px minmax(150px, 1.15fr) minmax(115px, 0.9fr) minmax(150px, 1.15fr) minmax(130px, 1fr) minmax(150px, 0.95fr);
+            gap: 12px;
+            align-items: center;
+            padding: 13px 18px;
+            background: transparent;
+            border: none;
+            text-align: left;
+            font-family: inherit;
+            cursor: pointer;
+        }
+        .jo-order-summary:focus-visible {
+            outline: 2px solid var(--blue-600);
+            outline-offset: -2px;
+        }
+        .jo-sno-badge {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--navy-900);
+        }
+        .jo-status-cell {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+        }
+        .jo-expand-chevron {
+            color: var(--slate-500);
+            font-size: 14px;
+            transition: transform 0.24s var(--ease-fluid), color 0.2s ease;
+        }
+        .jo-order-card.is-expanded .jo-expand-chevron {
+            transform: rotate(180deg);
+            color: var(--blue-600);
+        }
+        .jo-order-details {
+            display: none;
+            width: 100%;
+            padding: 0;
+            background: #ffffff;
+            border-top: 1px solid #e2ebf8;
+        }
+        .jo-order-card.is-expanded .jo-order-details {
+            display: block;
+        }
+        .jo-order-details-box {
+            width: 100%;
+            border: none;
+            border-radius: 0;
+            background: #ffffff;
+            padding: 14px 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .jo-details-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px 14px;
+        }
+        .jo-detail-item {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+            min-width: 0;
+        }
+        .jo-detail-lbl {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .jo-detail-val {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--navy-900);
+            overflow-wrap: anywhere;
+        }
+        .jo-details-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #cbd9ee;
+        }
+        @media (max-width: 760px) {
+            .jo-details-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
 
         .empty-state {
             text-align: center;
@@ -1478,7 +1778,7 @@
 
     <main class="main-canvas">
         <!-- Job Listing Card with Combined Header Bar -->
-        <section class="info-card">
+        <section class="info-card jo-main-card">
             <div class="jobs-unified-header">
                 <div class="title-with-back">
                     <button type="button" class="btn-back-dash" onclick="goBackPage()" aria-label="Go Back" title="Go Back">
@@ -1522,101 +1822,138 @@
             </div>
 
             <div class="info-card-body" style="padding: 0;">
-                <g:if test="${jobOrders}">
-                    <div class="table-wrap" id="jobsTableWrap">
-                        <table class="jobs-table" id="jobOrdersTable">
-                            <thead>
-                                <tr>
-                                    <th>Job No</th>
-                                    <th>Customer</th>
-                                    <th>Service</th>
-                                    <th>Priority</th>
-                                    <th>Fee (₹)</th>
-                                    <th>Status</th>
-                                    <th style="text-align: right;">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <g:each in="${jobOrders}" var="job">
-                                    <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
-                                    <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
-                                    <tr data-business="${jobBiz}" data-business-label="${jobBizLabel}" data-status="${job.status}" data-priority="${job.priority ?: 'NORMAL'}" data-service="${job.serviceName}" data-job-number="${job.jobNumber}" data-customer="${job.customerName ?: 'Walk-in Customer'}" data-mobile="${job.customerMobile ?: ''}" data-paper-size="${job.paperSize ?: ''}">
-                                        <td>
-                                            <div class="mono" style="font-weight: 700; color: var(--navy-900);">${job.jobNumber}</div>
-                                            <div style="font-size: 11.5px; color: var(--slate-500);">
-                                                <g:formatDate date="${job.dateCreated}" format="dd MMM yyyy"/>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div style="font-weight: 600;">${job.customerName ?: 'Walk-in Customer'}</div>
-                                            <g:if test="${job.customerMobile}">
-                                                <div style="font-size: 12px; color: var(--slate-500);">${job.customerMobile}</div>
-                                            </g:if>
-                                            <g:else>
-                                                <div style="font-size: 11.5px; color: var(--slate-400);">Walk-in counter</div>
-                                            </g:else>
-                                        </td>
-                                        <td>
-                                            <span class="biz-badge ${jobBiz.toLowerCase()}">${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}</span>
-                                            <div style="font-weight: 600;">${job.serviceName}</div>
-                                            <g:if test="${job.paperSize || job.printSide || job.colorMode}">
-                                                <div style="font-size: 11.5px; color: var(--slate-600); font-weight: 600;">
-                                                    ${[job.paperSize, job.printSide, job.colorMode].findAll { it }.join(' • ')}
-                                                </div>
-                                            </g:if>
-                                            <g:if test="${job.quantity != null}">
-                                                <div style="font-size: 12px; color: var(--blue-600); font-weight: 600;">
-                                                    ${job.quantity} ${job.quantity == 1 ? 'copy' : 'copies'} &times; &#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
-                                                </div>
-                                            </g:if>
-                                            <g:if test="${job.customFieldsJson}">
-                                                <g:set var="parsedExtras" value="${new groovy.json.JsonSlurper().parseText(job.customFieldsJson)}"/>
-                                                <div style="font-size: 11.5px; color: var(--slate-600); margin-top: 2px;">
-                                                    ${parsedExtras.collect { "${it.label}: ${it.value}" }.join(' • ')}
-                                                </div>
-                                            </g:if>
-                                            <g:if test="${job.remarks}">
-                                                <div style="font-size: 12px; color: var(--slate-500);">${job.remarks}</div>
-                                            </g:if>
-                                        </td>
-                                        <td>
-                                            <span class="priority-pill ${job.priority == 'URGENT' ? 'urgent' : ''}">${job.priority}</span>
-                                        </td>
-                                        <td class="mono" style="font-weight: 600;">
-                                            <g:formatNumber number="${job.feeAmount}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
-                                        </td>
-                                        <td>
-                                            <span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span>
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <div class="row-actions">
-                                                <g:if test="${job.status == 'PENDING'}">
-                                                    <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                        <input type="hidden" name="status" value="IN_PROGRESS"/>
-                                                        <button type="submit" class="btn-mini start">Start</button>
-                                                    </form>
-                                                </g:if>
-                                                <g:if test="${job.status != 'COMPLETED'}">
-                                                    <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                        <input type="hidden" name="status" value="COMPLETED"/>
-                                                        <button type="submit" class="btn-mini complete">Complete</button>
-                                                    </form>
-                                                </g:if>
-                                                <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
-                                                    <button type="submit" class="btn-mini del">Delete</button>
-                                                </form>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                </g:each>
-                            </tbody>
-                        </table>
+                <div class="jo-orders-shell">
+                    <div class="jo-list-head" aria-hidden="true">
+                        <span>S.NO</span>
+                        <span>Transaction Number</span>
+                        <span>Paid Amount</span>
+                        <span>Customer Name</span>
+                        <span>Contact Number</span>
+                        <span>Status</span>
                     </div>
-                    <div class="empty-state" id="jobFilteredEmptyState" style="display: none;">No records found</div>
-                </g:if>
-                <g:else>
-                    <div class="empty-state">No records found</div>
-                </g:else>
+                    <g:if test="${jobOrders}">
+                        <div class="jo-orders-list" id="jobsTableWrap">
+                            <g:each in="${jobOrders}" var="job" status="jIdx">
+                                <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
+                                <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
+                                <g:set var="parsedExtras" value="${job.customFieldsJson ? new groovy.json.JsonSlurper().parseText(job.customFieldsJson) : []}"/>
+                                <div class="jo-order-card"
+                                     data-business="${jobBiz}"
+                                     data-business-label="${jobBizLabel}"
+                                     data-status="${job.status}"
+                                     data-priority="${job.priority ?: 'NORMAL'}"
+                                     data-service="${job.serviceName}"
+                                     data-job-number="${job.jobNumber}"
+                                     data-customer="${job.customerName ?: 'Walk-in Customer'}"
+                                     data-mobile="${job.customerMobile ?: ''}"
+                                     data-paper-size="${job.paperSize ?: ''}">
+                                    <button type="button" class="jo-order-summary" aria-expanded="false" onclick="toggleJobOrderCard(this)">
+                                        <span class="jo-sno-badge">${jIdx + 1}</span>
+                                        <span>
+                                            <span class="mono" style="display:block; font-weight:700; font-size:13px; color:var(--navy-900);">${job.jobNumber}</span>
+                                            <span style="display:block; font-size:11px; color:var(--slate-500); margin-top:1px;">
+                                                <g:formatDate date="${job.dateCreated}" format="dd MMM yyyy"/>
+                                            </span>
+                                        </span>
+                                        <span class="mono" style="font-weight:800; font-size:13.5px; color:var(--navy-900);">
+                                            &#8377;<g:formatNumber number="${job.feeAmount}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                        </span>
+                                        <span style="font-weight:600; font-size:13px; color:var(--slate-900); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                            ${job.customerName ?: 'Walk-in Customer'}
+                                        </span>
+                                        <span class="mono" style="font-size:12.5px; color:var(--slate-600);">
+                                            ${job.customerMobile ?: '-'}
+                                        </span>
+                                        <span class="jo-status-cell">
+                                            <span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span>
+                                            <i class="bi bi-chevron-down jo-expand-chevron"></i>
+                                        </span>
+                                    </button>
+                                    <div class="jo-order-details">
+                                        <div class="jo-order-details-box" onclick="event.stopPropagation();">
+                                            <div class="jo-details-grid">
+                                                <div class="jo-detail-item">
+                                                    <span class="jo-detail-lbl">Business Type</span>
+                                                    <span class="jo-detail-val"><span class="biz-badge ${jobBiz.toLowerCase()}" style="margin-bottom:0;">${jobBizLabel}</span></span>
+                                                </div>
+                                                <div class="jo-detail-item">
+                                                    <span class="jo-detail-lbl">Job Name</span>
+                                                    <span class="jo-detail-val">${job.serviceName}</span>
+                                                </div>
+                                                <g:if test="${job.quantity != null}">
+                                                    <div class="jo-detail-item">
+                                                        <span class="jo-detail-lbl">Quantity &amp; Rate</span>
+                                                        <span class="jo-detail-val mono">${job.quantity} &times; &#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                                                    </div>
+                                                </g:if>
+                                                <g:if test="${job.paperSize || job.printSide || job.colorMode}">
+                                                    <div class="jo-detail-item">
+                                                        <span class="jo-detail-lbl">Specification</span>
+                                                        <span class="jo-detail-val">${[job.paperSize, job.printSide, job.colorMode].findAll { it }.join(' • ')}</span>
+                                                    </div>
+                                                </g:if>
+                                                <g:each in="${parsedExtras}" var="ext">
+                                                    <div class="jo-detail-item">
+                                                        <span class="jo-detail-lbl">${ext.label}</span>
+                                                        <span class="jo-detail-val">${ext.value}</span>
+                                                    </div>
+                                                </g:each>
+                                                <g:if test="${job.createdByName}">
+                                                    <div class="jo-detail-item">
+                                                        <span class="jo-detail-lbl">Created By</span>
+                                                        <span class="jo-detail-val">${job.createdByName}</span>
+                                                    </div>
+                                                </g:if>
+                                                <g:if test="${job.remarks}">
+                                                    <div class="jo-detail-item" style="grid-column: 1 / -1;">
+                                                        <span class="jo-detail-lbl">Remarks</span>
+                                                        <span class="jo-detail-val" style="font-weight:500;">${job.remarks}</span>
+                                                    </div>
+                                                </g:if>
+                                            </div>
+                                            <div class="jo-details-foot" style="justify-content: flex-end;">
+                                                <g:set var="discountExt" value="${parsedExtras?.find { it.key == 'discount' }}"/>
+                                                <g:set var="discountExtStr" value="${discountExt?.percent?.toString() ?: discountExt?.value?.toString() ?: '0'}"/>
+                                                <g:set var="discountFirstToken" value="${discountExt?.percent != null ? discountExtStr : (discountExtStr.contains('%') ? discountExtStr.substring(0, discountExtStr.indexOf('%')) : '0.00')}"/>
+                                                <g:set var="cleanDiscountVal" value="${discountFirstToken.replaceAll('[^0-9.]', '') ?: '0.00'}"/>
+                                                <div class="row-actions">
+                                                    <button type="button" class="btn-mini edit"
+                                                            data-id="${job.id}"
+                                                            data-biz-type="${jobBiz}"
+                                                            data-service-name="${job.serviceName}"
+                                                            data-qty="${job.quantity ?: 1}"
+                                                            data-discount="${cleanDiscountVal}"
+                                                            onclick="openEditJobOrderModal(this)">
+                                                        <i class="bi bi-pencil-square"></i> Edit
+                                                    </button>
+                                                    <g:if test="${job.status == 'PENDING'}">
+                                                        <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                            <input type="hidden" name="status" value="IN_PROGRESS"/>
+                                                            <button type="submit" class="btn-mini start">Start</button>
+                                                        </form>
+                                                    </g:if>
+                                                    <g:if test="${job.status != 'COMPLETED'}">
+                                                        <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                            <input type="hidden" name="status" value="COMPLETED"/>
+                                                            <button type="submit" class="btn-mini complete">Complete</button>
+                                                        </form>
+                                                    </g:if>
+                                                    <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
+                                                        <button type="submit" class="btn-mini del">Delete</button>
+                                                    </form>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </g:each>
+                        </div>
+                        <div class="empty-state" id="jobFilteredEmptyState" style="display: none;">No records found</div>
+                    </g:if>
+                    <g:else>
+                        <div class="empty-state">No records found</div>
+                    </g:else>
+                </div>
             </div>
         </section>
     </main>
@@ -1648,6 +1985,8 @@
                 </div>
             </g:if>
             <g:else>
+            <input type="hidden" name="orderMode" value="summary"/>
+            <input type="hidden" id="jobOrderIdInput" name="id" value=""/>
             <input type="hidden" id="businessTypeInput" name="businessType" value="${defaultBusinessType ?: ''}"/>
             <input type="hidden" id="jobNameIdInput" name="jobNameId" value=""/>
             <input type="hidden" id="serviceNameInput" name="serviceName" value=""/>
@@ -1713,29 +2052,109 @@
             </div>
 
             <div id="orderDetailsWrap">
-                <div class="form-grid" id="dynamicFieldsGrid"></div>
-                <div class="form-grid" style="margin-top: 9px;">
+                <div class="biz-type-section" style="margin-top: 2px;">
+                    <div class="biz-type-top">
+                        <span class="form-label">Party Name</span>
+                        <div class="jo-inline-ro">
+                            <span>Source Type</span>
+                            <span class="jo-ro-chip" id="joSourceTypeDisplay">-</span>
+                        </div>
+                    </div>
+                    <div class="biz-carousel-wrap">
+                        <button type="button" id="partyPrevBtn" class="biz-nav-btn" aria-label="Previous party" title="Scroll left">
+                            <i class="bi bi-chevron-left"></i>
+                        </button>
+                        <div class="biz-type-carousel jo-party-carousel" id="partyNameSelector">
+                            <g:each in="${partyDetails}" var="pt">
+                                <button type="button" class="biz-type-card" tabindex="-1"
+                                        data-party-name="${pt.partyName}" data-party-type="${pt.mayyamType ?: 'OUTSOURCE'}">
+                                    <span class="biz-type-icon"><i class="bi ${pt.mayyamType == 'INSOURCE' ? 'bi-shop' : 'bi-building'}"></i></span>
+                                    <span class="biz-type-meta">
+                                        <strong>${pt.partyName}</strong>
+                                        <span>${pt.mayyamType == 'INSOURCE' ? 'Insource' : 'Outsource'}</span>
+                                    </span>
+                                </button>
+                            </g:each>
+                            <div class="biz-type-empty" id="partyNameEmptyMsg">No party assigned</div>
+                        </div>
+                        <button type="button" id="partyNextBtn" class="biz-nav-btn" aria-label="Next party" title="Scroll right">
+                            <i class="bi bi-chevron-right"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="jo-3col-row">
                     <div class="form-group">
-                        <label class="form-label" for="feeAmount" id="feeAmountLabel">Service Fee (&#8377;)</label>
-                        <input type="number" id="feeAmount" name="feeAmount" class="form-control" step="0.01" min="0" value="60.00"/>
+                        <label class="form-label" for="joPartyChargesVal">Party charges</label>
+                        <input type="text" id="joPartyChargesVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="priority">Priority</label>
-                        <select id="priority" name="priority" class="form-control eos-enhance-select">
-                            <option value="NORMAL" selected>Normal</option>
-                            <option value="URGENT">Urgent</option>
-                        </select>
+                        <label class="form-label" for="joServiceChargeVal">Service charge</label>
+                        <input type="text" id="joServiceChargeVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="remarks">Remarks / Notes</label>
-                        <textarea id="remarks" name="remarks" class="form-control" placeholder="Optional notes..."></textarea>
+                        <label class="form-label" for="joUnitAmountVal">Amount</label>
+                        <input type="text" id="joUnitAmountVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
+                    </div>
+                </div>
+
+                <div class="jo-3col-row">
+                    <div class="form-group">
+                        <label class="form-label" for="joQtyInput">Qty</label>
+                        <input type="number" id="joQtyInput" name="quantity" class="form-control jo-edit-input" min="1" step="1" value="1" required/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="joServiceChargesVal">Service charges</label>
+                        <input type="text" id="joServiceChargesVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="joDiscountInput">Discount (%)</label>
+                        <input type="number" id="joDiscountInput" name="discount" class="form-control jo-edit-input" min="0" max="100" step="0.01" value="0.00"/>
+                    </div>
+                </div>
+
+                <div class="jo-bottom-split">
+                    <div class="jo-left-totals">
+                        <div class="form-group">
+                            <label class="form-label" for="joTaxableAmtVal">Taxable Amt</label>
+                            <input type="text" id="joTaxableAmtVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
+                        </div>
+                        <div class="jo-grand-box">
+                            <span class="jo-grand-label">Grand Total</span>
+                            <span class="jo-grand-val" id="joGrandTotalVal">&#8377;0.00</span>
+                        </div>
+                    </div>
+
+                    <div class="jo-tax-card">
+                        <div class="jo-tax-title">Tax Details</div>
+                        <div class="jo-tax-row">
+                            <span id="joCgstLabel">CGST</span>
+                            <span class="jo-tax-amt" id="joCgstVal">&#8377;0.00</span>
+                        </div>
+                        <div class="jo-tax-row">
+                            <span id="joSgstLabel">SGST</span>
+                            <span class="jo-tax-amt" id="joSgstVal">&#8377;0.00</span>
+                        </div>
+                        <div class="jo-tax-row">
+                            <span id="joIgstLabel">IGST</span>
+                            <span class="jo-tax-amt" id="joIgstVal">&#8377;0.00</span>
+                        </div>
+                        <div class="jo-tax-row">
+                            <span id="joCessLabel">Cess</span>
+                            <span class="jo-tax-amt" id="joCessVal">&#8377;0.00</span>
+                        </div>
+                        <div id="joExtraTaxesWrap"></div>
+                        <div class="jo-tax-total-row">
+                            <span>Total Tax</span>
+                            <span class="jo-tax-amt" id="joTotalTaxVal">&#8377;0.00</span>
+                        </div>
                     </div>
                 </div>
             </div>
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleJobOrderForm(false)">Cancel</button>
                 <button type="submit" id="submitJobOrderBtn" class="btn-save-job">
-                    <i class="bi bi-check-circle-fill"></i> Submit Job Order
+                    <i class="bi bi-check-lg"></i> Add
                 </button>
             </div>
             </g:else>
@@ -1773,7 +2192,26 @@
     }
 
     var modalCloseTimer = null;
-    function toggleJobOrderForm(open) {
+    function resetCreateJobOrderModal() {
+        var idInp = document.getElementById('jobOrderIdInput');
+        if (idInp) idInp.value = '';
+        var titleEl = document.getElementById('jobModalTitle');
+        if (titleEl) titleEl.innerHTML = '<i class="bi bi-file-earmark-plus-fill"></i> Job Order Details';
+        var submitBtn = document.getElementById('submitJobOrderBtn');
+        if (submitBtn) {
+            submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Add';
+            submitBtn.dataset.origHtml = submitBtn.innerHTML;
+        }
+        var qtyInp = document.getElementById('joQtyInput');
+        var discInp = document.getElementById('joDiscountInput');
+        if (qtyInp) qtyInp.value = '1';
+        if (discInp) discInp.value = '0.00';
+        if (typeof selectBusinessType === 'function') {
+            selectBusinessType('${defaultBusinessType ?: ""}');
+        }
+    }
+
+    function toggleJobOrderForm(open, preserveEditState) {
         var panel = document.getElementById('createJobOrderPanel');
         if (!panel) return;
         var willOpen = (typeof open === 'boolean') ? open : !panel.classList.contains('open');
@@ -1783,6 +2221,9 @@
             modalCloseTimer = null;
         }
         if (willOpen) {
+            if (!preserveEditState) {
+                resetCreateJobOrderModal();
+            }
             panel.style.display = 'flex';
             panel.offsetHeight;
             panel.classList.add('open');
@@ -1793,7 +2234,7 @@
                 requestAnimationFrame(refreshAllModalCarouselArrows);
             }
             setTimeout(refreshAllModalCarouselArrows, 360);
-            var firstInput = document.querySelector('#dynamicFieldsGrid input, #dynamicFieldsGrid textarea, #feeAmount');
+            var firstInput = document.getElementById('joQtyInput') || document.getElementById('bizTypeSearchInput');
             if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
             panel.classList.remove('open');
@@ -1805,6 +2246,50 @@
                 }
             }, 280);
         }
+    }
+
+    function openEditJobOrderModal(btnEl) {
+        if (!btnEl) return;
+        var idInp = document.getElementById('jobOrderIdInput');
+        if (idInp) idInp.value = btnEl.dataset.id || '';
+        var titleEl = document.getElementById('jobModalTitle');
+        if (titleEl) titleEl.innerHTML = '<i class="bi bi-pencil-square"></i> Edit Job Order';
+        var submitBtn = document.getElementById('submitJobOrderBtn');
+        if (submitBtn) {
+            submitBtn.innerHTML = '<i class="bi bi-check-lg"></i> Save';
+            submitBtn.dataset.origHtml = submitBtn.innerHTML;
+        }
+
+        var bizCode = btnEl.dataset.bizType || '';
+        var svcName = (btnEl.dataset.serviceName || '').trim();
+        var qtyVal = btnEl.dataset.qty || '1';
+        var discVal = btnEl.dataset.discount || '0.00';
+
+        if (typeof selectBusinessType === 'function' && bizCode) {
+            selectBusinessType(bizCode);
+        }
+        var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[bizCode || currentBizKey] : null;
+        if (cfg && Array.isArray(cfg.jobNames) && svcName) {
+            var matchedJob = null;
+            for (var i = 0; i < cfg.jobNames.length; i++) {
+                if ((cfg.jobNames[i].name || '').trim() === svcName) {
+                    matchedJob = cfg.jobNames[i];
+                    break;
+                }
+            }
+            if (matchedJob && typeof selectJobName === 'function') {
+                selectJobName(matchedJob.id);
+            }
+        }
+
+        var qtyInp = document.getElementById('joQtyInput');
+        var discInp = document.getElementById('joDiscountInput');
+        if (qtyInp) qtyInp.value = String(Math.max(1, parseInt(qtyVal, 10) || 1));
+        if (discInp) discInp.value = Number(discVal || 0).toFixed(2);
+        if (typeof recalculateJobOrderSummary === 'function') {
+            recalculateJobOrderSummary();
+        }
+        toggleJobOrderForm(true, true);
     }
 
     var jobModalEl = document.getElementById('createJobOrderPanel');
@@ -2004,6 +2489,16 @@
     var jobSearchClear = document.getElementById('jobNameSearchClear');
     var jobNameEmptyMsg = document.getElementById('jobNameEmptyMsg');
 
+    var partyCarousel = document.getElementById('partyNameSelector');
+    var partyPrevBtn = document.getElementById('partyPrevBtn');
+    var partyNextBtn = document.getElementById('partyNextBtn');
+    var partyNameEmptyMsg = document.getElementById('partyNameEmptyMsg');
+    var JO_STORE_NAME = '${(storeName ?: "Our Store")?.encodeAsJavaScript()}';
+
+    function updatePartyCarouselArrows() {
+        updateCarouselArrows(partyCarousel, partyPrevBtn, partyNextBtn);
+    }
+
     function updateCarouselArrows(carouselEl, prevBtn, nextBtn) {
         if (!carouselEl) return;
         if (carouselEl.clientWidth <= 0) {
@@ -2027,6 +2522,7 @@
     function refreshAllModalCarouselArrows() {
         updateBizCarouselArrows();
         updateJobCarouselArrows();
+        updatePartyCarouselArrows();
     }
 
     function scrollCarousel(carouselEl, direction, updateFn) {
@@ -2052,237 +2548,194 @@
         return false;
     }
 
-    function recalculateCopyTotal() {
-        var qtyEl = document.getElementById('dyn_quantity');
-        var unitEl = document.getElementById('dyn_unit_price');
-        var feeEl = document.getElementById('feeAmount');
-        if (!feeEl) return;
-        if (qtyEl && unitEl) {
-            var qty = parseInt(qtyEl.value, 10);
-            var price = parseFloat(unitEl.value);
-            if (isNaN(qty) || qty < 1) qty = 1;
-            if (isNaN(price) || price < 0) price = 0;
-            feeEl.value = (qty * price).toFixed(2);
-        }
+    function roundMoney(v) {
+        return Math.round((Number(v || 0) + Number.EPSILON) * 100) / 100;
     }
 
-    function getSuggestedSheetPrice(bizKey, serviceName, paperSize, printSide, colorMode, fallbackPrice) {
-        var base = Number(fallbackPrice || 0);
-        var svc = (serviceName || '').toLowerCase();
-        var size = paperSize || 'A4';
-        var isColor = (colorMode || '').toLowerCase().indexOf('color') !== -1;
-        var isDouble = (printSide || '').toLowerCase().indexOf('double') !== -1;
-
-        if (bizKey === 'PHOTOCOPY') {
-            if (svc.indexOf('scanning') !== -1) {
-                var scanMap = { A4: 15, A5: 12, Letter: 15, Legal: 20, A3: 25, A2: 50, A1: 80, A0: 130 };
-                return scanMap[size] !== undefined ? scanMap[size] : base;
-            }
-            var xeroxBwMap = { A4: 2, A5: 2, Letter: 2, Legal: 3, A3: 6, A2: 40, A1: 70, A0: 120 };
-            var xeroxColorMap = { A4: 10, A5: 8, Letter: 10, Legal: 12, A3: 25, A2: 80, A1: 140, A0: 240 };
-            var singlePrice = isColor
-                ? (xeroxColorMap[size] !== undefined ? xeroxColorMap[size] : base)
-                : (xeroxBwMap[size] !== undefined ? xeroxBwMap[size] : base);
-            if (svc.indexOf('scan & print') !== -1) singlePrice += 10;
-            if (isDouble) {
-                if (size === 'A4' && !isColor && svc.indexOf('scan & print') === -1) return 3;
-                return Math.round(singlePrice * 1.75);
-            }
-            return singlePrice;
-        }
-
-        if (bizKey === 'PRINTOUT') {
-            var printBwMap = { A4: 5, A5: 4, Letter: 5, Legal: 8, A3: 12, A2: 50, A1: 80, A0: 150 };
-            var printColorMap = { A4: 15, A5: 12, Letter: 15, Legal: 20, A3: 35, A2: 100, A1: 160, A0: 300 };
-            var printSingle = isColor
-                ? (printColorMap[size] !== undefined ? printColorMap[size] : base)
-                : (printBwMap[size] !== undefined ? printBwMap[size] : base);
-            if (isDouble) {
-                if (size === 'A4' && !isColor) return 8;
-                return Math.round(printSingle * 1.7);
-            }
-            return printSingle;
-        }
-
-        if (bizKey === 'LAMINATION') {
-            var lamMap = { 'ID Card': 20, A5: 25, A4: 30, Legal: 40, A3: 60, A2: 120, A1: 200 };
-            return lamMap[size] !== undefined ? lamMap[size] : base;
-        }
-
-        if (bizKey === 'PHOTOS') {
-            var photoMap = { 'Passport Size': 40, 'Stamp Size': 40, '4x6': 30, '5x7': 60, 'A4 Photo Sheet': 120 };
-            return photoMap[size] !== undefined ? photoMap[size] : base;
-        }
-
-        return base;
+    function fmtRupee(v) {
+        return '\u20B9' + roundMoney(v).toFixed(2);
     }
 
-    function applySuggestedPricing(syncColorFromService) {
-        var cfg = BUSINESS_CONFIG[currentBizKey];
-        if (!cfg || !currentJobCfg) return;
+    function selectFetchedPartyCard(partyName, routingType) {
+        if (!partyCarousel) return;
+        var extra = partyCarousel.querySelector('.jo-dynamic-party-card');
+        if (extra) extra.remove();
 
-        var serviceName = currentJobCfg.name || '';
-        var rawServicePrice = currentJobCfg.price !== undefined ? currentJobCfg.price : cfg.defaultFee;
-        var colorSelect = document.getElementById('dyn_color_mode');
-        if (syncColorFromService && colorSelect) {
-            var svcLower = serviceName.toLowerCase();
-            if (svcLower.indexOf('color') !== -1) {
-                colorSelect.value = 'Color';
-                if (typeof colorSelect._eosRefresh === 'function') colorSelect._eosRefresh();
-            } else if (svcLower.indexOf('black & white') !== -1 || svcLower.indexOf('(b&w)') !== -1) {
-                colorSelect.value = 'Black & White';
-                if (typeof colorSelect._eosRefresh === 'function') colorSelect._eosRefresh();
-            }
+        var targetName = (partyName || '').trim();
+        if (!targetName) {
+            targetName = (routingType === 'OUTSOURCE') ? '' : JO_STORE_NAME;
+        }
+        var cards = partyCarousel.querySelectorAll('.biz-type-card');
+        var matchedCard = null;
+        var lowTarget = targetName.toLowerCase();
+        for (var i = 0; i < cards.length; i++) {
+            var pName = (cards[i].getAttribute('data-party-name') || '').trim();
+            var isMatch = !!lowTarget && pName.toLowerCase() === lowTarget;
+            cards[i].classList.toggle('active', isMatch);
+            if (isMatch && !matchedCard) matchedCard = cards[i];
         }
 
-        var paperSelect = document.getElementById('dyn_paper_size');
-        var sideSelect = document.getElementById('dyn_print_side');
-        var paperSize = paperSelect ? paperSelect.value : '';
-        var printSide = sideSelect ? sideSelect.value : '';
-        var colorMode = colorSelect ? colorSelect.value : '';
-
-        var suggested = getSuggestedSheetPrice(currentBizKey, serviceName, paperSize, printSide, colorMode, rawServicePrice);
-        var up = document.getElementById('dyn_unit_price');
-        if (up) {
-            up.value = Number(suggested || 0).toFixed(2);
-            recalculateCopyTotal();
-        } else {
-            var fe = document.getElementById('feeAmount');
-            if (fe) fe.value = Number(suggested || 0).toFixed(2);
+        if (!matchedCard && targetName) {
+            var dynCard = document.createElement('button');
+            dynCard.type = 'button';
+            dynCard.tabIndex = -1;
+            dynCard.className = 'biz-type-card active jo-dynamic-party-card';
+            dynCard.setAttribute('data-party-name', targetName);
+            var icWrap = document.createElement('span');
+            icWrap.className = 'biz-type-icon';
+            var ic = document.createElement('i');
+            ic.className = (routingType === 'OUTSOURCE') ? 'bi bi-building' : 'bi bi-shop';
+            icWrap.appendChild(ic);
+            var meta = document.createElement('span');
+            meta.className = 'biz-type-meta';
+            var st = document.createElement('strong');
+            st.textContent = targetName;
+            var sp = document.createElement('span');
+            sp.textContent = (routingType === 'OUTSOURCE') ? 'Outsource' : 'Insource';
+            meta.appendChild(st);
+            meta.appendChild(sp);
+            dynCard.appendChild(icWrap);
+            dynCard.appendChild(meta);
+            partyCarousel.insertBefore(dynCard, partyNameEmptyMsg);
+            matchedCard = dynCard;
         }
+
+        var totalCards = partyCarousel.querySelectorAll('.biz-type-card').length;
+        if (partyNameEmptyMsg) {
+            partyNameEmptyMsg.style.display = totalCards === 0 ? 'block' : 'none';
+        }
+        if (matchedCard && typeof matchedCard.scrollIntoView === 'function') {
+            matchedCard.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
+        }
+        setTimeout(updatePartyCarouselArrows, 180);
     }
 
-    function cleanupDynamicEosSelects() {
-        eosSelectInstances = eosSelectInstances.filter(function(wrap) {
-            return document.body.contains(wrap);
-        });
-    }
+    function recalculateJobOrderSummary() {
+        var partyValEl = document.getElementById('joPartyChargesVal');
+        var svcValEl = document.getElementById('joServiceChargeVal');
+        var unitValEl = document.getElementById('joUnitAmountVal');
+        var qtyInp = document.getElementById('joQtyInput');
+        var svcTotalEl = document.getElementById('joServiceChargesVal');
+        var discInp = document.getElementById('joDiscountInput');
+        var taxableEl = document.getElementById('joTaxableAmtVal');
+        var cgstLbl = document.getElementById('joCgstLabel');
+        var sgstLbl = document.getElementById('joSgstLabel');
+        var igstLbl = document.getElementById('joIgstLabel');
+        var cessLbl = document.getElementById('joCessLabel');
+        var cgstValEl = document.getElementById('joCgstVal');
+        var sgstValEl = document.getElementById('joSgstVal');
+        var igstValEl = document.getElementById('joIgstVal');
+        var cessValEl = document.getElementById('joCessVal');
+        var extraTaxesWrap = document.getElementById('joExtraTaxesWrap');
+        var totalTaxEl = document.getElementById('joTotalTaxVal');
+        var grandTotalEl = document.getElementById('joGrandTotalVal');
 
-    function renderDynamicFields(jobCfg) {
-        var grid = document.getElementById('dynamicFieldsGrid');
-        if (!grid) return;
-        grid.innerHTML = '';
-        cleanupDynamicEosSelects();
+        var job = currentJobCfg || {};
+        var isOut = (job.routingType || 'INSOURCE').toUpperCase() === 'OUTSOURCE';
+        var partyCharge = isOut ? roundMoney(job.partyCharge || 0) : 0;
+        var serviceCharge = roundMoney(job.serviceCharge !== undefined ? job.serviceCharge : (job.price || 0));
+        var unitAmount = roundMoney(partyCharge + serviceCharge);
 
-        var fields = (jobCfg && jobCfg.fields) ? jobCfg.fields : [];
-        var feeLabel = document.getElementById('feeAmountLabel');
-        var hasQty = false;
+        var qty = parseInt(qtyInp ? qtyInp.value : '1', 10);
+        if (isNaN(qty) || qty < 1) qty = 1;
 
-        for (var i = 0; i < fields.length; i++) {
-            var fld = fields[i];
-            if (fld.fieldKey === 'quantity') hasQty = true;
+        var serviceChargesTotal = roundMoney(unitAmount * qty);
+        var discountPct = parseFloat(discInp ? discInp.value : '0');
+        if (isNaN(discountPct) || discountPct < 0) discountPct = 0;
+        if (discountPct > 100) discountPct = 100;
+        var discountAmt = roundMoney(serviceChargesTotal * discountPct / 100);
+        if (discountAmt > serviceChargesTotal) discountAmt = serviceChargesTotal;
 
-            var group = document.createElement('div');
-            group.className = 'form-group' + (fld.fieldType === 'TEXTAREA' ? ' full-span' : '');
+        var taxableAmt = roundMoney(Math.max(0, serviceChargesTotal - discountAmt));
 
-            var lbl = document.createElement('label');
-            lbl.className = 'form-label';
-            var inputId = 'dyn_' + fld.fieldKey;
-            lbl.setAttribute('for', inputId);
-            lbl.appendChild(document.createTextNode(fld.fieldLabel + ' '));
-            if (fld.required) {
-                var reqSpan = document.createElement('span');
-                reqSpan.className = 'req';
-                reqSpan.textContent = '*';
-                lbl.appendChild(reqSpan);
-            }
-            group.appendChild(lbl);
+        if (partyValEl) partyValEl.value = fmtRupee(partyCharge);
+        if (svcValEl) svcValEl.value = fmtRupee(serviceCharge);
+        if (unitValEl) unitValEl.value = fmtRupee(unitAmount);
+        if (svcTotalEl) svcTotalEl.value = fmtRupee(serviceChargesTotal);
+        if (taxableEl) taxableEl.value = fmtRupee(taxableAmt);
 
-            var fieldName = 'dynField_' + fld.fieldKey;
-            var controlEl = null;
+        var gstOn = !!job.gstApplied;
+        var normalTaxes = Array.isArray(job.normalTaxes) ? job.normalTaxes : [];
+        var showGst = gstOn && (normalTaxes.length === 0 || Number(job.sgstPercent || 0) > 0 || Number(job.cgstPercent || 0) > 0 || Number(job.igstPercent || 0) > 0);
 
-            if (fld.fieldType === 'SELECT') {
-                controlEl = document.createElement('select');
-                controlEl.id = inputId;
-                controlEl.name = fieldName;
-                controlEl.className = 'form-control eos-enhance-select';
-                controlEl.required = !!fld.required;
+        var cgstPct = showGst ? Math.max(0, Number(job.cgstPercent || 0)) : 0;
+        var sgstPct = showGst ? Math.max(0, Number(job.sgstPercent || 0)) : 0;
+        var igstPct = showGst ? Math.max(0, Number(job.igstPercent || 0)) : 0;
 
-                var opts = fld.options || [];
-                if (!fld.required) {
-                    var blankOpt = document.createElement('option');
-                    blankOpt.value = '';
-                    blankOpt.textContent = 'Select ' + fld.fieldLabel;
-                    controlEl.appendChild(blankOpt);
-                }
-                for (var oi = 0; oi < opts.length; oi++) {
-                    var opt = document.createElement('option');
-                    opt.value = opts[oi];
-                    opt.textContent = opts[oi];
-                    if (fld.defaultValue && opts[oi] === fld.defaultValue) {
-                        opt.selected = true;
-                    } else if (fld.required && !fld.defaultValue && oi === 0) {
-                        opt.selected = true;
-                    }
-                    controlEl.appendChild(opt);
-                }
-                group.appendChild(controlEl);
-                grid.appendChild(group);
-                initEosSelect(controlEl);
-            } else if (fld.fieldType === 'TEXTAREA') {
-                controlEl = document.createElement('textarea');
-                controlEl.id = inputId;
-                controlEl.name = fieldName;
-                controlEl.className = 'form-control';
-                controlEl.placeholder = fld.placeholder || '';
-                controlEl.value = fld.defaultValue || '';
-                controlEl.required = !!fld.required;
-                group.appendChild(controlEl);
-                grid.appendChild(group);
+        var cgstAmt = gstOn ? roundMoney(taxableAmt * cgstPct / 100) : 0;
+        var sgstAmt = gstOn ? roundMoney(taxableAmt * sgstPct / 100) : 0;
+        var igstAmt = gstOn ? roundMoney(taxableAmt * igstPct / 100) : 0;
+
+        var cessPct = 0;
+        var cessAmt = 0;
+        var otherNormals = [];
+        for (var n = 0; n < normalTaxes.length; n++) {
+            var nt = normalTaxes[n];
+            var nPct = gstOn ? Math.max(0, Number(nt.taxPercent || 0)) : 0;
+            var nAmt = gstOn ? roundMoney(taxableAmt * nPct / 100) : 0;
+            if ((nt.name || '').toLowerCase().indexOf('cess') !== -1) {
+                cessPct += nPct;
+                cessAmt = roundMoney(cessAmt + nAmt);
             } else {
-                controlEl = document.createElement('input');
-                controlEl.id = inputId;
-                controlEl.name = fieldName;
-                controlEl.className = 'form-control';
-                if (fld.fieldType === 'NUMBER') {
-                    controlEl.type = 'number';
-                    if (fld.fieldKey === 'quantity') {
-                        controlEl.min = '1';
-                        controlEl.step = '1';
-                    } else {
-                        controlEl.min = '0';
-                        controlEl.step = '0.01';
-                    }
-                } else if (fld.fieldType === 'TEL') {
-                    controlEl.type = 'tel';
-                    controlEl.maxLength = 10;
-                    controlEl.pattern = '[0-9]{10}';
-                } else if (fld.fieldType === 'DATE') {
-                    controlEl.type = 'date';
-                } else {
-                    controlEl.type = 'text';
-                }
-                controlEl.placeholder = fld.placeholder || '';
-                controlEl.value = fld.defaultValue || '';
-                controlEl.required = !!fld.required;
-                group.appendChild(controlEl);
-                grid.appendChild(group);
+                otherNormals.push({ name: nt.name || 'Tax', pct: nPct, amt: nAmt });
             }
         }
 
-        if (feeLabel) {
-            feeLabel.textContent = hasQty ? 'Total Price (\u20B9)' : 'Service Fee (\u20B9)';
+        if (cgstLbl) cgstLbl.textContent = cgstPct > 0 ? ('CGST (' + cgstPct + '%)') : 'CGST';
+        if (sgstLbl) sgstLbl.textContent = sgstPct > 0 ? ('SGST (' + sgstPct + '%)') : 'SGST';
+        if (igstLbl) igstLbl.textContent = igstPct > 0 ? ('IGST (' + igstPct + '%)') : 'IGST';
+        if (cessLbl) cessLbl.textContent = cessPct > 0 ? ('Cess (' + cessPct + '%)') : 'Cess';
+        if (cgstValEl) cgstValEl.textContent = fmtRupee(cgstAmt);
+        if (sgstValEl) sgstValEl.textContent = fmtRupee(sgstAmt);
+        if (igstValEl) igstValEl.textContent = fmtRupee(igstAmt);
+        if (cessValEl) cessValEl.textContent = fmtRupee(cessAmt);
+
+        var extraTaxSum = 0;
+        if (extraTaxesWrap) {
+            extraTaxesWrap.innerHTML = '';
+            for (var e = 0; e < otherNormals.length; e++) {
+                var row = document.createElement('div');
+                row.className = 'jo-tax-row';
+                var lbl = document.createElement('span');
+                lbl.textContent = otherNormals[e].pct > 0 ? (otherNormals[e].name + ' (' + otherNormals[e].pct + '%)') : otherNormals[e].name;
+                var val = document.createElement('span');
+                val.className = 'jo-tax-amt';
+                val.textContent = fmtRupee(otherNormals[e].amt);
+                row.appendChild(lbl);
+                row.appendChild(val);
+                extraTaxesWrap.appendChild(row);
+                extraTaxSum = roundMoney(extraTaxSum + otherNormals[e].amt);
+            }
         }
 
-        var qtyInput = document.getElementById('dyn_quantity');
-        var priceInput = document.getElementById('dyn_unit_price');
-        var paperEl = document.getElementById('dyn_paper_size');
-        var sideEl = document.getElementById('dyn_print_side');
-        var colorEl = document.getElementById('dyn_color_mode');
+        var totalTax = roundMoney(cgstAmt + sgstAmt + igstAmt + cessAmt + extraTaxSum);
+        var grandTotal = roundMoney(taxableAmt + totalTax);
 
-        if (qtyInput) qtyInput.addEventListener('input', recalculateCopyTotal);
-        if (priceInput) priceInput.addEventListener('input', recalculateCopyTotal);
-        if (paperEl) paperEl.addEventListener('change', function() { applySuggestedPricing(false); });
-        if (sideEl) sideEl.addEventListener('change', function() { applySuggestedPricing(false); });
-        if (colorEl) colorEl.addEventListener('change', function() { applySuggestedPricing(false); });
-
-        if (hasQty) {
-            applySuggestedPricing(true);
-        } else {
-            var feeInput = document.getElementById('feeAmount');
-            if (feeInput) feeInput.value = Number((jobCfg && jobCfg.price !== undefined) ? jobCfg.price : 0).toFixed(2);
-        }
+        if (totalTaxEl) totalTaxEl.textContent = fmtRupee(totalTax);
+        if (grandTotalEl) grandTotalEl.textContent = fmtRupee(grandTotal);
     }
+
+    function applyJobSummaryFields(jobCfg) {
+        var qtyInp = document.getElementById('joQtyInput');
+        var discInp = document.getElementById('joDiscountInput');
+        if (qtyInp && (!qtyInp.value || parseInt(qtyInp.value, 10) < 1)) qtyInp.value = '1';
+        if (discInp && discInp.value === '') discInp.value = '0.00';
+
+        var rMode = ((jobCfg && jobCfg.routingType) || 'INSOURCE').toUpperCase();
+        var srcBadge = document.getElementById('joSourceTypeDisplay');
+        if (srcBadge) {
+            srcBadge.textContent = (rMode === 'OUTSOURCE') ? 'Outsource' : 'Insource';
+            srcBadge.classList.toggle('is-outsource', rMode === 'OUTSOURCE');
+            srcBadge.classList.toggle('is-insource', rMode !== 'OUTSOURCE');
+        }
+        selectFetchedPartyCard(jobCfg ? jobCfg.partyName : '', rMode);
+        recalculateJobOrderSummary();
+    }
+
+    var joQtyInpEl = document.getElementById('joQtyInput');
+    var joDiscInpEl = document.getElementById('joDiscountInput');
+    if (joQtyInpEl) joQtyInpEl.addEventListener('input', recalculateJobOrderSummary);
+    if (joDiscInpEl) joDiscInpEl.addEventListener('input', recalculateJobOrderSummary);
 
     window.selectJobName = function(jobId) {
         var cfg = BUSINESS_CONFIG[currentBizKey];
@@ -2315,7 +2768,7 @@
             setTimeout(updateJobCarouselArrows, 320);
         }
 
-        renderDynamicFields(matched);
+        applyJobSummaryFields(matched);
     };
 
     function renderJobNameCarousel(cfg) {
@@ -2381,8 +2834,9 @@
                 meta.className = 'biz-type-meta';
                 var st = document.createElement('strong');
                 st.textContent = jn.name || '';
+                var unitP = Number(jn.partyCharge || 0) + Number(jn.serviceCharge !== undefined ? jn.serviceCharge : (jn.price || 0));
                 var sp = document.createElement('span');
-                sp.textContent = '\u20B9' + Number(jn.price || 0).toFixed(2);
+                sp.textContent = '\u20B9' + unitP.toFixed(2);
                 meta.appendChild(st);
                 meta.appendChild(sp);
 
@@ -2522,6 +2976,23 @@
             jobSearchInput.focus();
         });
     }
+    if (partyPrevBtn && partyCarousel) {
+        partyPrevBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            scrollCarousel(partyCarousel, -1, updatePartyCarouselArrows);
+        });
+    }
+    if (partyNextBtn && partyCarousel) {
+        partyNextBtn.addEventListener('click', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            scrollCarousel(partyCarousel, 1, updatePartyCarouselArrows);
+        });
+    }
+    if (partyCarousel) {
+        partyCarousel.addEventListener('scroll', updatePartyCarouselArrows);
+    }
     window.addEventListener('resize', refreshAllModalCarouselArrows);
     refreshAllModalCarouselArrows();
 
@@ -2538,8 +3009,17 @@
     var jobSearchClearBtn = document.getElementById('jobSearchClearBtn');
     var jobSearchSuggestions = document.getElementById('jobSearchSuggestions');
     var clearFiltersBtn = document.getElementById('clearJobFiltersBtn');
+    function toggleJobOrderCard(triggerBtn) {
+        if (!triggerBtn) return;
+        var card = triggerBtn.closest('.jo-order-card');
+        if (!card) return;
+        var willExpand = !card.classList.contains('is-expanded');
+        card.classList.toggle('is-expanded', willExpand);
+        triggerBtn.setAttribute('aria-expanded', willExpand ? 'true' : 'false');
+    }
+
     var jobCountBadge = document.getElementById('jobCountBadge');
-    var jobRows = document.querySelectorAll('#jobOrdersTable tbody tr');
+    var jobRows = document.querySelectorAll('#jobsTableWrap .jo-order-card');
     var jobsTableWrap = document.getElementById('jobsTableWrap');
     var jobFilteredEmptyState = document.getElementById('jobFilteredEmptyState');
     var activeSuggestIndex = -1;

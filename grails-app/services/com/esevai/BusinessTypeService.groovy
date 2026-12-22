@@ -1,6 +1,8 @@
 package com.esevai
 
 import grails.gorm.transactions.Transactional
+import org.hibernate.FetchMode
+import java.math.RoundingMode
 
 @Transactional
 class BusinessTypeService {
@@ -166,16 +168,89 @@ class BusinessTypeService {
             : []
         Map<Long, List<JobFieldConfig>> fieldsByJobId = allFields.groupBy { it.jobName?.id }
 
+        List<TaxJobMapping> allJobTaxes = allJobNames ? (TaxJobMapping.createCriteria().list {
+            'in'('jobName', allJobNames)
+            fetchMode('taxMaster', FetchMode.JOIN)
+            fetchMode('businessType', FetchMode.JOIN)
+        } as List<TaxJobMapping>) : []
+        Map<Long, List<TaxJobMapping>> taxMappingsByJobId = allJobTaxes
+            .findAll { it.jobName?.id != null && it.taxMaster != null }
+            .groupBy { it.jobName.id }
+
+        String insourceStoreName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName ?: ''
+        Set<Long> configuredBjmJobIds = allMappings
+            .findAll { it.routingConfigured == true || it.serviceRate != null }
+            .collect { it.jobName.id } as Set<Long>
+
         configs.each { BusinessTypeConfig cfg ->
-            List<JobNameConfig> btJobs = jobNamesByBizId[cfg.id] ?: []
-            List<Map> jobNameEntries = btJobs.collect { JobNameConfig jn ->
+            List<BusinessJobMapping> btMappings = allMappings.findAll { it.businessType?.id == cfg.id }
+            List<Map> jobNameEntries = btMappings.collect { BusinessJobMapping bjm ->
+                JobNameConfig jn = bjm.jobName
                 List<JobFieldConfig> jFields = fieldsByJobId[jn.id] ?: []
+                Map routingState = resolveMappingRoutingState(bjm, jn, configuredBjmJobIds.contains(jn.id))
+                String rMode = routingState.routingType as String
+                EsevaiMayyam effectiveMayyam = routingState.mayyam as EsevaiMayyam
+                String resolvedParty = (rMode == 'OUTSOURCE')
+                    ? (effectiveMayyam?.partyName ?: routingState.partnerName ?: '')
+                    : (effectiveMayyam?.partyName ?: insourceStoreName)
+                BigDecimal rawParty = routingState.partyRate as BigDecimal
+                BigDecimal rawLegacySvc = routingState.serviceCharge as BigDecimal
+                BigDecimal partyCharge = (rMode == 'OUTSOURCE')
+                    ? (((rawParty != null && rawParty > 0.00G) ? rawParty : ((rawLegacySvc != null && rawLegacySvc > 0.00G) ? rawLegacySvc : 0.00G)).setScale(2, RoundingMode.HALF_UP))
+                    : 0.00G
+                BigDecimal serviceCharge = ((routingState.serviceRate ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+
+                List<TaxJobMapping> allForJob = taxMappingsByJobId[jn.id] ?: []
+                List<TaxJobMapping> scopedForBiz = allForJob.findAll { it.businessType == null || it.businessType.id == cfg.id }
+                Map<Long, TaxJobMapping> uniqueByTaxMaster = new LinkedHashMap<>()
+                scopedForBiz.each { TaxJobMapping tjm ->
+                    Long tmId = tjm.taxMaster?.id ?: tjm.id
+                    TaxJobMapping prev = uniqueByTaxMaster[tmId]
+                    if (!prev || (tjm.businessType != null && prev.businessType == null)) {
+                        uniqueByTaxMaster[tmId] = tjm
+                    }
+                }
+                List<TaxJobMapping> uniqueTaxes = uniqueByTaxMaster.values() as List<TaxJobMapping>
+
+                BigDecimal sgstPct
+                BigDecimal cgstPct
+                BigDecimal igstPct
+                List<Map> normalTaxes = []
+                if (!uniqueTaxes.isEmpty()) {
+                    sgstPct = [100.00G, (uniqueTaxes.sum { it.sgstPercent ?: 0.00G } ?: 0.00G)].min().setScale(2, RoundingMode.HALF_UP)
+                    cgstPct = [100.00G, (uniqueTaxes.sum { it.cgstPercent ?: 0.00G } ?: 0.00G)].min().setScale(2, RoundingMode.HALF_UP)
+                    igstPct = [100.00G, (uniqueTaxes.sum { it.igstPercent ?: 0.00G } ?: 0.00G)].min().setScale(2, RoundingMode.HALF_UP)
+                    normalTaxes = uniqueTaxes
+                        .findAll { (it.taxMaster?.taxCategory ?: '').toUpperCase() == 'NORMAL_TAX' }
+                        .collect { TaxJobMapping nt ->
+                            [name: (nt.taxMaster?.taxName ?: 'Cess'), taxPercent: (nt.taxPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)]
+                        }
+                } else if (allForJob.isEmpty()) {
+                    sgstPct = ((routingState.sgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+                    cgstPct = ((routingState.cgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+                    igstPct = ((routingState.igstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+                } else {
+                    sgstPct = 0.00G
+                    cgstPct = 0.00G
+                    igstPct = 0.00G
+                }
+
                 [
                     id: jn.id,
                     code: jn.code,
                     name: jn.label,
                     description: jn.description ?: '',
-                    price: jn.defaultFee ?: cfg.defaultFee ?: 0.00,
+                    price: serviceCharge,
+                    routingType: rMode,
+                    partyId: effectiveMayyam?.id,
+                    partyName: resolvedParty,
+                    partyCharge: partyCharge,
+                    serviceCharge: serviceCharge,
+                    gstApplied: (routingState.gstApplied == true || !scopedForBiz.isEmpty()),
+                    sgstPercent: sgstPct,
+                    cgstPercent: cgstPct,
+                    igstPercent: igstPct,
+                    normalTaxes: normalTaxes,
                     fields: jFields.collect { JobFieldConfig jf ->
                         [
                             id: jf.id,
@@ -631,6 +706,52 @@ class BusinessTypeService {
         return [success: true, message: "'${label}' unmapped.", businessTypeId: resolvedBizId]
     }
 
+    static Map resolveMappingRoutingState(BusinessJobMapping bjm, JobNameConfig jn, boolean anyBjmConfiguredForJob) {
+        if (bjm != null && (bjm.routingConfigured == true || bjm.serviceRate != null)) {
+            return [
+                serviceRate: (bjm.serviceRate != null ? bjm.serviceRate : 0.00G),
+                routingType: (bjm.routingType ?: 'INSOURCE').toUpperCase(),
+                mayyam: bjm.mayyam,
+                partnerName: bjm.partnerName,
+                partyRate: (bjm.partyRate ?: 0.00G),
+                serviceCharge: (bjm.serviceCharge ?: 0.00G),
+                gstApplied: (bjm.gstApplied == true),
+                routingConfigured: (bjm.routingConfigured == true),
+                sgstPercent: (bjm.sgstPercent ?: 0.00G),
+                cgstPercent: (bjm.cgstPercent ?: 0.00G),
+                igstPercent: (bjm.igstPercent ?: 0.00G)
+            ]
+        }
+        if (!anyBjmConfiguredForJob && jn != null) {
+            return [
+                serviceRate: (jn.defaultFee ?: 0.00G),
+                routingType: (jn.routingType ?: 'INSOURCE').toUpperCase(),
+                mayyam: jn.mayyam,
+                partnerName: jn.partnerName,
+                partyRate: (jn.partyRate ?: 0.00G),
+                serviceCharge: (jn.serviceCharge ?: 0.00G),
+                gstApplied: (jn.gstApplied == true),
+                routingConfigured: (jn.routingConfigured == true),
+                sgstPercent: (jn.sgstPercent ?: 0.00G),
+                cgstPercent: (jn.cgstPercent ?: 0.00G),
+                igstPercent: (jn.igstPercent ?: 0.00G)
+            ]
+        }
+        return [
+            serviceRate: 0.00G,
+            routingType: 'INSOURCE',
+            mayyam: null,
+            partnerName: null,
+            partyRate: 0.00G,
+            serviceCharge: 0.00G,
+            gstApplied: false,
+            routingConfigured: false,
+            sgstPercent: 0.00G,
+            cgstPercent: 0.00G,
+            igstPercent: 0.00G
+        ]
+    }
+
     Map updateJobRouting(Long jobId, Map params) {
         JobNameConfig jn = jobId ? JobNameConfig.get(jobId) : null
         if (!jn || !jn.active) {
@@ -639,8 +760,18 @@ class BusinessTypeService {
         String rType = (params.routingType ?: 'INSOURCE').toString().trim().toUpperCase()
         if (!['INSOURCE', 'OUTSOURCE'].contains(rType)) rType = 'INSOURCE'
 
+        Long bizId = null
+        try {
+            if (params.businessTypeId?.toString()?.trim()) {
+                bizId = Long.parseLong(params.businessTypeId.toString().trim())
+            }
+        } catch (NumberFormatException ignored) {}
+        BusinessTypeConfig bt = bizId ? BusinessTypeConfig.get(bizId) : null
+        BusinessJobMapping bjm = (bt != null) ? BusinessJobMapping.findByBusinessTypeAndJobNameAndActive(bt, jn, true) : null
+
+        BigDecimal fallbackFee = (bjm?.serviceRate != null ? bjm.serviceRate : (jn.defaultFee ?: 0.00G))
         def rawFee = params.containsKey('serviceRate') ? params.serviceRate : params.defaultFee
-        BigDecimal fee = parseBigDecimalOrDefault(rawFee, jn.defaultFee ?: 0.00G)
+        BigDecimal fee = parseBigDecimalOrDefault(rawFee, fallbackFee)
         if (fee == null) {
             return [success: false, message: 'Please enter a valid Service Rate amount.']
         }
@@ -670,21 +801,79 @@ class BusinessTypeService {
             resolvedMayyam = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)
         }
 
-        jn.routingType = rType
-        jn.defaultFee = fee
-        jn.partyRate = partyRate
-        if (params.containsKey('serviceCharge')) {
-            BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
-            if (sc != null) jn.serviceCharge = sc
+        if (bjm != null) {
+            // Preserve legacy values on sibling BusinessJobMappings if this is the first time
+            // per-business routing is saved on a shared JobNameConfig.
+            List<BusinessJobMapping> allActiveMappings = BusinessJobMapping.findAllByJobNameAndActive(jn, true)
+            boolean hadNoBjmConfigured = !allActiveMappings.any { it.routingConfigured == true || it.serviceRate != null }
+            if (hadNoBjmConfigured && allActiveMappings.size() > 1) {
+                allActiveMappings.each { BusinessJobMapping sibling ->
+                    if (sibling.id != bjm.id) {
+                        sibling.routingType = jn.routingType ?: 'INSOURCE'
+                        sibling.serviceRate = jn.defaultFee ?: 0.00G
+                        sibling.partyRate = jn.partyRate ?: 0.00G
+                        sibling.serviceCharge = jn.serviceCharge ?: 0.00G
+                        sibling.mayyam = jn.mayyam
+                        sibling.partnerName = jn.partnerName
+                        sibling.gstApplied = (jn.gstApplied == true)
+                        sibling.routingConfigured = (jn.routingConfigured == true)
+                        sibling.sgstPercent = jn.sgstPercent ?: 0.00G
+                        sibling.cgstPercent = jn.cgstPercent ?: 0.00G
+                        sibling.igstPercent = jn.igstPercent ?: 0.00G
+                        sibling.save(flush: true, failOnError: true)
+                    }
+                }
+            }
+            bjm.routingType = rType
+            bjm.serviceRate = fee
+            bjm.partyRate = partyRate
+            if (params.containsKey('serviceCharge')) {
+                BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
+                if (sc != null) bjm.serviceCharge = sc
+            }
+            bjm.mayyam = resolvedMayyam
+            bjm.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
+            bjm.gstApplied = gstApplied
+            bjm.routingConfigured = true
+            bjm.sgstPercent = sgst
+            bjm.igstPercent = igst
+            bjm.cgstPercent = cgst
+            bjm.save(flush: true, failOnError: true)
+
+            if (allActiveMappings.size() <= 1) {
+                jn.routingType = rType
+                jn.defaultFee = fee
+                jn.partyRate = partyRate
+                if (params.containsKey('serviceCharge')) {
+                    BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
+                    if (sc != null) jn.serviceCharge = sc
+                }
+                jn.mayyam = resolvedMayyam
+                jn.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
+                jn.gstApplied = gstApplied
+                jn.routingConfigured = true
+                jn.sgstPercent = sgst
+                jn.igstPercent = igst
+                jn.cgstPercent = cgst
+                jn.save(flush: true, failOnError: true)
+            }
+        } else {
+            jn.routingType = rType
+            jn.defaultFee = fee
+            jn.partyRate = partyRate
+            if (params.containsKey('serviceCharge')) {
+                BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
+                if (sc != null) jn.serviceCharge = sc
+            }
+            jn.mayyam = resolvedMayyam
+            jn.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
+            jn.gstApplied = gstApplied
+            jn.routingConfigured = true
+            jn.sgstPercent = sgst
+            jn.igstPercent = igst
+            jn.cgstPercent = cgst
+            jn.save(flush: true, failOnError: true)
         }
-        jn.mayyam = resolvedMayyam
-        jn.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
-        jn.gstApplied = gstApplied
-        jn.routingConfigured = true
-        jn.sgstPercent = sgst
-        jn.igstPercent = igst
-        jn.cgstPercent = cgst
-        jn.save(flush: true, failOnError: true)
         return [
             success: true,
             jobName: jn,

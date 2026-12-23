@@ -3,6 +3,7 @@ package com.esevai
 import grails.converters.JSON
 import grails.gorm.transactions.Transactional
 import java.math.RoundingMode
+import java.text.SimpleDateFormat
 
 class JobOrderController {
 
@@ -15,7 +16,8 @@ class JobOrderController {
 
         businessTypeService.ensureSeeded()
         boolean isAdmin = account.isAdmin()
-        List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin)
+        Map dateRange = resolveDateFilterRange(params.fromDate?.toString(), params.toDate?.toString())
+        List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin, dateRange.fromStart as Date, dateRange.toEnd as Date)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
         List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels)
@@ -39,6 +41,11 @@ class JobOrderController {
             jobOrders: jobOrders,
             transactionGroups: transactionGroups,
             transactionEditMapJson: (transactionEditMap as JSON).toString(),
+            todayDateStr: dateRange.todayDateStr,
+            currentDateDisplay: dateRange.currentDateDisplay,
+            dateChipLabel: dateRange.dateChipLabel,
+            fromDateStr: dateRange.fromDateStr,
+            toDateStr: dateRange.toDateStr,
             businessTypes: businessTypes,
             defaultBusinessType: defaultBusinessType,
             legacyBusinessLabels: allBusinessLabels,
@@ -447,14 +454,77 @@ class JobOrderController {
         return account
     }
 
-    private List<JobOrder> fetchJobOrdersForAccount(def account, boolean isAdmin) {
-        if (isAdmin) {
-            return JobOrder.list(sort: 'dateCreated', order: 'desc', max: 100)
+    private Map resolveDateFilterRange(String rawFrom, String rawTo) {
+        SimpleDateFormat isoFmt = new SimpleDateFormat('yyyy-MM-dd')
+        isoFmt.lenient = false
+        Date now = new Date()
+        String todayStr = isoFmt.format(now)
+        String currentDateDisplay = new SimpleDateFormat('dd MMM yyyy').format(now)
+
+        Date fromDay = parseIsoDay(rawFrom, isoFmt) ?: parseIsoDay(todayStr, isoFmt)
+        Date toDay = parseIsoDay(rawTo, isoFmt) ?: parseIsoDay(todayStr, isoFmt)
+        if (fromDay.after(toDay)) {
+            Date tmp = fromDay
+            fromDay = toDay
+            toDay = tmp
         }
-        if (account instanceof User) {
-            return JobOrder.findAllByCreatedBy(account as User, [sort: 'dateCreated', order: 'desc', max: 100])
+
+        Calendar startCal = Calendar.getInstance()
+        startCal.setTime(fromDay)
+        startCal.set(Calendar.HOUR_OF_DAY, 0)
+        startCal.set(Calendar.MINUTE, 0)
+        startCal.set(Calendar.SECOND, 0)
+        startCal.set(Calendar.MILLISECOND, 0)
+
+        Calendar endCal = Calendar.getInstance()
+        endCal.setTime(toDay)
+        endCal.set(Calendar.HOUR_OF_DAY, 23)
+        endCal.set(Calendar.MINUTE, 59)
+        endCal.set(Calendar.SECOND, 59)
+        endCal.set(Calendar.MILLISECOND, 999)
+
+        SimpleDateFormat fullDisp = new SimpleDateFormat('dd MMM yyyy')
+        SimpleDateFormat shortDisp = new SimpleDateFormat('dd MMM')
+        String normFrom = isoFmt.format(fromDay)
+        String normTo = isoFmt.format(toDay)
+        String dateChipLabel = (normFrom == normTo)
+            ? fullDisp.format(fromDay)
+            : "${shortDisp.format(fromDay)} - ${shortDisp.format(toDay)}"
+
+        return [
+            todayDateStr: todayStr,
+            currentDateDisplay: currentDateDisplay,
+            dateChipLabel: dateChipLabel,
+            fromDateStr: normFrom,
+            toDateStr: normTo,
+            fromStart: startCal.time,
+            toEnd: endCal.time
+        ]
+    }
+
+    private Date parseIsoDay(String raw, SimpleDateFormat isoFmt) {
+        String trimmed = raw?.trim()
+        if (!trimmed) return null
+        try {
+            return isoFmt.parse(trimmed)
+        } catch (Exception ignored) {
+            return null
         }
-        return []
+    }
+
+    private List<JobOrder> fetchJobOrdersForAccount(def account, boolean isAdmin, Date fromStart, Date toEnd) {
+        if (!isAdmin && !(account instanceof User)) {
+            return []
+        }
+        return JobOrder.createCriteria().list {
+            if (!isAdmin) {
+                eq('createdBy', account as User)
+            }
+            ge('dateCreated', fromStart)
+            le('dateCreated', toEnd)
+            order('dateCreated', 'desc')
+            order('id', 'desc')
+        } as List<JobOrder>
     }
 
     private boolean canAccessJobOrder(def account, JobOrder jobOrder) {

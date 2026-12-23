@@ -44,8 +44,8 @@
             font-family: var(--font-sans);
             background: var(--sky-bg);
             color: var(--text-dark);
-            min-height: 100vh;
-            overflow-x: clip;
+            height: 100vh;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             -webkit-font-smoothing: antialiased;
@@ -62,6 +62,7 @@
             top: 0;
             z-index: 60;
             min-height: 68px;
+            flex-shrink: 0;
             background: rgba(255, 255, 255, 0.92);
             backdrop-filter: blur(14px) saturate(160%);
             -webkit-backdrop-filter: blur(14px) saturate(160%);
@@ -336,9 +337,10 @@
         }
 
         .app-shell {
-            flex: 1;
+            flex: 1 1 auto;
             display: flex;
             min-height: 0;
+            overflow: hidden;
         }
         .sidebar {
             width: 215px;
@@ -346,6 +348,7 @@
             background: linear-gradient(180deg, #0b2e6b 0%, #071e49 100%);
             color: #dbeafe;
             padding: 16px 0;
+            overflow-y: auto;
             box-shadow: 4px 0 18px rgba(7, 30, 73, 0.14);
         }
         .sidebar-menu { list-style: none; padding: 0; margin: 0; }
@@ -372,12 +375,14 @@
         .sidebar-item a.active i { color: #ffffff; }
 
         .main-canvas {
-            flex: 1;
-            padding: 24px 26px 28px;
+            flex: 1 1 auto;
+            padding: 20px 24px 20px;
             min-width: 0;
+            min-height: 0;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
         }
 
         .flash-banner {
@@ -446,14 +451,17 @@
             box-shadow: 0 6px 18px -10px rgba(15, 23, 42, 0.1);
         }
         .jo-main-card {
-            flex: 1;
+            flex: 1 1 auto;
             width: 100%;
+            min-height: 0;
             display: flex;
             flex-direction: column;
             background: #ffffff;
         }
         .jo-main-card > .info-card-body {
-            flex: 1;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
             display: flex;
             flex-direction: column;
             background: #ffffff;
@@ -488,6 +496,9 @@
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
+            flex-shrink: 0;
+            position: relative;
+            z-index: 5;
         }
         .jobs-title-group {
             display: inline-flex;
@@ -518,9 +529,9 @@
             min-width: 0;
         }
         .jobs-header-controls .hdr-search-wrap {
-            flex: 1 1 180px;
-            max-width: 250px;
-            min-width: 150px;
+            flex: 1 1 165px;
+            max-width: 215px;
+            min-width: 140px;
         }
         .jobs-header-controls .hdr-search-input {
             width: 100%;
@@ -1221,6 +1232,114 @@
         .btn-reset-filters:disabled {
             display: none;
         }
+        .hdr-date-wrap {
+            position: relative;
+            flex-shrink: 0;
+        }
+        .hdr-date-chip {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.28);
+            background: rgba(255, 255, 255, 0.16);
+            color: #ffffff;
+            font-family: inherit;
+            font-size: 12px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+        .hdr-date-chip:hover,
+        .hdr-date-wrap.open .hdr-date-chip {
+            background: rgba(255, 255, 255, 0.26);
+            border-color: rgba(255, 255, 255, 0.65);
+        }
+        .hdr-date-popover {
+            position: absolute;
+            top: calc(100% + 7px);
+            right: 0;
+            width: min(268px, calc(100vw - 28px));
+            background: #ffffff;
+            border: 1px solid #cbd9ee;
+            border-radius: 14px;
+            box-shadow: 0 22px 46px -12px rgba(11, 46, 107, 0.28), 0 4px 12px -2px rgba(11, 46, 107, 0.08);
+            padding: 12px 13px;
+            display: none;
+            opacity: 0;
+            pointer-events: none;
+            transform: translateY(-4px) scale(0.97);
+            transform-origin: top right;
+            transition: opacity 0.18s var(--ease-fluid), transform 0.22s var(--ease-fluid);
+            z-index: 235;
+        }
+        .hdr-date-wrap.open .hdr-date-popover {
+            display: block;
+            opacity: 1;
+            pointer-events: auto;
+            transform: translateY(0) scale(1);
+        }
+        .hdr-date-pop-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 10px;
+            padding-bottom: 7px;
+            border-bottom: 1px solid #eef3fb;
+        }
+        .hdr-date-pop-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--navy-900);
+        }
+        .hdr-date-today-btn {
+            border: none;
+            background: #eef4fc;
+            color: var(--blue-600);
+            border-radius: 999px;
+            padding: 3px 9px;
+            font-size: 11px;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .hdr-date-today-btn:hover {
+            background: #dcebff;
+        }
+        .hdr-date-fields {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .hdr-date-field-row {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+        .hdr-date-field-row label {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--slate-600);
+        }
+        .hdr-pop-date-input {
+            height: 34px;
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            font-weight: 600;
+            color: var(--navy-900);
+        }
+        .hdr-date-pop-foot {
+            margin-top: 10px;
+            padding-top: 9px;
+            border-top: 1px dashed #dce6f5;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 7px;
+        }
 
         /* Custom Website-Styled Dropdown Component */
         .eos-select {
@@ -1481,14 +1600,19 @@
         /* Expandable Job Order Details List */
         .jo-orders-shell {
             width: 100%;
+            flex: 1 1 auto;
+            min-height: 0;
+            display: flex;
+            flex-direction: column;
             overflow-x: auto;
+            overflow-y: hidden;
         }
         .jo-list-head {
             display: grid;
-            grid-template-columns: 74px minmax(150px, 1.15fr) minmax(115px, 0.9fr) minmax(150px, 1.15fr) minmax(130px, 1fr) minmax(150px, 0.95fr);
+            grid-template-columns: 64px minmax(155px, 1.1fr) minmax(160px, 1.2fr) minmax(130px, 0.95fr) minmax(120px, 0.85fr) minmax(145px, 0.9fr);
             gap: 12px;
             align-items: center;
-            padding: 13px 22px;
+            padding: 13px 44px 13px 38px;
             background: #f8fbff;
             border-bottom: 1.5px solid #cbd9ee;
             font-size: 12px;
@@ -1497,10 +1621,11 @@
             text-transform: uppercase;
             letter-spacing: 0.04em;
             min-width: 780px;
+            flex-shrink: 0;
         }
         .jo-list-head > span:last-child {
             text-align: right;
-            padding-right: 26px;
+            padding-right: 24px;
         }
         .jo-orders-list {
             display: flex;
@@ -1508,8 +1633,26 @@
             gap: 10px;
             padding: 14px 18px 18px;
             min-width: 780px;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow-y: auto;
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;
+            scrollbar-color: #93b8f3 #eef4fc;
+        }
+        .jo-orders-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .jo-orders-list::-webkit-scrollbar-track {
+            background: #eef4fc;
+            border-radius: 999px;
+        }
+        .jo-orders-list::-webkit-scrollbar-thumb {
+            background: #93b8f3;
+            border-radius: 999px;
         }
         .jo-order-card {
+            flex: 0 0 auto;
             background: #ffffff;
             border: 1.5px solid #dce6f5;
             border-radius: 16px;
@@ -1528,7 +1671,7 @@
         .jo-order-summary {
             width: 100%;
             display: grid;
-            grid-template-columns: 74px minmax(150px, 1.15fr) minmax(115px, 0.9fr) minmax(150px, 1.15fr) minmax(130px, 1fr) minmax(150px, 0.95fr);
+            grid-template-columns: 64px minmax(155px, 1.1fr) minmax(160px, 1.2fr) minmax(130px, 0.95fr) minmax(120px, 0.85fr) minmax(145px, 0.9fr);
             gap: 12px;
             align-items: center;
             padding: 13px 18px;
@@ -1623,7 +1766,10 @@
         /* Expandable Transaction Item Table (Sketch 2) */
         .jo-txn-items-wrap {
             width: 100%;
-            overflow-x: auto;
+            max-height: 290px;
+            overflow: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #93b8f3 transparent;
         }
         .jo-txn-items-table {
             width: 100%;
@@ -1641,6 +1787,10 @@
             padding: 8px 10px;
             border-bottom: 1.5px solid #e2ebf8;
             background: #ffffff;
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            white-space: nowrap;
         }
         .jo-txn-items-table td {
             padding: 9px 10px;
@@ -1649,6 +1799,9 @@
             border-bottom: 1px dashed #e2ebf8;
             vertical-align: middle;
         }
+        .jo-txn-items-table td.mono {
+            white-space: nowrap;
+        }
         .jo-txn-items-table tbody tr:last-child td {
             border-bottom: none;
         }
@@ -1656,12 +1809,24 @@
         /* Add Job Details Modal (Sketch 1) */
         .ajd-dialog {
             max-width: 920px;
+            max-height: calc(100vh - 28px);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        #addJobDetailsForm {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
         }
         .ajd-customer-bar {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 10px 14px;
             margin-bottom: 12px;
+            flex-shrink: 0;
         }
         .ajd-box {
             border: 1.5px solid #cbd9ee;
@@ -1671,6 +1836,9 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: hidden;
         }
         .ajd-box-head {
             display: flex;
@@ -1678,6 +1846,7 @@
             justify-content: space-between;
             gap: 10px;
             flex-wrap: wrap;
+            flex-shrink: 0;
         }
         .ajd-box-title {
             display: inline-flex;
@@ -1724,35 +1893,42 @@
             display: flex;
             flex-direction: column;
             gap: 10px;
-            max-height: 360px;
+            flex: 1 1 auto;
+            min-height: 170px;
+            max-height: min(320px, 42vh);
             overflow-y: auto;
+            overflow-x: hidden;
+            padding-right: 4px;
+            scrollbar-width: thin;
+            scrollbar-color: #93b8f3 #eef4fc;
+        }
+        .ajd-cart-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        .ajd-cart-list::-webkit-scrollbar-track {
+            background: #eef4fc;
+            border-radius: 999px;
+        }
+        .ajd-cart-list::-webkit-scrollbar-thumb {
+            background: #93b8f3;
+            border-radius: 999px;
         }
         .ajd-item-card {
+            flex: 0 0 auto;
             background: #ffffff;
             border: 1.5px solid #dce6f5;
             border-radius: 12px;
             overflow: hidden;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .ajd-item-card.is-expanded {
-            border-color: var(--blue-600);
-            box-shadow: 0 8px 18px -10px rgba(18, 84, 196, 0.22);
         }
         .ajd-item-summary {
             width: 100%;
-            border: none;
             background: #ffffff;
             padding: 10px 14px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            cursor: pointer;
-            font-family: inherit;
             text-align: left;
-        }
-        .ajd-item-summary:hover {
-            background: #f8fbff;
         }
         .ajd-item-sum-left {
             display: flex;
@@ -1800,27 +1976,17 @@
             font-size: 13px;
             font-weight: 800;
             color: var(--navy-900);
-        }
-        .ajd-chevron {
-            color: var(--slate-500);
-            font-size: 13px;
-            transition: transform 0.2s var(--ease-fluid), color 0.2s ease;
-        }
-        .ajd-item-card.is-expanded .ajd-chevron {
-            transform: rotate(180deg);
-            color: var(--blue-600);
+            min-width: 84px;
+            text-align: right;
         }
         .ajd-item-body {
-            display: none;
+            display: grid;
             border-top: 1px dashed #dce6f5;
             background: #fcfdff;
             padding: 11px 14px;
-            grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto;
+            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) 92px;
             gap: 12px 16px;
             align-items: start;
-        }
-        .ajd-item-card.is-expanded .ajd-item-body {
-            display: grid;
         }
         .ajd-col {
             display: flex;
@@ -1860,6 +2026,10 @@
             gap: 6px;
             justify-content: center;
         }
+        .ajd-col-actions .btn-mini {
+            width: 100%;
+            justify-content: center;
+        }
         .ajd-totals-bar {
             margin-top: 10px;
             border: 1.5px solid #93b8f3;
@@ -1871,6 +2041,11 @@
             justify-content: space-between;
             gap: 12px;
             flex-wrap: wrap;
+            flex-shrink: 0;
+        }
+        .ajd-dialog .approval-card-header,
+        #addJobDetailsForm .form-footer-actions {
+            flex-shrink: 0;
         }
         @media (max-width: 720px) {
             .ajd-customer-bar,
@@ -1887,6 +2062,9 @@
             .ajd-col-actions {
                 flex-direction: row;
                 justify-content: flex-end;
+            }
+            .ajd-col-actions .btn-mini {
+                width: auto;
             }
         }
 
@@ -1907,9 +2085,13 @@
             justify-content: space-between;
             flex-wrap: wrap;
             gap: 10px;
+            flex-shrink: 0;
         }
 
         @media (max-width: 900px) {
+            body { height: auto; min-height: 100vh; overflow-y: auto; overflow-x: clip; }
+            .app-shell, .main-canvas, .jo-main-card > .info-card-body, .jo-orders-shell { overflow: visible; }
+            .jo-orders-list { max-height: 65vh; }
             .mobile-nav-toggle { display: inline-flex; }
             .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
             .biz-search-wrap { flex: 1 1 100%; width: 100%; max-width: 100%; }
@@ -2061,7 +2243,7 @@
                     </button>
                     <div class="jobs-title-group">
                         <h1>Job Orders</h1>
-                        <span class="count-badge" id="jobCountBadge" title="Job orders count">${jobOrders?.size() ?: 0}</span>
+                        <span class="count-badge" id="jobCountBadge" title="Job orders count">${transactionGroups?.size() ?: 0}</span>
                     </div>
                 </div>
                 <div class="jobs-header-controls">
@@ -2071,6 +2253,33 @@
                             <input type="text" id="jobSearchFilter" class="hdr-search-input" placeholder="Search Job, Customer, Mobile..." autocomplete="off" aria-autocomplete="list" aria-controls="jobSearchSuggestions" aria-expanded="false"/>
                             <button type="button" id="jobSearchClearBtn" class="hdr-search-clear" aria-label="Clear search">&times;</button>
                             <div class="hdr-search-suggest-menu" id="jobSearchSuggestions" role="listbox"></div>
+                        </div>
+                        <div class="hdr-date-wrap" id="jobDateRangeWrap">
+                            <button type="button" id="jobCurrentDateChip" class="hdr-date-chip" aria-haspopup="true" aria-expanded="false" title="Click to select From – To date" onclick="toggleDateRangeMenu(event)">
+                                <i class="bi bi-calendar-event"></i>
+                                <span>${dateChipLabel}</span>
+                                <i class="bi bi-chevron-down" style="font-size:10px; opacity:0.85;"></i>
+                            </button>
+                            <div class="hdr-date-popover" id="jobDateRangeMenu" role="dialog" aria-label="Filter by date range" onclick="event.stopPropagation();">
+                                <div class="hdr-date-pop-head">
+                                    <span class="hdr-date-pop-title">Select Date Range</span>
+                                    <button type="button" class="hdr-date-today-btn" onclick="resetJobDateRangeToToday()">Today</button>
+                                </div>
+                                <div class="hdr-date-fields">
+                                    <div class="hdr-date-field-row">
+                                        <label for="jobFromDateFilter">From Date</label>
+                                        <input type="date" id="jobFromDateFilter" class="form-control hdr-pop-date-input" value="${fromDateStr}"/>
+                                    </div>
+                                    <div class="hdr-date-field-row">
+                                        <label for="jobToDateFilter">To Date</label>
+                                        <input type="date" id="jobToDateFilter" class="form-control hdr-pop-date-input" value="${toDateStr}"/>
+                                    </div>
+                                </div>
+                                <div class="hdr-date-pop-foot">
+                                    <button type="button" class="btn-cancel" style="padding:5px 11px; font-size:12px;" onclick="closeDateRangeMenu()">Cancel</button>
+                                    <button type="button" class="btn-save-job" style="padding:5px 13px; font-size:12px;" onclick="navigateWithDateRange()">Apply</button>
+                                </div>
+                            </div>
                         </div>
                         <select id="jobBusinessFilter" class="eos-enhance-select" aria-label="Filter by business type">
                             <option value="ALL" selected>All Types</option>
@@ -2099,9 +2308,9 @@
                     <div class="jo-list-head" aria-hidden="true">
                         <span>S.NO</span>
                         <span>Transaction Number</span>
-                        <span>Paid Amount</span>
                         <span>Customer Name</span>
                         <span>Contact Number</span>
+                        <span>Paid Amount</span>
                         <span>Status</span>
                     </div>
                     <g:if test="${transactionGroups}">
@@ -2127,14 +2336,14 @@
                                                 </g:if>
                                             </span>
                                         </span>
-                                        <span class="mono" style="font-weight:800; font-size:13.5px; color:var(--navy-900);">
-                                            &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
-                                        </span>
                                         <span style="font-weight:600; font-size:13px; color:var(--slate-900); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
                                             ${txn.customerName ?: 'Walk-in Customer'}
                                         </span>
                                         <span class="mono" style="font-size:12.5px; color:var(--slate-600);">
                                             ${txn.customerMobile ?: '-'}
+                                        </span>
+                                        <span class="mono" style="font-weight:800; font-size:13.5px; color:var(--navy-900);">
+                                            &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
                                         </span>
                                         <span class="jo-status-cell">
                                             <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus?.replace('_', ' ')}</span>
@@ -2281,7 +2490,7 @@
 
             <div class="ajd-totals-bar">
                 <div style="display:flex; align-items:center; gap:12px;">
-                    <span class="jo-grand-label">Total Payable (<span id="ajdSummaryCount">0</span> jobs)</span>
+                    <span class="jo-grand-label">Total Payable</span>
                 </div>
                 <span class="jo-grand-val" id="ajdGrandTotalVal">&#8377;0.00</span>
             </div>
@@ -2531,7 +2740,6 @@
     var selectorMode = 'cart'; // 'cart' | 'direct-edit'
     var editingCartIndex = -1;
     var pendingJobCart = [];
-    var ajdExpandedMap = {};
     var lastCalculatedSummary = null;
     var TXN_EDIT_MAP = {};
     (function loadTxnEditMap() {
@@ -2587,19 +2795,11 @@
                 });
 
                 if (!listEl) return;
-                var isExpanded = !!ajdExpandedMap[idx];
                 var card = document.createElement('div');
-                card.className = 'ajd-item-card' + (isExpanded ? ' is-expanded' : '');
+                card.className = 'ajd-item-card';
 
-                var summaryBtn = document.createElement('button');
-                summaryBtn.type = 'button';
-                summaryBtn.className = 'ajd-item-summary';
-                summaryBtn.setAttribute('aria-expanded', isExpanded ? 'true' : 'false');
-                summaryBtn.addEventListener('click', function() {
-                    ajdExpandedMap[idx] = !card.classList.contains('is-expanded');
-                    card.classList.toggle('is-expanded', ajdExpandedMap[idx]);
-                    summaryBtn.setAttribute('aria-expanded', ajdExpandedMap[idx] ? 'true' : 'false');
-                });
+                var summaryHead = document.createElement('div');
+                summaryHead.className = 'ajd-item-summary';
 
                 var sumLeft = document.createElement('div');
                 sumLeft.className = 'ajd-item-sum-left';
@@ -2625,22 +2825,17 @@
                 var totSpan = document.createElement('span');
                 totSpan.className = 'ajd-item-total';
                 totSpan.textContent = fmtRupee(item.grandTotal || 0);
-                var chev = document.createElement('i');
-                chev.className = 'bi bi-chevron-down ajd-chevron';
                 sumRight.appendChild(qtySpan);
                 sumRight.appendChild(totSpan);
-                sumRight.appendChild(chev);
 
-                summaryBtn.appendChild(sumLeft);
-                summaryBtn.appendChild(sumRight);
+                summaryHead.appendChild(sumLeft);
+                summaryHead.appendChild(sumRight);
 
                 var body = document.createElement('div');
                 body.className = 'ajd-item-body';
 
                 var col1 = document.createElement('div');
                 col1.className = 'ajd-col';
-                col1.appendChild(createAjdKv('Business Type', item.businessLabel || item.businessType, false));
-                col1.appendChild(createAjdKv('Job Name', item.serviceName || '', false));
                 col1.appendChild(createAjdKv('Source Type', item.sourceDisplay || 'Insource', false));
                 col1.appendChild(createAjdKv('Party Name', item.partyDisplay || '-', false));
                 col1.appendChild(createAjdKv('Party Charge', fmtRupee(item.partyCharge || 0), true));
@@ -2678,7 +2873,7 @@
                 body.appendChild(col2);
                 body.appendChild(col3);
 
-                card.appendChild(summaryBtn);
+                card.appendChild(summaryHead);
                 card.appendChild(body);
                 listEl.appendChild(card);
             })(pendingJobCart[i], i);
@@ -2696,14 +2891,6 @@
     function removeCartJob(idx) {
         if (idx >= 0 && idx < pendingJobCart.length) {
             pendingJobCart.splice(idx, 1);
-            var nextExpanded = {};
-            for (var k in ajdExpandedMap) {
-                if (!Object.prototype.hasOwnProperty.call(ajdExpandedMap, k)) continue;
-                var ki = parseInt(k, 10);
-                if (ki < idx) nextExpanded[ki] = ajdExpandedMap[k];
-                else if (ki > idx) nextExpanded[ki - 1] = ajdExpandedMap[k];
-            }
-            ajdExpandedMap = nextExpanded;
             renderAjdCart();
         }
     }
@@ -2711,7 +2898,6 @@
     function openAddJobDetailsModal(reset) {
         if (reset) {
             pendingJobCart = [];
-            ajdExpandedMap = {};
             var txnInp = document.getElementById('ajdTransactionNumberInput');
             var titleEl = document.getElementById('addJobDetailsTitle');
             var custInp = document.getElementById('ajdCustomerName');
@@ -2728,7 +2914,6 @@
     function openEditTransactionModal(btnEl) {
         if (!btnEl) return;
         var txnNo = (btnEl.dataset.txnNo || '').trim();
-        var focusId = btnEl.dataset.id ? String(btnEl.dataset.id) : '';
         var txnData = TXN_EDIT_MAP[txnNo];
         if (!txnData || !Array.isArray(txnData.items) || txnData.items.length === 0) {
             openEditJobOrderModal(btnEl);
@@ -2750,16 +2935,8 @@
         if (mobInp) mobInp.value = txnData.customerMobile || '';
 
         pendingJobCart = [];
-        ajdExpandedMap = {};
         for (var i = 0; i < txnData.items.length; i++) {
-            var src = txnData.items[i];
-            pendingJobCart.push(Object.assign({}, src));
-            if (focusId && String(src.id) === focusId) {
-                ajdExpandedMap[i] = true;
-            }
-        }
-        if (Object.keys(ajdExpandedMap).length === 0 && pendingJobCart.length > 0) {
-            ajdExpandedMap[0] = true;
+            pendingJobCart.push(Object.assign({}, txnData.items[i]));
         }
         renderAjdCart();
         toggleAddJobDetailsModal(true);
@@ -3014,6 +3191,7 @@
                 totalTax: s.totalTax || 0,
                 grandTotal: s.grandTotal || 0
             };
+            var isNewAppend = (editingCartIndex < 0);
             if (editingCartIndex >= 0 && editingCartIndex < pendingJobCart.length) {
                 pendingJobCart[editingCartIndex] = entry;
             } else {
@@ -3021,6 +3199,10 @@
             }
             editingCartIndex = -1;
             renderAjdCart();
+            if (isNewAppend) {
+                var ajdList = document.getElementById('ajdCartList');
+                if (ajdList) ajdList.scrollTop = ajdList.scrollHeight;
+            }
             toggleJobOrderForm(false);
         });
     }
@@ -3826,10 +4008,20 @@
                 { kind: 'Customer', value: customer, sub: (jobNo ? jobNo + ' • ' : '') + rowService },
                 { kind: 'Job No', value: jobNo, sub: (customer ? customer + ' • ' : '') + rowService },
                 { kind: 'Mobile', value: mobile, sub: customer + (jobNo ? ' • ' + jobNo : '') },
-                { kind: 'Service', value: rowService, sub: bizLabel || 'Service' },
-                { kind: 'Type', value: bizLabel, sub: 'Business Type' },
                 { kind: 'Sheet', value: paperSize, sub: rowService }
             ];
+            var svcParts = rowService ? rowService.split(/\s*,\s*/) : [];
+            for (var sp = 0; sp < svcParts.length; sp++) {
+                if (svcParts[sp]) {
+                    fields.push({ kind: 'Service', value: svcParts[sp], sub: (jobNo ? jobNo + ' • ' : '') + customer });
+                }
+            }
+            var bizParts = bizLabel ? bizLabel.split(/\s*,\s*/) : [];
+            for (var bp = 0; bp < bizParts.length; bp++) {
+                if (bizParts[bp]) {
+                    fields.push({ kind: 'Type', value: bizParts[bp], sub: 'Business Type' });
+                }
+            }
 
             for (var f = 0; f < fields.length; f++) {
                 var fld = fields[f];
@@ -3847,8 +4039,12 @@
                         sub: fld.sub,
                         score: score,
                         count: 0,
+                        txnNumbers: [],
                         statuses: { PENDING: 0, IN_PROGRESS: 0, COMPLETED: 0 }
                     };
+                }
+                if (jobNo && map[key].txnNumbers.indexOf(jobNo) === -1) {
+                    map[key].txnNumbers.push(jobNo);
                 }
                 map[key].count++;
                 map[key].statuses[rowStatus] = (map[key].statuses[rowStatus] || 0) + 1;
@@ -3881,11 +4077,26 @@
         }
     }
 
-    function selectJobSuggestion(value) {
+    function selectJobSuggestion(value, item) {
         if (!searchInput) return;
         searchInput.value = value;
         closeJobSearchSuggestions();
         applyJobFilters();
+        var targetTxns = (item && Array.isArray(item.txnNumbers)) ? item.txnNumbers : null;
+        var firstOpened = null;
+        for (var r = 0; r < jobRows.length; r++) {
+            var row = jobRows[r];
+            if (row.style.display === 'none') continue;
+            var rowTxn = row.getAttribute('data-job-number') || '';
+            if (targetTxns && targetTxns.length > 0 && targetTxns.indexOf(rowTxn) === -1) continue;
+            row.classList.add('is-expanded');
+            var trig = row.querySelector('.jo-order-summary');
+            if (trig) trig.setAttribute('aria-expanded', 'true');
+            if (!firstOpened) firstOpened = row;
+        }
+        if (firstOpened && typeof firstOpened.scrollIntoView === 'function') {
+            firstOpened.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
     }
 
     function renderJobSearchSuggestions() {
@@ -3901,6 +4112,7 @@
         }
 
         closeAllEosSelects();
+        if (typeof closeDateRangeMenu === 'function') closeDateRangeMenu();
         if (typeof window.closeNotifMenu === 'function') window.closeNotifMenu();
         if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
 
@@ -3983,7 +4195,7 @@
                     btn.addEventListener('click', function(e) {
                         e.preventDefault();
                         e.stopPropagation();
-                        selectJobSuggestion(item.value);
+                        selectJobSuggestion(item.value, item);
                     });
                     jobSearchSuggestions.appendChild(btn);
                 })(items[i]);
@@ -4001,18 +4213,78 @@
         }
     }
 
+    var TODAY_DATE_STR = '${todayDateStr ?: ""}';
+    var JOB_ORDER_INDEX_URL = '${createLink(controller: "jobOrder", action: "index")}';
+    var dateRangeWrapEl = document.getElementById('jobDateRangeWrap');
+    var dateChipBtnEl = document.getElementById('jobCurrentDateChip');
+    var fromDateInput = document.getElementById('jobFromDateFilter');
+    var toDateInput = document.getElementById('jobToDateFilter');
+
+    function closeDateRangeMenu() {
+        if (dateRangeWrapEl) dateRangeWrapEl.classList.remove('open');
+        if (dateChipBtnEl) dateChipBtnEl.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleDateRangeMenu(e) {
+        if (e) e.stopPropagation();
+        if (!dateRangeWrapEl) return;
+        closeAllEosSelects();
+        if (typeof window.closeJobSearchSuggestions === 'function') window.closeJobSearchSuggestions();
+        var willOpen = !dateRangeWrapEl.classList.contains('open');
+        dateRangeWrapEl.classList.toggle('open', willOpen);
+        if (dateChipBtnEl) dateChipBtnEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+    }
+
+    function resetJobDateRangeToToday() {
+        window.location.href = JOB_ORDER_INDEX_URL;
+    }
+
+    function navigateWithDateRange() {
+        var fVal = fromDateInput ? (fromDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+        var tVal = toDateInput ? (toDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+        if (fVal && tVal && fVal > tVal) {
+            var tmp = fVal;
+            fVal = tVal;
+            tVal = tmp;
+        }
+        var qs = [];
+        if (fVal) qs.push('fromDate=' + encodeURIComponent(fVal));
+        if (tVal) qs.push('toDate=' + encodeURIComponent(tVal));
+        var bizVal = businessSelect ? businessSelect.value : 'ALL';
+        var stVal = statusSelect ? statusSelect.value : 'ALL';
+        var qVal = searchInput ? searchInput.value.trim() : '';
+        if (bizVal && bizVal !== 'ALL') qs.push('biz=' + encodeURIComponent(bizVal));
+        if (stVal && stVal !== 'ALL') qs.push('status=' + encodeURIComponent(stVal));
+        if (qVal) qs.push('q=' + encodeURIComponent(qVal));
+        window.location.href = JOB_ORDER_INDEX_URL + (qs.length ? ('?' + qs.join('&')) : '');
+    }
+
+    document.addEventListener('click', function(e) {
+        if (dateRangeWrapEl && !dateRangeWrapEl.contains(e.target)) {
+            closeDateRangeMenu();
+        }
+    });
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') {
+            closeDateRangeMenu();
+        }
+    });
+
     function applyJobFilters() {
         var bizType = businessSelect ? businessSelect.value : 'ALL';
         var status = statusSelect ? statusSelect.value : 'ALL';
         var rawQuery = searchInput ? searchInput.value : '';
         var query = rawQuery.trim().toLowerCase();
+        var fVal = fromDateInput ? (fromDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+        var tVal = toDateInput ? (toDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+        var hasCustomDate = (fVal !== TODAY_DATE_STR) || (tVal !== TODAY_DATE_STR);
         var isFiltered = bizType !== 'ALL' || status !== 'ALL' || query.length > 0;
 
         if (jobSearchClearBtn) {
             jobSearchClearBtn.classList.toggle('show', rawQuery.length > 0);
         }
         if (clearFiltersBtn) {
-            clearFiltersBtn.disabled = !isFiltered;
+            clearFiltersBtn.disabled = !(isFiltered || hasCustomDate);
         }
 
         var visibleCount = 0;
@@ -4108,6 +4380,12 @@
     });
     if (clearFiltersBtn) {
         clearFiltersBtn.addEventListener('click', function() {
+            var fVal = fromDateInput ? (fromDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+            var tVal = toDateInput ? (toDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
+            if (fVal !== TODAY_DATE_STR || tVal !== TODAY_DATE_STR) {
+                resetJobDateRangeToToday();
+                return;
+            }
             if (businessSelect) {
                 businessSelect.value = 'ALL';
                 businessSelect.dispatchEvent(new Event('change', { bubbles: true }));
@@ -4121,6 +4399,30 @@
             applyJobFilters();
         });
     }
+
+    (function restoreQueryFiltersOnLoad() {
+        if (typeof URLSearchParams === 'undefined') return;
+        var sp = new URLSearchParams(window.location.search || '');
+        var restored = false;
+        var bParam = sp.get('biz');
+        if (bParam && businessSelect) {
+            businessSelect.value = bParam;
+            businessSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            restored = true;
+        }
+        var sParam = sp.get('status');
+        if (sParam && statusSelect) {
+            statusSelect.value = sParam;
+            statusSelect.dispatchEvent(new Event('change', { bubbles: true }));
+            restored = true;
+        }
+        var qParam = sp.get('q');
+        if (qParam && searchInput) {
+            searchInput.value = qParam;
+            restored = true;
+        }
+        applyJobFilters();
+    })();
 
     var sidebarToggleBtn = document.getElementById('sidebarToggleBtn');
     var appSidebar = document.getElementById('appSidebar');

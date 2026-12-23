@@ -21,6 +21,12 @@ class JobOrderController {
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
         List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels)
+        Map jobSummaryStats = [
+            completedCount: (transactionGroups.sum { (it.completedCount ?: 0) as int } ?: 0),
+            pendingCount: (transactionGroups.sum { (it.pendingCount ?: 0) as int } ?: 0),
+            paidAmount: ((transactionGroups.sum { (it.paidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP),
+            unpaidAmount: ((transactionGroups.sum { (it.unpaidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+        ]
         Map<String, Map> transactionEditMap = buildTransactionEditMap(transactionGroups, businessTypes, allBusinessLabels)
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
         String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
@@ -40,6 +46,7 @@ class JobOrderController {
             roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer'),
             jobOrders: jobOrders,
             transactionGroups: transactionGroups,
+            jobSummaryStats: jobSummaryStats,
             transactionEditMapJson: (transactionEditMap as JSON).toString(),
             todayDateStr: dateRange.todayDateStr,
             currentDateDisplay: dateRange.currentDateDisplay,
@@ -618,12 +625,25 @@ class JobOrderController {
         List<Map> result = []
         grouped.each { String txnNo, List<JobOrder> items ->
             BigDecimal totalPaid = 0.00G
+            BigDecimal grpPaidAmt = 0.00G
+            BigDecimal grpUnpaidAmt = 0.00G
+            int grpCompleted = 0
+            int grpPending = 0
             String custName = null
             String custMobile = null
             List<String> bizCodes = []
             List<String> bizLabels = []
             items.each { JobOrder it ->
-                totalPaid += (it.feeAmount ?: 0.00G)
+                BigDecimal amt = (it.feeAmount ?: 0.00G)
+                totalPaid += amt
+                String st = (it.status ?: 'PENDING').toUpperCase()
+                if (st == 'COMPLETED') {
+                    grpCompleted++
+                    grpPaidAmt += amt
+                } else if (st == 'PENDING' || st == 'IN_PROGRESS') {
+                    grpPending++
+                    grpUnpaidAmt += amt
+                }
                 if (!custName && it.customerName?.trim()) custName = it.customerName.trim()
                 if (!custMobile && it.customerMobile?.trim()) custMobile = it.customerMobile.trim()
                 String code = it.businessType ?: 'E_SEVAI'
@@ -638,6 +658,10 @@ class JobOrderController {
             result << [
                 transactionNumber: txnNo,
                 totalPaidAmount: totalPaid.setScale(2, RoundingMode.HALF_UP),
+                completedCount: grpCompleted,
+                pendingCount: grpPending,
+                paidAmount: grpPaidAmt.setScale(2, RoundingMode.HALF_UP),
+                unpaidAmount: grpUnpaidAmt.setScale(2, RoundingMode.HALF_UP),
                 customerName: custName ?: 'Walk-in Customer',
                 customerMobile: custMobile ?: '',
                 dateCreated: items[0]?.dateCreated,

@@ -489,13 +489,13 @@
         .jobs-unified-header {
             background: linear-gradient(125deg, #0b2e6b 0%, #144eb0 58%, #1a66db 100%);
             color: #ffffff;
-            padding: 13px 20px;
+            padding: 12px 18px;
             border-radius: 15px 15px 0 0;
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 12px;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
             flex-shrink: 0;
             position: relative;
             z-index: 5;
@@ -517,21 +517,29 @@
             display: flex;
             align-items: center;
             justify-content: flex-end;
-            gap: 10px;
+            gap: 8px;
             flex: 1 1 auto;
             min-width: 0;
-            flex-wrap: wrap;
+            flex-wrap: nowrap;
         }
         .jobs-header-controls .hdr-filter-bar {
             flex: 1 1 auto;
             justify-content: flex-end;
-            gap: 8px;
+            gap: 7px;
             min-width: 0;
+            flex-wrap: nowrap;
         }
         .jobs-header-controls .hdr-search-wrap {
-            flex: 1 1 165px;
-            max-width: 215px;
-            min-width: 140px;
+            flex: 1 1 155px;
+            max-width: 205px;
+            min-width: 125px;
+        }
+        @media (max-width: 1180px) {
+            .jobs-unified-header,
+            .jobs-header-controls,
+            .jobs-header-controls .hdr-filter-bar {
+                flex-wrap: wrap;
+            }
         }
         .jobs-header-controls .hdr-search-input {
             width: 100%;
@@ -1558,10 +1566,14 @@
         .status-pill {
             display: inline-flex;
             align-items: center;
+            justify-content: center;
             padding: 3px 10px;
             border-radius: 999px;
             font-size: 11px;
             font-weight: 700;
+            min-width: 96px;
+            text-align: center;
+            white-space: nowrap;
         }
         .status-pill.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
         .status-pill.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
@@ -1612,10 +1624,10 @@
             grid-template-columns: 64px minmax(155px, 1.1fr) minmax(160px, 1.2fr) minmax(130px, 0.95fr) minmax(120px, 0.85fr) minmax(145px, 0.9fr);
             gap: 12px;
             align-items: center;
-            padding: 13px 44px 13px 38px;
+            padding: 12px 44px 12px 38px;
             background: #f8fbff;
             border-bottom: 1.5px solid #cbd9ee;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 800;
             color: var(--navy-900);
             text-transform: uppercase;
@@ -1623,9 +1635,11 @@
             min-width: 780px;
             flex-shrink: 0;
         }
+        .jo-list-head > span {
+            text-align: center;
+        }
         .jo-list-head > span:last-child {
-            text-align: right;
-            padding-right: 24px;
+            padding-right: 22px;
         }
         .jo-orders-list {
             display: flex;
@@ -1664,6 +1678,81 @@
             border-color: #93b8f3;
             box-shadow: 0 8px 20px -10px rgba(18, 84, 196, 0.22);
         }
+
+        /* Bottom Summary Stats Strip */
+        .jo-summary-bar {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+            padding: 11px 18px;
+            background: #f8fbff;
+            border-top: 1.5px solid #cbd9ee;
+            border-radius: 0 0 15px 15px;
+            flex-shrink: 0;
+        }
+        .jo-stat-pill {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            padding: 9px 14px;
+            border-radius: 12px;
+            background: #ffffff;
+            border: 1.5px solid #dce6f5;
+            box-shadow: 0 2px 8px -5px rgba(11, 46, 107, 0.12);
+            min-width: 0;
+        }
+        .jo-stat-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+        }
+        .jo-stat-pill.is-completed { border-color: #a7f3d0; }
+        .jo-stat-pill.is-completed .jo-stat-icon { background: #ecfdf5; color: #059669; }
+        .jo-stat-pill.is-pending { border-color: #fed7aa; }
+        .jo-stat-pill.is-pending .jo-stat-icon { background: #fff7ed; color: #ea580c; }
+        .jo-stat-pill.is-paid { border-color: #bfdbfe; }
+        .jo-stat-pill.is-paid .jo-stat-icon { background: #eff6ff; color: #165bc9; }
+        .jo-stat-pill.is-unpaid { border-color: #fecaca; }
+        .jo-stat-pill.is-unpaid .jo-stat-icon { background: #fef2f2; color: #dc2626; }
+        .jo-stat-meta {
+            display: flex;
+            flex-direction: column;
+            gap: 1px;
+            min-width: 0;
+            flex: 1;
+        }
+        .jo-stat-lbl {
+            font-size: 10.5px;
+            font-weight: 700;
+            color: var(--slate-500);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .jo-stat-val {
+            font-family: var(--font-mono);
+            font-size: 14.5px;
+            font-weight: 800;
+            color: var(--navy-900);
+            line-height: 1.2;
+        }
+        .jo-stat-pill.is-completed .jo-stat-val { color: #047857; }
+        .jo-stat-pill.is-pending .jo-stat-val { color: #c2410c; }
+        .jo-stat-pill.is-paid .jo-stat-val { color: #0b2e6b; }
+        .jo-stat-pill.is-unpaid .jo-stat-val { color: #b91c1c; }
+        @media (max-width: 900px) {
+            .jo-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+        @media (max-width: 520px) {
+            .jo-summary-bar { grid-template-columns: minmax(0, 1fr); }
+        }
         .jo-order-card.is-expanded {
             border-color: var(--blue-600);
             box-shadow: 0 12px 26px -12px rgba(18, 84, 196, 0.26);
@@ -1677,7 +1766,7 @@
             padding: 13px 18px;
             background: transparent;
             border: none;
-            text-align: left;
+            text-align: center;
             font-family: inherit;
             cursor: pointer;
         }
@@ -1690,14 +1779,19 @@
             font-size: 12.5px;
             font-weight: 700;
             color: var(--navy-900);
+            text-align: center;
+            display: block;
         }
         .jo-status-cell {
+            position: relative;
             display: flex;
             align-items: center;
-            justify-content: flex-end;
-            gap: 10px;
+            justify-content: center;
+            padding-right: 22px;
         }
         .jo-expand-chevron {
+            position: absolute;
+            right: 0;
             color: var(--slate-500);
             font-size: 14px;
             transition: transform 0.24s var(--ease-fluid), color 0.2s ease;
@@ -1778,7 +1872,7 @@
             background: #ffffff;
         }
         .jo-txn-items-table th {
-            text-align: left;
+            text-align: center;
             font-size: 11px;
             font-weight: 800;
             text-transform: uppercase;
@@ -1798,9 +1892,22 @@
             color: var(--navy-900);
             border-bottom: 1px dashed #e2ebf8;
             vertical-align: middle;
+            text-align: center;
         }
         .jo-txn-items-table td.mono {
             white-space: nowrap;
+        }
+        .jo-txn-items-table tbody tr:hover td {
+            background: #f8fbff;
+        }
+        .jo-txn-items-table .status-pill {
+            min-width: 88px;
+        }
+        .jo-txn-items-table .row-actions {
+            justify-content: center;
+        }
+        .jo-orders-shell > .empty-state {
+            margin: auto;
         }
         .jo-txn-items-table tbody tr:last-child td {
             border-bottom: none;
@@ -2320,6 +2427,10 @@
                                      data-business="${txn.businessTypes?.join(',') ?: 'E_SEVAI'}"
                                      data-business-label="${txn.businessLabels?.join(', ') ?: 'Job Service'}"
                                      data-status="${txn.overallStatus}"
+                                     data-completed-count="${txn.completedCount ?: 0}"
+                                     data-pending-count="${txn.pendingCount ?: 0}"
+                                     data-paid-amt="${txn.paidAmount ?: 0}"
+                                     data-unpaid-amt="${txn.unpaidAmount ?: 0}"
                                      data-service="${txn.items?.collect { it.serviceName }?.findAll { it }?.unique()?.join(', ') ?: ''}"
                                      data-job-number="${txn.transactionNumber}"
                                      data-customer="${txn.customerName ?: 'Walk-in Customer'}"
@@ -2364,7 +2475,7 @@
                                                             <th>Tax</th>
                                                             <th>GTotal</th>
                                                             <th>Status</th>
-                                                            <th style="text-align:right;">Actions</th>
+                                                            <th>Actions</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
@@ -2390,7 +2501,7 @@
                                                                 <td class="mono">${taxVal}</td>
                                                                 <td class="mono" style="font-weight:800; color:var(--navy-900);">&#8377;<g:formatNumber number="${job.feeAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
                                                                 <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span></td>
-                                                                <td style="text-align:right;">
+                                                                <td>
                                                                     <div class="row-actions">
                                                                         <button type="button" class="btn-mini edit"
                                                                                 data-id="${job.id}"
@@ -2434,6 +2545,36 @@
                     <g:else>
                         <div class="empty-state">No records found</div>
                     </g:else>
+                </div>
+                <div class="jo-summary-bar" id="jobSummaryFooterBar" aria-label="Job orders summary">
+                    <div class="jo-stat-pill is-completed">
+                        <span class="jo-stat-icon"><i class="bi bi-check-circle-fill"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Completed Jobs</span>
+                            <span class="jo-stat-val" id="joStatCompletedCount">${jobSummaryStats?.completedCount ?: 0}</span>
+                        </div>
+                    </div>
+                    <div class="jo-stat-pill is-pending">
+                        <span class="jo-stat-icon"><i class="bi bi-hourglass-split"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Pending Jobs</span>
+                            <span class="jo-stat-val" id="joStatPendingCount">${jobSummaryStats?.pendingCount ?: 0}</span>
+                        </div>
+                    </div>
+                    <div class="jo-stat-pill is-paid">
+                        <span class="jo-stat-icon"><i class="bi bi-wallet2"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Total Paid Amount</span>
+                            <span class="jo-stat-val" id="joStatPaidAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.paidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                        </div>
+                    </div>
+                    <div class="jo-stat-pill is-unpaid">
+                        <span class="jo-stat-icon"><i class="bi bi-cash-coin"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Total Unpaid Amount</span>
+                            <span class="jo-stat-val" id="joStatUnpaidAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.unpaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </section>
@@ -4288,6 +4429,10 @@
         }
 
         var visibleCount = 0;
+        var sumCompleted = 0;
+        var sumPending = 0;
+        var sumPaid = 0;
+        var sumUnpaid = 0;
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
@@ -4301,8 +4446,23 @@
 
             var showRow = matchesBiz && matchesStatus && matchesSearch;
             row.style.display = showRow ? '' : 'none';
-            if (showRow) visibleCount++;
+            if (showRow) {
+                visibleCount++;
+                sumCompleted += parseInt(row.getAttribute('data-completed-count') || '0', 10) || 0;
+                sumPending += parseInt(row.getAttribute('data-pending-count') || '0', 10) || 0;
+                sumPaid += parseFloat(row.getAttribute('data-paid-amt') || '0') || 0;
+                sumUnpaid += parseFloat(row.getAttribute('data-unpaid-amt') || '0') || 0;
+            }
         }
+
+        var statCompEl = document.getElementById('joStatCompletedCount');
+        var statPendEl = document.getElementById('joStatPendingCount');
+        var statPaidEl = document.getElementById('joStatPaidAmount');
+        var statUnpaidEl = document.getElementById('joStatUnpaidAmount');
+        if (statCompEl) statCompEl.textContent = String(sumCompleted);
+        if (statPendEl) statPendEl.textContent = String(sumPending);
+        if (statPaidEl) statPaidEl.textContent = '\u20B9' + (Math.round(sumPaid * 100) / 100).toFixed(2);
+        if (statUnpaidEl) statUnpaidEl.textContent = '\u20B9' + (Math.round(sumUnpaid * 100) / 100).toFixed(2);
 
         if (jobCountBadge) {
             jobCountBadge.textContent = isFiltered

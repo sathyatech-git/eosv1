@@ -2414,7 +2414,7 @@
                             <g:set var="rHasBjmCfg" value="${configuredBjmJobIds?.contains(jn.id)}"/>
                             <g:set var="rUseBjm" value="${rBjm != null && (rBjm.routingConfigured == true || rBjm.serviceRate != null)}"/>
                             <g:set var="rMode" value="${(rUseBjm ? (rBjm.routingType ?: 'INSOURCE') : (!rHasBjmCfg ? (jn.routingType ?: 'INSOURCE') : 'INSOURCE')).toUpperCase()}"/>
-                            <g:set var="rPartner" value="${rUseBjm ? (rBjm.mayyam?.partyName ?: rBjm.partnerName) : (!rHasBjmCfg ? (jn.mayyam?.partyName ?: jn.partnerName) : null)}"/>
+                            <g:set var="rPartner" value="${rUseBjm ? rBjm.mayyam?.partyName : (!rHasBjmCfg ? (jn.mayyam?.partyName ?: jn.partnerName) : null)}"/>
                             <g:set var="rGrandTotal" value="${routingTotalByJobId?.get(jn.id) != null ? routingTotalByJobId.get(jn.id) : (rUseBjm ? (rBjm.serviceRate ?: 0.0G) : (!rHasBjmCfg ? (jn.defaultFee ?: 0.0G) : 0.0G))}"/>
                             <div class="master-row" data-search="${jn.label?.toLowerCase()} ${(rPartner ?: '').toLowerCase()} ${rMode.toLowerCase()}" style="justify-content: space-between; padding: 10px 12px;">
                                 <div style="min-width:0;">

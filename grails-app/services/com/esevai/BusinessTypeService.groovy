@@ -22,14 +22,15 @@ class BusinessTypeService {
                         if (colCount && colCount.intValue() > 0) {
                             session.createNativeQuery("ALTER TABLE tax_master DROP COLUMN tax_rate").executeUpdate()
                         }
-                        session.createNativeQuery(
-                            "UPDATE business_job_mapping bjm " +
-                            "JOIN business_type bt ON bt.id = bjm.business_type_id " +
-                            "JOIN job_name jn ON jn.id = bjm.job_name_id " +
-                            "SET bjm.business_type_name = bt.label, bjm.job_name_label = jn.label " +
-                            "WHERE bjm.business_type_name IS NULL OR bjm.business_type_name = '' " +
-                            "OR bjm.job_name_label IS NULL OR bjm.job_name_label = ''"
-                        ).executeUpdate()
+                        ['business_type_name', 'job_name_label', 'sgst_percent', 'cgst_percent', 'igst_percent', 'partner_name', 'service_charge'].each { String col ->
+                            Number bjmCol = session.createNativeQuery(
+                                "SELECT COUNT(*) FROM information_schema.columns " +
+                                "WHERE table_schema = DATABASE() AND table_name = 'business_job_mapping' AND column_name = '${col}'"
+                            ).uniqueResult() as Number
+                            if (bjmCol && bjmCol.intValue() > 0) {
+                                session.createNativeQuery("ALTER TABLE business_job_mapping DROP COLUMN ${col}").executeUpdate()
+                            }
+                        }
                     }
                 } catch (Exception ignored) {}
                 schemaChecked = true
@@ -402,7 +403,6 @@ class BusinessTypeService {
             target.defaultFee = defaultFee
         }
         target.save(flush: true, failOnError: true)
-        BusinessJobMapping.where { businessType == target }.updateAll(businessTypeName: label)
 
         return [success: true, message: "Business type '${label}' updated successfully.", config: target]
     }
@@ -539,7 +539,6 @@ class BusinessTypeService {
         jn.description = params.description != null ? params.description.toString().trim() : (jn.description ?: '')
         jn.defaultFee = defaultFee
         jn.save(flush: true, failOnError: true)
-        BusinessJobMapping.where { jobName == jn }.updateAll(jobNameLabel: label)
 
         linkJobToBusinessType(biz, jn, true)
         return [success: true, message: "Job Name '${label}' updated under ${biz.label}.", jobName: jn, businessType: biz]
@@ -722,14 +721,14 @@ class BusinessTypeService {
                 serviceRate: (bjm.serviceRate != null ? bjm.serviceRate : 0.00G),
                 routingType: (bjm.routingType ?: 'INSOURCE').toUpperCase(),
                 mayyam: bjm.mayyam,
-                partnerName: bjm.partnerName,
+                partnerName: bjm.mayyam?.partyName,
                 partyRate: (bjm.partyRate ?: 0.00G),
-                serviceCharge: (bjm.serviceCharge ?: 0.00G),
+                serviceCharge: 0.00G,
                 gstApplied: (bjm.gstApplied == true),
                 routingConfigured: (bjm.routingConfigured == true),
-                sgstPercent: (bjm.sgstPercent ?: 0.00G),
-                cgstPercent: (bjm.cgstPercent ?: 0.00G),
-                igstPercent: (bjm.igstPercent ?: 0.00G)
+                sgstPercent: 0.00G,
+                cgstPercent: 0.00G,
+                igstPercent: 0.00G
             ]
         }
         if (!anyBjmConfiguredForJob && jn != null) {
@@ -822,14 +821,9 @@ class BusinessTypeService {
                         sibling.routingType = jn.routingType ?: 'INSOURCE'
                         sibling.serviceRate = jn.defaultFee ?: 0.00G
                         sibling.partyRate = jn.partyRate ?: 0.00G
-                        sibling.serviceCharge = jn.serviceCharge ?: 0.00G
                         sibling.mayyam = jn.mayyam
-                        sibling.partnerName = jn.partnerName
                         sibling.gstApplied = (jn.gstApplied == true)
                         sibling.routingConfigured = (jn.routingConfigured == true)
-                        sibling.sgstPercent = jn.sgstPercent ?: 0.00G
-                        sibling.cgstPercent = jn.cgstPercent ?: 0.00G
-                        sibling.igstPercent = jn.igstPercent ?: 0.00G
                         sibling.save(flush: true, failOnError: true)
                     }
                 }
@@ -837,17 +831,9 @@ class BusinessTypeService {
             bjm.routingType = rType
             bjm.serviceRate = fee
             bjm.partyRate = partyRate
-            if (params.containsKey('serviceCharge')) {
-                BigDecimal sc = parseBigDecimalOrDefault(params.serviceCharge, 0.00G)
-                if (sc != null) bjm.serviceCharge = sc
-            }
             bjm.mayyam = resolvedMayyam
-            bjm.partnerName = (rType == 'OUTSOURCE') ? (partner ?: null) : null
             bjm.gstApplied = gstApplied
             bjm.routingConfigured = true
-            bjm.sgstPercent = sgst
-            bjm.igstPercent = igst
-            bjm.cgstPercent = cgst
             bjm.save(flush: true, failOnError: true)
 
             if (allActiveMappings.size() <= 1) {
@@ -1057,29 +1043,15 @@ class BusinessTypeService {
     private void linkJobToBusinessType(BusinessTypeConfig biz, JobNameConfig jn, boolean seedFields) {
         BusinessJobMapping existing = BusinessJobMapping.findByBusinessTypeAndJobName(biz, jn)
         if (existing) {
-            boolean dirty = false
             if (!existing.active) {
                 existing.active = true
-                dirty = true
-            }
-            if (existing.businessTypeName != biz.label) {
-                existing.businessTypeName = biz.label
-                dirty = true
-            }
-            if (existing.jobNameLabel != jn.label) {
-                existing.jobNameLabel = jn.label
-                dirty = true
-            }
-            if (dirty) {
                 existing.save(flush: true, failOnError: true)
             }
         } else {
             Integer maxOrder = BusinessJobMapping.findAllByBusinessType(biz).collect { it.displayOrder ?: 0 }.max() ?: 0
             new BusinessJobMapping(
                 businessType: biz,
-                businessTypeName: biz.label,
                 jobName: jn,
-                jobNameLabel: jn.label,
                 displayOrder: maxOrder + 1,
                 active: true
             ).save(flush: true, failOnError: true)

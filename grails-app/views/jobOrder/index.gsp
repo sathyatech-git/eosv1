@@ -1915,7 +1915,8 @@
 
         /* Add Job Details Modal (Sketch 1) */
         .ajd-dialog {
-            max-width: 920px;
+            max-width: 960px;
+            min-height: min(600px, calc(100vh - 28px));
             max-height: calc(100vh - 28px);
             display: flex;
             flex-direction: column;
@@ -1965,6 +1966,8 @@
         }
         .ajd-empty-picker {
             width: 100%;
+            flex: 1 1 auto;
+            min-height: 240px;
             border: 2px dashed #93b8f3;
             border-radius: 12px;
             background: #ffffff;
@@ -1999,10 +2002,10 @@
         .ajd-cart-list {
             display: flex;
             flex-direction: column;
-            gap: 10px;
+            gap: 9px;
             flex: 1 1 auto;
-            min-height: 170px;
-            max-height: min(320px, 42vh);
+            min-height: 240px;
+            max-height: min(460px, 54vh);
             overflow-y: auto;
             overflow-x: hidden;
             padding-right: 4px;
@@ -2030,7 +2033,7 @@
         .ajd-item-summary {
             width: 100%;
             background: #ffffff;
-            padding: 10px 14px;
+            padding: 8px 12px;
             display: flex;
             align-items: center;
             justify-content: space-between;
@@ -2040,9 +2043,106 @@
         .ajd-item-sum-left {
             display: flex;
             align-items: center;
-            gap: 10px;
+            flex-wrap: wrap;
+            gap: 6px 8px;
             min-width: 0;
             flex: 1;
+        }
+        .ajd-source-tag,
+        .ajd-party-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 7px;
+            border-radius: 6px;
+            font-size: 10.5px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .ajd-source-tag.is-insource {
+            background: #ecfdf5;
+            color: #047857;
+            border: 1px solid #a7f3d0;
+        }
+        .ajd-source-tag.is-outsource {
+            background: #fff7ed;
+            color: #c2410c;
+            border: 1px solid #fed7aa;
+        }
+        .ajd-party-tag {
+            background: #f1f5f9;
+            color: var(--slate-700);
+            border: 1px solid #cbd9ee;
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .ajd-tax-label-wrap {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+        .ajd-tax-info-btn {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            border: none;
+            background: #e2ecf9;
+            color: var(--blue-600);
+            font-size: 11px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 0.16s ease, color 0.16s ease;
+        }
+        .ajd-tax-info-btn:hover,
+        .ajd-tax-info-btn:focus-visible {
+            background: var(--blue-600);
+            color: #ffffff;
+            outline: none;
+        }
+        .ajd-tax-tooltip {
+            position: fixed;
+            z-index: 320;
+            min-width: 195px;
+            max-width: 270px;
+            background: #0b2e6b;
+            color: #ffffff;
+            border: 1px solid rgba(147, 184, 243, 0.45);
+            border-radius: 10px;
+            padding: 9px 11px;
+            box-shadow: 0 16px 34px -8px rgba(6, 26, 62, 0.45);
+            font-size: 11.5px;
+            pointer-events: none;
+            display: none;
+        }
+        .ajd-tax-tooltip.open {
+            display: block;
+        }
+        .ajd-tax-tip-title {
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #93c5fd;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.16);
+            padding-bottom: 4px;
+            margin-bottom: 5px;
+        }
+        .ajd-tax-tip-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 2px 0;
+            font-weight: 600;
+        }
+        .ajd-tax-tip-row .mono {
+            color: #ffffff;
+            font-weight: 700;
         }
         .ajd-item-idx {
             width: 22px;
@@ -2090,21 +2190,25 @@
             display: grid;
             border-top: 1px dashed #dce6f5;
             background: #fcfdff;
-            padding: 11px 14px;
-            grid-template-columns: minmax(0, 1.15fr) minmax(0, 1.05fr) 92px;
-            gap: 12px 16px;
-            align-items: start;
+            padding: 8px 12px;
+            grid-template-columns: repeat(3, minmax(0, 1fr)) 68px;
+            gap: 8px 12px;
+            align-items: center;
         }
         .ajd-col {
             display: flex;
             flex-direction: column;
-            gap: 4px;
+            gap: 3px;
             min-width: 0;
         }
         .ajd-col-mid {
             border-left: 1px solid #e2ebf8;
+            padding-left: 12px;
+        }
+        .ajd-col-last {
+            border-left: 1px solid #e2ebf8;
             border-right: 1px solid #e2ebf8;
-            padding: 0 14px;
+            padding: 0 12px;
         }
         .ajd-kv {
             display: flex;
@@ -2129,12 +2233,17 @@
         }
         .ajd-col-actions {
             display: flex;
-            flex-direction: column;
+            flex-direction: row;
             gap: 6px;
-            justify-content: center;
+            align-items: center;
+            justify-content: flex-end;
         }
-        .ajd-col-actions .btn-mini {
-            width: 100%;
+        .ajd-col-actions .btn-mini.is-icon-only {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border-radius: 7px;
+            font-size: 13px;
             justify-content: center;
         }
         .ajd-totals-bar {
@@ -2159,12 +2268,16 @@
             .ajd-item-body {
                 grid-template-columns: minmax(0, 1fr);
             }
-            .ajd-col-mid {
+            .ajd-col-mid,
+            .ajd-col-last {
                 border-left: none;
                 border-right: none;
                 border-top: 1px solid #e2ebf8;
+                padding: 6px 0 0;
+            }
+            .ajd-col-last {
                 border-bottom: 1px solid #e2ebf8;
-                padding: 8px 0;
+                padding-bottom: 6px;
             }
             .ajd-col-actions {
                 flex-direction: row;
@@ -2865,6 +2978,8 @@
     <span id="previewToastText">Coming soon</span>
 </div>
 
+<div class="ajd-tax-tooltip" id="ajdTaxTooltip" role="tooltip"></div>
+
 <script type="application/json" id="txnEditDataJson">${raw((transactionEditMapJson ?: '{}').replace('</', '<\\/'))}</script>
 
 <script>
@@ -2894,6 +3009,66 @@
         }
     })();
 
+    function showAjdTaxTooltip(triggerEl, taxBreakdown, totalTaxAmt) {
+        var tip = document.getElementById('ajdTaxTooltip');
+        if (!tip || !triggerEl) return;
+        tip.innerHTML = '';
+
+        var title = document.createElement('div');
+        title.className = 'ajd-tax-tip-title';
+        title.textContent = 'Applied Taxes';
+        tip.appendChild(title);
+
+        var rows = Array.isArray(taxBreakdown) ? taxBreakdown : [];
+        if (rows.length === 0) {
+            var emptyRow = document.createElement('div');
+            emptyRow.className = 'ajd-tax-tip-row';
+            var lblSpan = document.createElement('span');
+            lblSpan.textContent = Number(totalTaxAmt || 0) > 0 ? 'Tax' : 'No tax applied';
+            emptyRow.appendChild(lblSpan);
+            if (Number(totalTaxAmt || 0) > 0) {
+                var amtSpan = document.createElement('span');
+                amtSpan.className = 'mono';
+                amtSpan.textContent = fmtRupee(totalTaxAmt);
+                emptyRow.appendChild(amtSpan);
+            }
+            tip.appendChild(emptyRow);
+        } else {
+            for (var t = 0; t < rows.length; t++) {
+                var rDiv = document.createElement('div');
+                rDiv.className = 'ajd-tax-tip-row';
+                var lEl = document.createElement('span');
+                lEl.textContent = rows[t].label || 'Tax';
+                var aEl = document.createElement('span');
+                aEl.className = 'mono';
+                aEl.textContent = fmtRupee(rows[t].amount || 0);
+                rDiv.appendChild(lEl);
+                rDiv.appendChild(aEl);
+                tip.appendChild(rDiv);
+            }
+        }
+
+        tip.classList.add('open');
+        var rect = triggerEl.getBoundingClientRect();
+        var tipRect = tip.getBoundingClientRect();
+        var left = rect.left + (rect.width / 2) - (tipRect.width / 2);
+        if (left < 10) left = 10;
+        if (left + tipRect.width > window.innerWidth - 10) {
+            left = window.innerWidth - tipRect.width - 10;
+        }
+        var top = rect.top - tipRect.height - 8;
+        if (top < 10) {
+            top = rect.bottom + 8;
+        }
+        tip.style.left = Math.round(left) + 'px';
+        tip.style.top = Math.round(top) + 'px';
+    }
+
+    function hideAjdTaxTooltip() {
+        var tip = document.getElementById('ajdTaxTooltip');
+        if (tip) tip.classList.remove('open');
+    }
+
     function createAjdKv(label, val, isMono) {
         var row = document.createElement('div');
         row.className = 'ajd-kv';
@@ -2921,7 +3096,13 @@
         var totalGrand = 0;
         var payloadArr = [];
 
-        if (listEl) listEl.innerHTML = '';
+        if (listEl) {
+            listEl.innerHTML = '';
+            if (!listEl.dataset.tipBound) {
+                listEl.addEventListener('scroll', hideAjdTaxTooltip);
+                listEl.dataset.tipBound = 'true';
+            }
+        }
 
         for (var i = 0; i < totalJobs; i++) {
             (function(item, idx) {
@@ -2954,9 +3135,19 @@
                 bizTag.className = 'biz-badge ' + String(item.businessType || '').toLowerCase();
                 bizTag.style.marginBottom = '0';
                 bizTag.textContent = item.businessLabel || item.businessType || '';
+                var srcLabelText = item.sourceDisplay || 'Insource';
+                var srcTag = document.createElement('span');
+                srcTag.className = 'ajd-source-tag ' + (srcLabelText.toLowerCase() === 'outsource' ? 'is-outsource' : 'is-insource');
+                srcTag.textContent = srcLabelText;
+                var partyTag = document.createElement('span');
+                partyTag.className = 'ajd-party-tag';
+                partyTag.textContent = item.partyDisplay || '-';
+                partyTag.title = item.partyDisplay || '-';
                 sumLeft.appendChild(idxPill);
                 sumLeft.appendChild(titleSpan);
                 sumLeft.appendChild(bizTag);
+                sumLeft.appendChild(srcTag);
+                sumLeft.appendChild(partyTag);
 
                 var sumRight = document.createElement('div');
                 sumRight.className = 'ajd-item-sum-right';
@@ -2977,42 +3168,71 @@
 
                 var col1 = document.createElement('div');
                 col1.className = 'ajd-col';
-                col1.appendChild(createAjdKv('Source Type', item.sourceDisplay || 'Insource', false));
-                col1.appendChild(createAjdKv('Party Name', item.partyDisplay || '-', false));
                 col1.appendChild(createAjdKv('Party Charge', fmtRupee(item.partyCharge || 0), true));
                 col1.appendChild(createAjdKv('Service Charges', fmtRupee(item.serviceCharge || 0), true));
-                col1.appendChild(createAjdKv('Amount', fmtRupee(item.unitAmount || 0), true));
 
                 var col2 = document.createElement('div');
                 col2.className = 'ajd-col ajd-col-mid';
-                col2.appendChild(createAjdKv('Qty / Money', item.quantity + ' \u00D7 ' + fmtRupee(item.unitAmount || 0) + ' = ' + fmtRupee(item.serviceChargesTotal || 0), true));
+                col2.appendChild(createAjdKv('Amount', fmtRupee(item.unitAmount || 0), true));
                 col2.appendChild(createAjdKv('Discount', Number(item.discountPct || 0).toFixed(2) + '% (' + fmtRupee(item.discountAmt || 0) + ')', true));
-                col2.appendChild(createAjdKv('Service charges', fmtRupee(item.taxableAmt || 0), true));
-                col2.appendChild(createAjdKv('Tax Amount', fmtRupee(item.totalTax || 0), true));
-                col2.appendChild(createAjdKv('Grand Total', fmtRupee(item.grandTotal || 0), true));
 
                 var col3 = document.createElement('div');
-                col3.className = 'ajd-col-actions';
+                col3.className = 'ajd-col ajd-col-last';
+                col3.appendChild(createAjdKv('Service charges', fmtRupee(item.taxableAmt || 0), true));
+
+                var taxRow = document.createElement('div');
+                taxRow.className = 'ajd-kv';
+                var taxLblWrap = document.createElement('span');
+                taxLblWrap.className = 'ajd-k ajd-tax-label-wrap';
+                taxLblWrap.appendChild(document.createTextNode('Tax Amount'));
+                var infoBtn = document.createElement('button');
+                infoBtn.type = 'button';
+                infoBtn.className = 'ajd-tax-info-btn';
+                infoBtn.setAttribute('aria-label', 'View applied taxes');
+                infoBtn.innerHTML = '<i class="bi bi-info"></i>';
+                infoBtn.addEventListener('mouseenter', function() {
+                    showAjdTaxTooltip(infoBtn, item.taxBreakdown, item.totalTax);
+                });
+                infoBtn.addEventListener('focus', function() {
+                    showAjdTaxTooltip(infoBtn, item.taxBreakdown, item.totalTax);
+                });
+                infoBtn.addEventListener('mouseleave', hideAjdTaxTooltip);
+                infoBtn.addEventListener('blur', hideAjdTaxTooltip);
+                taxLblWrap.appendChild(infoBtn);
+                var taxValEl = document.createElement('span');
+                taxValEl.className = 'ajd-v mono';
+                taxValEl.textContent = fmtRupee(item.totalTax || 0);
+                taxRow.appendChild(taxLblWrap);
+                taxRow.appendChild(taxValEl);
+                col3.appendChild(taxRow);
+
+                var col4 = document.createElement('div');
+                col4.className = 'ajd-col-actions';
                 var editBtn = document.createElement('button');
                 editBtn.type = 'button';
-                editBtn.className = 'btn-mini edit';
-                editBtn.innerHTML = '<i class="bi bi-pencil-square"></i> Edit';
+                editBtn.className = 'btn-mini edit is-icon-only';
+                editBtn.title = 'Edit';
+                editBtn.setAttribute('aria-label', 'Edit');
+                editBtn.innerHTML = '<i class="bi bi-pencil-square"></i>';
                 editBtn.addEventListener('click', function() {
                     openJobSelectorFromCart(idx);
                 });
                 var delBtn = document.createElement('button');
                 delBtn.type = 'button';
-                delBtn.className = 'btn-mini del';
-                delBtn.innerHTML = '<i class="bi bi-trash3"></i> Remove';
+                delBtn.className = 'btn-mini del is-icon-only';
+                delBtn.title = 'Remove';
+                delBtn.setAttribute('aria-label', 'Remove');
+                delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
                 delBtn.addEventListener('click', function() {
                     removeCartJob(idx);
                 });
-                col3.appendChild(editBtn);
-                col3.appendChild(delBtn);
+                col4.appendChild(editBtn);
+                col4.appendChild(delBtn);
 
                 body.appendChild(col1);
                 body.appendChild(col2);
                 body.appendChild(col3);
+                body.appendChild(col4);
 
                 card.appendChild(summaryHead);
                 card.appendChild(body);
@@ -3099,6 +3319,7 @@
             document.documentElement.style.overflow = 'hidden';
             document.body.style.overflow = 'hidden';
         } else {
+            hideAjdTaxTooltip();
             panel.classList.remove('open');
             var selectorPanel = document.getElementById('createJobOrderPanel');
             if (!selectorPanel || !selectorPanel.classList.contains('open')) {
@@ -3212,6 +3433,7 @@
             var firstInput = document.getElementById('joQtyInput') || document.getElementById('bizTypeSearchInput');
             if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
+            hideAjdTaxTooltip();
             panel.classList.remove('open');
             var ajdPanel = document.getElementById('addJobDetailsPanel');
             if (!ajdPanel || !ajdPanel.classList.contains('open')) {
@@ -3330,6 +3552,7 @@
                 discountAmt: s.discountAmt || 0,
                 taxableAmt: s.taxableAmt || 0,
                 totalTax: s.totalTax || 0,
+                taxBreakdown: Array.isArray(s.taxBreakdown) ? s.taxBreakdown : [],
                 grandTotal: s.grandTotal || 0
             };
             var isNewAppend = (editingCartIndex < 0);
@@ -3758,6 +3981,19 @@
         var totalTax = roundMoney(cgstAmt + sgstAmt + igstAmt + cessAmt + extraTaxSum);
         var grandTotal = roundMoney(taxableAmt + totalTax);
 
+        var taxBreakdown = [];
+        if (gstOn) {
+            if (cgstPct > 0 || cgstAmt > 0) taxBreakdown.push({ label: 'CGST (' + cgstPct + '%)', amount: cgstAmt });
+            if (sgstPct > 0 || sgstAmt > 0) taxBreakdown.push({ label: 'SGST (' + sgstPct + '%)', amount: sgstAmt });
+            if (igstPct > 0 || igstAmt > 0) taxBreakdown.push({ label: 'IGST (' + igstPct + '%)', amount: igstAmt });
+            if (cessPct > 0 || cessAmt > 0) taxBreakdown.push({ label: 'Cess (' + cessPct + '%)', amount: cessAmt });
+            for (var ob = 0; ob < otherNormals.length; ob++) {
+                if (otherNormals[ob].pct > 0 || otherNormals[ob].amt > 0) {
+                    taxBreakdown.push({ label: otherNormals[ob].name + ' (' + otherNormals[ob].pct + '%)', amount: otherNormals[ob].amt });
+                }
+            }
+        }
+
         lastCalculatedSummary = {
             partyCharge: partyCharge,
             serviceCharge: serviceCharge,
@@ -3768,6 +4004,7 @@
             discountAmt: discountAmt,
             taxableAmt: taxableAmt,
             totalTax: totalTax,
+            taxBreakdown: taxBreakdown,
             grandTotal: grandTotal
         };
 

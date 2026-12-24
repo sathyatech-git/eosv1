@@ -707,6 +707,28 @@ class JobOrderController {
                 String srcDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'source_type' }?.value?.toString() : null) ?: 'Insource'
                 String partyDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'party_name' }?.value?.toString() : null) ?: 'In-House Store'
 
+                List<Map> taxBreakdown = []
+                if (matchedJob && matchedJob.gstApplied == true) {
+                    List<Map> normTaxes = (matchedJob.normalTaxes ?: []) as List<Map>
+                    boolean showGst = normTaxes.isEmpty() || ((matchedJob.sgstPercent ?: 0.00G) > 0.00G) || ((matchedJob.cgstPercent ?: 0.00G) > 0.00G) || ((matchedJob.igstPercent ?: 0.00G) > 0.00G)
+                    if (showGst) {
+                        BigDecimal cgPct = (matchedJob.cgstPercent ?: 0.00G) as BigDecimal
+                        BigDecimal sgPct = (matchedJob.sgstPercent ?: 0.00G) as BigDecimal
+                        BigDecimal igPct = (matchedJob.igstPercent ?: 0.00G) as BigDecimal
+                        if (cgPct > 0.00G) taxBreakdown << [label: "CGST (${cgPct.stripTrailingZeros().toPlainString()}%)", amount: (taxable * cgPct / 100.00G).setScale(2, RoundingMode.HALF_UP)]
+                        if (sgPct > 0.00G) taxBreakdown << [label: "SGST (${sgPct.stripTrailingZeros().toPlainString()}%)", amount: (taxable * sgPct / 100.00G).setScale(2, RoundingMode.HALF_UP)]
+                        if (igPct > 0.00G) taxBreakdown << [label: "IGST (${igPct.stripTrailingZeros().toPlainString()}%)", amount: (taxable * igPct / 100.00G).setScale(2, RoundingMode.HALF_UP)]
+                    }
+                    normTaxes.each { Map nt ->
+                        BigDecimal nPct = (nt.taxPercent ?: 0.00G) as BigDecimal
+                        if (nPct > 0.00G) {
+                            taxBreakdown << [label: "${nt.name ?: 'Tax'} (${nPct.stripTrailingZeros().toPlainString()}%)", amount: (taxable * nPct / 100.00G).setScale(2, RoundingMode.HALF_UP)]
+                        }
+                    }
+                } else if (taxAmt > 0.00G) {
+                    taxBreakdown << [label: 'Tax', amount: taxAmt]
+                }
+
                 itemPayloads << [
                     id: j.id,
                     businessType: code,
@@ -724,6 +746,7 @@ class JobOrderController {
                     discountAmt: discAmt,
                     taxableAmt: taxable,
                     totalTax: taxAmt,
+                    taxBreakdown: taxBreakdown,
                     grandTotal: grand
                 ]
             }

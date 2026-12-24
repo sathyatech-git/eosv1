@@ -2827,7 +2827,7 @@
                     <div class="master-list" id="taxMasterList">
                         <g:if test="${taxTypeMasters}">
                             <g:each in="${taxTypeMasters}" var="tm">
-                                <g:set var="mappedTaxNameCnt" value="${taxNameMasters?.count { it.mappedTaxType?.id == tm.id } ?: 0}"/>
+                                <g:set var="mappedTaxNameCnt" value="${taxTypeMappings?.count { it.taxType?.id == tm.id } ?: 0}"/>
                                 <div class="master-row tax-select-row" data-tax-id="${tm.id}" data-search="${tm.taxName?.toLowerCase()} ${tm.taxCategory?.toLowerCase()}"
                                      style="justify-content: space-between; padding: 10px 12px; cursor:pointer;"
                                      onclick="selectTaxMasterRow(this, '${tm.id}', '${tm.taxName?.encodeAsJavaScript()}')">
@@ -2881,37 +2881,35 @@
                     </div>
                     <div class="master-list" id="taxMapList">
                         <div class="empty-state" id="taxMapEmpty">Select a tax to view mappings.</div>
-                        <g:each in="${taxNameMasters}" var="tn">
-                            <g:if test="${tn.mappedTaxType}">
-                                <div class="master-row tax-map-row"
-                                     data-tax-id="${tn.mappedTaxType?.id}"
-                                     data-tax-name-id="${tn.id}"
-                                     data-tax-name-label="${tn.taxName}"
-                                     data-search="${tn.taxName?.toLowerCase()} ${(tn.description ?: '').toLowerCase()} ${(tn.mappedTaxType?.taxName ?: '').toLowerCase()}"
-                                     style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
-                                     onclick="selectTaxNameRow(this, '${tn.id}', '${tn.taxName?.encodeAsJavaScript()}')">
-                                    <div style="min-width:0; flex:1;">
-                                        <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${tn.taxName}</div>
-                                        <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">
-                                            ${tn.description ?: 'Tax Name'}
-                                        </div>
-                                    </div>
-                                    <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation();">
-                                        <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
-                                            ${tn.mappedTaxType?.taxName}
-                                        </span>
-                                        <button type="button" class="btn-icon-edit" title="Edit ${tn.taxName} mapping"
-                                                data-type-id="${tn.mappedTaxType?.id ?: ''}"
-                                                onclick="openEditTaxMapModal(this)">
-                                            <i class="bi bi-pencil-square"></i>
-                                        </button>
-                                        <button type="button" class="btn-icon-del" title="Unmap ${tn.taxName}"
-                                                onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'unmapTaxName', id: tn.id)}', 'Tax Mapping', '${tn.taxName?.encodeAsJavaScript()}')">
-                                            <i class="bi bi-trash3"></i>
-                                        </button>
+                        <g:each in="${taxTypeMappings}" var="ttm">
+                            <div class="master-row tax-map-row"
+                                 data-tax-id="${ttm.taxType?.id}"
+                                 data-tax-name-id="${ttm.taxName?.id}"
+                                 data-tax-name-label="${ttm.taxName?.taxName}"
+                                 data-search="${ttm.taxName?.taxName?.toLowerCase()} ${(ttm.taxName?.description ?: '').toLowerCase()} ${(ttm.taxType?.taxName ?: '').toLowerCase()}"
+                                 style="display:none; justify-content: space-between; padding: 10px 12px; cursor:pointer;"
+                                 onclick="selectTaxNameRow(this, '${ttm.taxName?.id}', '${ttm.taxName?.taxName?.encodeAsJavaScript()}')">
+                                <div style="min-width:0; flex:1;">
+                                    <div style="font-weight:700; font-size:13px; color:var(--slate-800); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${ttm.taxName?.taxName}</div>
+                                    <div style="font-size:11px; color:var(--slate-500); margin-top:2px;">
+                                        ${ttm.taxName?.description ?: 'Tax Name'}
                                     </div>
                                 </div>
-                            </g:if>
+                                <div style="display:flex; align-items:center; gap:6px; flex-shrink:0;" onclick="event.stopPropagation();">
+                                    <span style="font-size:11px; font-weight:700; padding:3px 9px; border-radius:999px; white-space:nowrap; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe;">
+                                        ${ttm.taxType?.taxName}
+                                    </span>
+                                    <button type="button" class="btn-icon-edit" title="Edit ${ttm.taxName?.taxName} mapping"
+                                            data-type-id="${ttm.taxType?.id ?: ''}"
+                                            onclick="openEditTaxMapModal(this)">
+                                        <i class="bi bi-pencil-square"></i>
+                                    </button>
+                                    <button type="button" class="btn-icon-del" title="Unmap ${ttm.taxName?.taxName}"
+                                            onclick="openRemoveModal('${createLink(controller: 'configuration', action: 'unmapTaxName', id: ttm.taxName?.id, params: [typeId: ttm.taxType?.id])}', 'Tax Mapping', '${ttm.taxName?.taxName?.encodeAsJavaScript()}')">
+                                        <i class="bi bi-trash3"></i>
+                                    </button>
+                                </div>
+                            </div>
                         </g:each>
                         <g:each in="${taxJobMappings}" var="tjm">
                             <g:set var="tjmMode" value="${(tjm.jobName?.routingType ?: 'INSOURCE').toUpperCase()}"/>
@@ -5233,6 +5231,11 @@
         { id: '${tn.id}', label: '${tn.taxName?.encodeAsJavaScript()}', hint: '${(tn.description ?: "").encodeAsJavaScript()}', mappedTypeId: '${tn.mappedTaxType?.id ?: ""}', taxCategory: '${tn.taxCategory ?: "GST"}' }${tnIdx < (taxNameMasters.size() - 1) ? ',' : ''}
         </g:each>
     ];
+    var tmapMappedItems = [
+        <g:each in="${taxTypeMappings}" var="ttm" status="ttmIdx">
+        { id: '${ttm.taxName?.id}', typeId: '${ttm.taxType?.id ?: ""}', label: '${ttm.taxName?.taxName?.encodeAsJavaScript()}', hint: '${(ttm.taxName?.description ?: "").encodeAsJavaScript()}', taxCategory: '${ttm.taxName?.taxCategory ?: "GST"}' }${ttmIdx < (taxTypeMappings.size() - 1) ? ',' : ''}
+        </g:each>
+    ];
     var tmapMode = 'new';
     var tmapSelectedTypeId = '${taxTypeMasters ? taxTypeMasters[0]?.id : ""}';
     var tmapSelectedNameIds = {};
@@ -5241,12 +5244,17 @@
 
     function getTmapExistList(typeId) {
         if (!typeId) return [];
-        return tmapAllTaxNames.filter(function(n) { return String(n.mappedTypeId) === String(typeId); });
+        return tmapMappedItems.filter(function(n) { return String(n.typeId) === String(typeId); });
     }
 
     function getTmapNewList(typeId) {
-        if (!typeId) return tmapAllTaxNames.filter(function(n) { return !n.mappedTypeId; });
-        return tmapAllTaxNames.filter(function(n) { return !n.mappedTypeId; });
+        if (!typeId) return tmapAllTaxNames;
+        var existList = getTmapExistList(typeId);
+        var existIds = {};
+        for (var i = 0; i < existList.length; i++) {
+            existIds[String(existList[i].id)] = true;
+        }
+        return tmapAllTaxNames.filter(function(n) { return !existIds[String(n.id)]; });
     }
 
     function updateTmapCounts() {

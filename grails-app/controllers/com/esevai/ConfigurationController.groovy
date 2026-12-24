@@ -109,6 +109,7 @@ class ConfigurationController {
                 taxMasters: [],
                 taxTypeMasters: [],
                 taxNameMasters: [],
+                taxTypeMappings: [],
                 taxJobMappings: [],
                 jobNameCounts: jobNameCounts
             ])
@@ -143,6 +144,14 @@ class ConfigurationController {
             (!it.masterType && (it.description?.equalsIgnoreCase('Tax Type') || it.taxName?.toUpperCase() in ['GST', 'NORMAL TAX', 'COMMON TAX', 'OTHER TAX']))
         }
         List<TaxMaster> taxNameMasters = taxMasters.findAll { !taxTypeMasters.contains(it) }
+        List<TaxTypeMapping> taxTypeMappings = TaxTypeMapping.createCriteria().list {
+            eq('active', true)
+            fetchMode('taxType', FetchMode.JOIN)
+            fetchMode('taxName', FetchMode.JOIN)
+            order('displayOrder', 'asc')
+            order('id', 'asc')
+        } as List<TaxTypeMapping>
+        taxTypeMappings = taxTypeMappings.findAll { it.taxType != null && it.taxName != null }
         List<TaxJobMapping> taxJobMappings = TaxJobMapping.createCriteria().list {
             fetchMode('taxMaster', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
@@ -190,6 +199,7 @@ class ConfigurationController {
             taxMasters: taxMasters,
             taxTypeMasters: taxTypeMasters,
             taxNameMasters: taxNameMasters,
+            taxTypeMappings: taxTypeMappings,
             taxJobMappings: taxJobMappings,
             jobNameCounts: jobNameCounts
         ])
@@ -812,6 +822,7 @@ class ConfigurationController {
             affectedJobs.each { JobNameConfig jn ->
                 syncJobTaxFields(jn)
             }
+            TaxTypeMapping.where { taxType == tm || taxName == tm }.deleteAll()
             TaxMaster.findAllByMappedTaxType(tm).each { TaxMaster child ->
                 child.mappedTaxType = null
                 child.save(flush: true)
@@ -830,9 +841,19 @@ class ConfigurationController {
         if (!account) return
 
         TaxMaster tn = id ? TaxMaster.get(id) : null
-        Long typeId = tn?.mappedTaxType?.id
-        if (tn && tn.mappedTaxType) {
+        Long reqTypeId = params.long('typeId') ?: tn?.mappedTaxType?.id
+        TaxMaster taxType = reqTypeId ? TaxMaster.get(reqTypeId) : null
+        if (tn && taxType) {
+            TaxTypeMapping.where { taxType == taxType && taxName == tn }.deleteAll()
+            if (tn.mappedTaxType?.id == taxType.id) {
+                TaxTypeMapping nextMap = TaxTypeMapping.findByTaxNameAndActive(tn, true, [sort: 'id', order: 'asc'])
+                tn.mappedTaxType = nextMap?.taxType
+                tn.save(flush: true)
+            }
+            flash.message = "Unmapped '${tn.taxName}' from '${taxType.taxName}'."
+        } else if (tn && tn.mappedTaxType) {
             String typeName = tn.mappedTaxType.taxName
+            reqTypeId = tn.mappedTaxType.id
             tn.mappedTaxType = null
             tn.save(flush: true)
             flash.message = "Unmapped '${tn.taxName}' from '${typeName}'."
@@ -840,7 +861,7 @@ class ConfigurationController {
             flash.error = 'Tax Name mapping not found.'
         }
         Map redir = [section: 'gst', tab: 'gst']
-        if (typeId) redir.taxId = typeId
+        if (reqTypeId) redir.taxId = reqTypeId
         redirect(action: 'index', params: redir)
     }
 
@@ -902,24 +923,45 @@ class ConfigurationController {
             if (mode == 'exist') {
                 taxNameIdList.each { Long tnId ->
                     TaxMaster tn = TaxMaster.get(tnId)
-                    if (tn && tn.mappedTaxType?.id == taxType.id) {
-                        tn.mappedTaxType = null
+                    if (!tn) return
+                    int deleted = TaxTypeMapping.where { taxType == taxType && taxName == tn }.deleteAll() as int
+                    boolean legacyMatched = (tn.mappedTaxType?.id == taxType.id)
+                    if (legacyMatched) {
+                        TaxTypeMapping nextMap = TaxTypeMapping.findByTaxNameAndActive(tn, true, [sort: 'id', order: 'asc'])
+                        tn.mappedTaxType = nextMap?.taxType
                         tn.save(flush: true, failOnError: true)
-                        count++
                     }
+                    if (deleted > 0 || legacyMatched) count++
                 }
                 flash.message = count > 0
                     ? "Unmapped ${count} tax name(s) from ${taxType.taxName}."
                     : 'No matching tax name mappings found to unmap.'
             } else {
+                Integer maxOrder = TaxTypeMapping.findAllByTaxType(taxType).collect { it.displayOrder ?: 0 }.max() ?: 0
                 taxNameIdList.each { Long tnId ->
                     TaxMaster tn = TaxMaster.get(tnId)
                     if (tn && tn.id != taxType.id) {
-                        tn.mappedTaxType = taxType
-                        tn.taxCategory = taxType.taxCategory
-                        tn.masterType = 'TAX_NAME'
-                        tn.save(flush: true, failOnError: true)
-                        count++
+                        TaxTypeMapping existingMap = TaxTypeMapping.findByTaxTypeAndTaxName(taxType, tn)
+                        if (!existingMap) {
+                            maxOrder++
+                            new TaxTypeMapping(
+                                taxType: taxType,
+                                taxName: tn,
+                                displayOrder: maxOrder,
+                                active: true
+                            ).save(flush: true, failOnError: true)
+                            count++
+                        } else if (!existingMap.active) {
+                            existingMap.active = true
+                            existingMap.save(flush: true, failOnError: true)
+                            count++
+                        }
+                        if (!tn.mappedTaxType) {
+                            tn.mappedTaxType = taxType
+                            tn.taxCategory = taxType.taxCategory
+                            tn.masterType = 'TAX_NAME'
+                            tn.save(flush: true, failOnError: true)
+                        }
                     }
                 }
                 flash.message = count > 0
@@ -1136,7 +1178,7 @@ class ConfigurationController {
             }
         }
 
-        Long displayTaxId = tm.mappedTaxType?.id ?: tm.id
+        Long displayTaxId = params.long('taxTypeId') ?: tm.mappedTaxType?.id ?: TaxTypeMapping.findByTaxNameAndActive(tm, true)?.taxType?.id ?: tm.id
         flash.message = savedCount > 0
             ? "Tax Routing saved (${tm.taxName} ${pct}%) for ${savedCount} job(s)."
             : 'No matching jobs found for Tax Routing.'

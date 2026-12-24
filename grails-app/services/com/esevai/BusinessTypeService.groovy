@@ -31,6 +31,13 @@ class BusinessTypeService {
                                 session.createNativeQuery("ALTER TABLE business_job_mapping DROP COLUMN ${col}").executeUpdate()
                             }
                         }
+                        session.createNativeQuery(
+                            "INSERT IGNORE INTO tax_type_mapping (version, tax_type_id, tax_name_id, display_order, active, date_created, last_updated) " +
+                            "SELECT 0, tm.mapped_tax_type_id, tm.id, 1, 1, NOW(), NOW() " +
+                            "FROM tax_master tm " +
+                            "WHERE tm.mapped_tax_type_id IS NOT NULL " +
+                            "AND NOT EXISTS (SELECT 1 FROM tax_type_mapping ttm WHERE ttm.tax_type_id = tm.mapped_tax_type_id AND ttm.tax_name_id = tm.id)"
+                        ).executeUpdate()
                     }
                 } catch (Exception ignored) {}
                 schemaChecked = true

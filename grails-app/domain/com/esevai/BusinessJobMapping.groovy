@@ -7,7 +7,9 @@ class BusinessJobMapping implements Serializable {
     }
 
     BusinessTypeConfig businessType
+    String businessTypeName
     JobNameConfig jobName
+    String jobNameLabel
     BigDecimal serviceRate
     String routingType
     EsevaiMayyam mayyam
@@ -27,7 +29,9 @@ class BusinessJobMapping implements Serializable {
 
     static constraints = {
         businessType nullable: false
+        businessTypeName nullable: true, blank: true, maxSize: 80
         jobName nullable: false, unique: 'businessType'
+        jobNameLabel nullable: true, blank: true, maxSize: 120
         serviceRate nullable: true, min: 0.0
         routingType nullable: true, inList: ['INSOURCE', 'OUTSOURCE']
         mayyam nullable: true
@@ -41,5 +45,18 @@ class BusinessJobMapping implements Serializable {
         cgstPercent nullable: true, min: 0.0
         displayOrder nullable: false
         active nullable: false
+    }
+
+    def beforeInsert() {
+        syncNames()
+    }
+
+    def beforeUpdate() {
+        syncNames()
+    }
+
+    private void syncNames() {
+        if (businessType?.label) businessTypeName = businessType.label
+        if (jobName?.label) jobNameLabel = jobName.label
     }
 }

@@ -2750,7 +2750,7 @@
                                     <g:set var="rMode" value="${(pd.routingType ?: 'INSOURCE').toUpperCase()}"/>
                                     <g:set var="bizLabel" value="${pd.businessType?.label ?: 'Unmapped'}"/>
                                     <g:set var="bizIcon" value="${pd.businessType?.icon ?: 'bi-briefcase-fill'}"/>
-                                    <g:set var="partyDisplay" value="${pd.partyName ?: pd.mayyam?.partyName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop')}"/>
+                                    <g:set var="partyDisplay" value="${(pd.partyName && !(rMode == 'INSOURCE' && (pd.partyName in ['In-House Shop', 'In-House Store']))) ? pd.partyName : (pd.mayyam?.partyName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : storeName))}"/>
                                     <g:set var="partyVal" value="${(pd.partyRate != null ? pd.partyRate : 0.0G) as BigDecimal}"/>
                                     <g:set var="svcVal" value="${(pd.serviceRate != null ? pd.serviceRate : 0.0G) as BigDecimal}"/>
                                     <g:set var="totalVal" value="${(pd.grandTotal != null ? pd.grandTotal : (svcVal + partyVal)) as BigDecimal}"/>
@@ -2918,7 +2918,7 @@
                         </g:each>
                         <g:each in="${taxJobMappings}" var="tjm">
                             <g:set var="tjmMode" value="${(tjm.jobName?.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                            <g:set var="tjmParty" value="${tjm.jobName?.mayyam?.partyName ?: tjm.jobName?.partnerName ?: (tjmMode == 'OUTSOURCE' ? 'Unassigned' : (storeName ?: 'In-House Shop'))}"/>
+                            <g:set var="tjmParty" value="${tjm.jobName?.mayyam?.partyName ?: tjm.jobName?.partnerName ?: (tjmMode == 'OUTSOURCE' ? 'Unassigned' : (storeName ?: 'E-Sevai Store'))}"/>
                             <div class="master-row tax-map-row"
                                  data-tax-id="${tjm.taxName?.id}"
                                  data-tjm-id="${tjm.id}"

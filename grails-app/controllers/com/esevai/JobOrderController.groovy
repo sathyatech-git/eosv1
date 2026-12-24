@@ -612,7 +612,10 @@ class JobOrderController {
         BigDecimal feeAmount = (taxableAmt + totalTax).setScale(2, RoundingMode.HALF_UP)
 
         String sourceDisplay = ((selectedJobCfg.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource'
-        String partyDisplay = selectedJobCfg.partyName?.toString()?.trim() ?: (sourceDisplay == 'Insource' ? 'In-House Store' : 'Unassigned')
+        String rawParty = selectedJobCfg.partyName?.toString()?.trim()
+        String partyDisplay = (rawParty && !(sourceDisplay == 'Insource' && rawParty in ['In-House Store', 'In-House Shop']))
+            ? rawParty
+            : (sourceDisplay == 'Insource' ? businessTypeService.resolveInsourceShopName() : 'Unassigned')
         List<Map> extraCustomValues = [
             [key: 'source_type', label: 'Source', value: sourceDisplay],
             [key: 'party_name', label: 'Party', value: partyDisplay],
@@ -709,8 +712,11 @@ class JobOrderController {
 
                 String srcType = extrasList.find { it.key == 'source_type' }?.value?.toString()
                     ?: (((matchedJob?.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource')
-                String partyNm = extrasList.find { it.key == 'party_name' }?.value?.toString()
-                    ?: (matchedJob?.partyName?.toString()?.trim() ?: (srcType == 'Insource' ? 'In-House Store' : '-'))
+                String rawPartyNm = extrasList.find { it.key == 'party_name' }?.value?.toString()?.trim()
+                    ?: matchedJob?.partyName?.toString()?.trim()
+                String partyNm = (rawPartyNm && !(srcType == 'Insource' && rawPartyNm in ['In-House Store', 'In-House Shop']))
+                    ? rawPartyNm
+                    : (srcType == 'Insource' ? businessTypeService.resolveInsourceShopName() : '-')
 
                 BigDecimal pCharge = null
                 String pChargeRaw = extrasList.find { it.key == 'party_charge' }?.value?.toString()
@@ -806,7 +812,10 @@ class JobOrderController {
                 BigDecimal taxAmt = (grand - taxable).max(0.00G).setScale(2, RoundingMode.HALF_UP)
 
                 String srcDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'source_type' }?.value?.toString() : null) ?: 'Insource'
-                String partyDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'party_name' }?.value?.toString() : null) ?: 'In-House Store'
+                String rawPartyDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'party_name' }?.value?.toString()?.trim() : null)
+                String partyDisp = (rawPartyDisp && !(srcDisp == 'Insource' && rawPartyDisp in ['In-House Store', 'In-House Shop']))
+                    ? rawPartyDisp
+                    : (srcDisp == 'Insource' ? businessTypeService.resolveInsourceShopName() : 'Unassigned')
 
                 List<Map> taxBreakdown = []
                 if (matchedJob && matchedJob.gstApplied == true) {

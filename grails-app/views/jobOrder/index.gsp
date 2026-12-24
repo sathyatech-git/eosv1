@@ -2740,6 +2740,22 @@
                                                                 <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span></td>
                                                                 <td>
                                                                     <div class="row-actions">
+                                                                        <g:if test="${job.status in ['PENDING', 'IN_PROGRESS']}">
+                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                                                <input type="hidden" name="status" value="PAYMENT_IN_PROGRESS"/>
+                                                                                <button type="submit" class="btn-mini payment" title="Make Payment">
+                                                                                    <i class="bi bi-credit-card-fill"></i> Make Payment
+                                                                                </button>
+                                                                            </form>
+                                                                        </g:if>
+                                                                        <g:elseif test="${job.status == 'PAYMENT_IN_PROGRESS'}">
+                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
+                                                                                <input type="hidden" name="status" value="COMPLETED"/>
+                                                                                <button type="submit" class="btn-mini complete" title="Complete">
+                                                                                    <i class="bi bi-check-circle-fill"></i> Complete
+                                                                                </button>
+                                                                            </form>
+                                                                        </g:elseif>
                                                                         <button type="button" class="btn-mini edit is-icon-only"
                                                                                 title="Edit"
                                                                                 aria-label="Edit"
@@ -3646,9 +3662,9 @@
             var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[currentBizKey] : null;
             var rMode = ((currentJobCfg.routingType) || 'INSOURCE').toUpperCase();
             var srcLabel = (rMode === 'OUTSOURCE') ? 'Outsource' : 'Insource';
-            var partyDisp = (currentJobCfg.partyName && currentJobCfg.partyName.trim())
+            var partyDisp = (currentJobCfg.partyName && currentJobCfg.partyName.trim() && !(srcLabel === 'Insource' && (currentJobCfg.partyName.trim() === 'In-House Store' || currentJobCfg.partyName.trim() === 'In-House Shop')))
                 ? currentJobCfg.partyName.trim()
-                : (srcLabel === 'Insource' ? 'In-House Store' : 'Unassigned');
+                : (srcLabel === 'Insource' ? ((typeof JO_STORE_NAME !== 'undefined' && JO_STORE_NAME) ? JO_STORE_NAME : 'E-Sevai Store') : 'Unassigned');
             var s = lastCalculatedSummary || {};
             var existingItemId = (editingCartIndex >= 0 && editingCartIndex < pendingJobCart.length) ? pendingJobCart[editingCartIndex].id : null;
             var entry = {

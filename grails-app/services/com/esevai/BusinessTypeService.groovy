@@ -170,7 +170,7 @@ class BusinessTypeService {
         Map<Long, List<TaxJobMapping>> taxByJobId = allTaxes
             .findAll { it.jobName?.id != null && it.taxName != null }
             .groupBy { it.jobName.id }
-        String insourceStoreName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName ?: 'In-House Shop'
+        String insourceStoreName = resolveInsourceShopName()
 
         Set<String> activeKeys = new LinkedHashSet<>()
         activeMappings.each { BusinessJobMapping bjm ->
@@ -315,6 +315,16 @@ class BusinessTypeService {
         }
     }
 
+    String resolveInsourceShopName(String preferredShopName = null) {
+        String pref = preferredShopName?.toString()?.trim()
+        if (pref) return pref
+        String mayyamName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName?.trim()
+        if (mayyamName) return mayyamName
+        String ownerShop = User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName?.trim()
+        if (ownerShop) return ownerShop
+        return 'E-Sevai Store'
+    }
+
     @Transactional(readOnly = true)
     List<BusinessTypeConfig> listActiveConfigs() {
         BusinessTypeConfig.findAllByActive(true, [sort: 'displayOrder', order: 'asc'])
@@ -408,7 +418,7 @@ class BusinessTypeService {
             .findAll { it.jobName?.id != null && it.taxName != null }
             .groupBy { it.jobName.id }
 
-        String insourceStoreName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName ?: ''
+        String insourceStoreName = resolveInsourceShopName()
         Set<Long> configuredBjmJobIds = allMappings
             .findAll { it.routingConfigured == true || it.serviceRate != null }
             .collect { it.jobName.id } as Set<Long>

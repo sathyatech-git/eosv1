@@ -4666,6 +4666,7 @@
         var url = routeFetchEndpoint + '?jobId=' + encodeURIComponent(jobId);
         if (bizId) url += '&businessTypeId=' + encodeURIComponent(bizId);
         fetch(url, {
+            cache: 'no-store',
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
             .then(function(res) { return res.ok ? res.json() : null; })
@@ -6387,7 +6388,7 @@
         var prevBizSearchEl = document.getElementById('bizListSearch');
         var prevBizSearch = prevBizSearchEl ? prevBizSearchEl.value : '';
         var isJobClick = !!link.closest('#jobMasterList');
-        fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        fetch(url, { cache: 'no-store', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function(res) { return res.text(); })
             .then(function(html) {
                 var doc = new DOMParser().parseFromString(html, 'text/html');

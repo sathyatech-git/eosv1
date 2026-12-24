@@ -14,6 +14,8 @@ class JobOrderController {
         def account = resolveCurrentAccount()
         if (!account) return
 
+        response.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0')
+        response.setHeader('Pragma', 'no-cache')
         businessTypeService.ensureSeeded()
         boolean isAdmin = account.isAdmin()
         Map dateRange = resolveDateFilterRange(params.fromDate?.toString(), params.toDate?.toString())

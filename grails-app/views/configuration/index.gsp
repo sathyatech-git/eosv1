@@ -585,6 +585,16 @@
             background: #eff6ff;
             box-shadow: 0 4px 12px -6px rgba(22, 91, 201, 0.35);
         }
+        .route-gst-inline-lbl.is-disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            background: #f1f5f9;
+            border-color: var(--slate-200);
+            box-shadow: none;
+        }
+        .route-gst-inline-lbl.is-disabled .route-gst-checkbox {
+            cursor: not-allowed;
+        }
         .route-gst-checkbox {
             appearance: none;
             -webkit-appearance: none;
@@ -2737,12 +2747,13 @@
                             <thead>
                                 <tr>
                                     <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Job Name &amp; Business Type</th>
-                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Routing</th>
-                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Party Details</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Source Type</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Party Name</th>
                                     <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Party Rate</th>
                                     <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Service Rate</th>
-                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Total Price</th>
-                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:center;">Tax</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:center;">Tax</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Tax Amount</th>
+                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Total Price</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -2753,7 +2764,9 @@
                                     <g:set var="partyDisplay" value="${(pd.partyName && !(rMode == 'INSOURCE' && (pd.partyName in ['In-House Shop', 'In-House Store']))) ? pd.partyName : (pd.mayyam?.partyName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : storeName))}"/>
                                     <g:set var="partyVal" value="${(pd.partyRate != null ? pd.partyRate : 0.0G) as BigDecimal}"/>
                                     <g:set var="svcVal" value="${(pd.serviceRate != null ? pd.serviceRate : 0.0G) as BigDecimal}"/>
-                                    <g:set var="totalVal" value="${(pd.grandTotal != null ? pd.grandTotal : (svcVal + partyVal)) as BigDecimal}"/>
+                                    <g:set var="taxPctVal" value="${(pd.taxPercent != null ? pd.taxPercent : 0.0G) as BigDecimal}"/>
+                                    <g:set var="taxAmtVal" value="${(pd.taxAmount != null ? pd.taxAmount : 0.0G) as BigDecimal}"/>
+                                    <g:set var="totalVal" value="${(pd.grandTotal != null ? pd.grandTotal : (svcVal + partyVal + taxAmtVal)) as BigDecimal}"/>
                                     <tr style="background:#ffffff; box-shadow:0 3px 10px -4px rgba(15,23,42,0.1); transition:transform 0.15s ease, box-shadow 0.15s ease;"
                                         onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 8px 18px -6px rgba(22,91,201,0.18)';"
                                         onmouseout="this.style.transform=''; this.style.boxShadow='0 3px 10px -4px rgba(15,23,42,0.1)';">
@@ -2783,14 +2796,17 @@
                                         <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
                                             <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', svcVal)}
                                         </td>
-                                        <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:#165bc9; font-size:13.5px;">
-                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', totalVal)}
-                                        </td>
-                                        <td style="padding:13px 16px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; border-right:1px solid #e2e8f0; border-radius:0 12px 12px 0; text-align:center;">
-                                            <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${pd.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
-                                                <i class="bi ${pd.gstApplied ? 'bi-check-circle-fill' : 'bi-dash-circle'}"></i>
-                                                ${pd.gstApplied ? 'Yes' : 'No'}
+                                        <td style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:center;">
+                                            <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${pd.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#fef2f2; color:#dc2626; border:1px solid #fecaca;'}">
+                                                <i class="bi ${pd.gstApplied ? 'bi-check-circle-fill' : 'bi-x-circle-fill'}"></i>
+                                                ${pd.gstApplied ? (taxPctVal > 0 ? (String.format('%.2f', taxPctVal).replaceAll(/\.00$/, '') + '%') : 'Yes') : 'No'}
                                             </span>
+                                        </td>
+                                        <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', taxAmtVal)}
+                                        </td>
+                                        <td class="mono" style="padding:13px 16px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; border-right:1px solid #e2e8f0; border-radius:0 12px 12px 0; text-align:right; font-weight:800; color:#165bc9; font-size:13.5px;">
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', totalVal)}
                                         </td>
                                     </tr>
                                 </g:each>
@@ -4552,8 +4568,17 @@
         var gstChk = document.getElementById('routeGstApplicable');
         var gstLbl = document.getElementById('routeGstInlineLbl');
         var taxCard = document.getElementById('routeTaxCard');
-        var checked = !!(gstChk && gstChk.checked);
-        if (gstLbl) gstLbl.classList.toggle('is-checked', checked);
+        var hasMappedTax = Array.isArray(currentRouteJobTaxMappings) && currentRouteJobTaxMappings.length > 0;
+        if (gstChk) {
+            gstChk.disabled = !hasMappedTax;
+            if (!hasMappedTax) gstChk.checked = false;
+        }
+        var checked = !!(hasMappedTax && gstChk && gstChk.checked);
+        if (gstLbl) {
+            gstLbl.classList.toggle('is-checked', checked);
+            gstLbl.classList.toggle('is-disabled', !hasMappedTax);
+            gstLbl.title = hasMappedTax ? '' : 'No tax mapped for this job under the selected business type';
+        }
         if (taxCard) taxCard.classList.toggle('show', checked);
     }
 
@@ -4825,6 +4850,16 @@
         }
         if (gstChk) {
             gstChk.addEventListener('change', function() {
+                var hasMappedTax = Array.isArray(currentRouteJobTaxMappings) && currentRouteJobTaxMappings.length > 0;
+                if (!hasMappedTax) {
+                    gstChk.checked = false;
+                    if (typeof showCfgErrorToast === 'function') {
+                        showCfgErrorToast('No tax mapped for this job under the selected business type.');
+                    }
+                    syncRouteGstUi();
+                    recalcRoutingTotals();
+                    return;
+                }
                 if (gstChk.checked) {
                     var jobObj = findRouteJobById(jobSel ? jobSel.value : '', bizSel ? bizSel.value : '');
                     var sgstInp = document.getElementById('routeSgstPct');

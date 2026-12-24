@@ -6,7 +6,7 @@ class TaxJobMapping implements Serializable {
         table 'tax_job_mapping'
     }
 
-    TaxMaster taxMaster
+    TaxNameConfig taxName
     BusinessTypeConfig businessType
     JobNameConfig jobName
     BigDecimal sgstPercent = 0.00
@@ -18,9 +18,9 @@ class TaxJobMapping implements Serializable {
     Date lastUpdated
 
     static constraints = {
-        taxMaster nullable: false
+        taxName nullable: true
         businessType nullable: true
-        jobName nullable: false, unique: ['taxMaster', 'businessType']
+        jobName nullable: false, unique: ['taxName', 'businessType']
         sgstPercent nullable: false, min: 0.0, max: 100.0
         cgstPercent nullable: false, min: 0.0, max: 100.0
         igstPercent nullable: false, min: 0.0, max: 100.0

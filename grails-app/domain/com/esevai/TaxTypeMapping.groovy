@@ -6,8 +6,8 @@ class TaxTypeMapping implements Serializable {
         table 'tax_type_mapping'
     }
 
-    TaxMaster taxType
-    TaxMaster taxName
+    TaxTypeConfig taxType
+    TaxNameConfig taxName
     Integer displayOrder = 1
     Boolean active = true
 

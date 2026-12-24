@@ -14,7 +14,7 @@ class BusinessTypeService {
         synchronized (BusinessTypeService) {
             if (!schemaChecked) {
                 try {
-                    TaxMaster.withSession { session ->
+                    BusinessTypeConfig.withSession { session ->
                         Number colCount = session.createNativeQuery(
                             "SELECT COUNT(*) FROM information_schema.columns " +
                             "WHERE table_schema = DATABASE() AND table_name = 'tax_master' AND column_name = 'tax_rate'"
@@ -31,17 +31,119 @@ class BusinessTypeService {
                                 session.createNativeQuery("ALTER TABLE business_job_mapping DROP COLUMN ${col}").executeUpdate()
                             }
                         }
-                        session.createNativeQuery(
-                            "INSERT IGNORE INTO tax_type_mapping (version, tax_type_id, tax_name_id, display_order, active, date_created, last_updated) " +
-                            "SELECT 0, tm.mapped_tax_type_id, tm.id, 1, 1, NOW(), NOW() " +
-                            "FROM tax_master tm " +
-                            "WHERE tm.mapped_tax_type_id IS NOT NULL " +
-                            "AND NOT EXISTS (SELECT 1 FROM tax_type_mapping ttm WHERE ttm.tax_type_id = tm.mapped_tax_type_id AND ttm.tax_name_id = tm.id)"
-                        ).executeUpdate()
+
+                        Number hasLegacyTaxMaster = session.createNativeQuery(
+                            "SELECT COUNT(*) FROM information_schema.tables " +
+                            "WHERE table_schema = DATABASE() AND table_name = 'tax_master'"
+                        ).uniqueResult() as Number
+                        if (hasLegacyTaxMaster && hasLegacyTaxMaster.intValue() > 0) {
+                            migrateLegacyTaxMaster(session)
+                            List fks = session.createNativeQuery(
+                                "SELECT TABLE_NAME, CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE " +
+                                "WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = 'tax_master'"
+                            ).list()
+                            fks.each { row ->
+                                String tbl = row[0]?.toString()
+                                String fkName = row[1]?.toString()
+                                if (tbl && fkName) {
+                                    session.createNativeQuery("ALTER TABLE `${tbl}` DROP FOREIGN KEY `${fkName}`").executeUpdate()
+                                }
+                            }
+                            Number hasTjmLegacyCol = session.createNativeQuery(
+                                "SELECT COUNT(*) FROM information_schema.columns " +
+                                "WHERE table_schema = DATABASE() AND table_name = 'tax_job_mapping' AND column_name = 'tax_master_id'"
+                            ).uniqueResult() as Number
+                            if (hasTjmLegacyCol && hasTjmLegacyCol.intValue() > 0) {
+                                session.createNativeQuery("ALTER TABLE tax_job_mapping DROP COLUMN tax_master_id").executeUpdate()
+                            }
+                            session.createNativeQuery("DROP TABLE IF EXISTS tax_master").executeUpdate()
+                        }
                     }
                 } catch (Exception ignored) {}
                 schemaChecked = true
             }
+        }
+    }
+
+    private void migrateLegacyTaxMaster(def session) {
+        List rows = session.createNativeQuery(
+            "SELECT id, tax_name, tax_category, master_type, description, mapped_tax_type_id " +
+            "FROM tax_master ORDER BY id ASC"
+        ).list()
+        Map<Long, TaxTypeConfig> typeCfgByMasterId = [:]
+        Map<Long, TaxNameConfig> nameCfgByMasterId = [:]
+
+        rows.each { row ->
+            Long id = (row[0] as Number)?.longValue()
+            String taxName = row[1]?.toString()?.trim()
+            String taxCat = (row[2]?.toString()?.trim()?.toUpperCase() == 'NORMAL_TAX') ? 'NORMAL_TAX' : 'GST'
+            String mType = (row[3]?.toString()?.trim()?.toUpperCase() ?: '')
+            String desc = row[4]?.toString()?.trim()
+            if (!taxName) return
+
+            boolean isType = (mType == 'TAX_TYPE') ||
+                (!mType && (desc?.equalsIgnoreCase('Tax Type') || taxName.toUpperCase() in ['GST', 'NORMAL TAX', 'COMMON TAX', 'OTHER TAX']))
+            if (isType) {
+                String tCode = buildCode(taxName, 60) ?: ('TAX_TYPE_' + id)
+                TaxTypeConfig tt = TaxTypeConfig.findByCode(tCode) ?: TaxTypeConfig.findByLabel(taxName)
+                if (!tt) {
+                    tt = new TaxTypeConfig(
+                        code: tCode,
+                        label: taxName,
+                        taxCategory: taxCat,
+                        description: desc,
+                        displayOrder: ((TaxTypeConfig.count() ?: 0) + 1) as int,
+                        active: true
+                    ).save(flush: true, failOnError: true)
+                }
+                typeCfgByMasterId[id] = tt
+            } else {
+                String nCode = buildCode(taxName, 80) ?: ('TAX_NAME_' + id)
+                TaxNameConfig tn = TaxNameConfig.findByCode(nCode) ?: TaxNameConfig.findByLabel(taxName)
+                if (!tn) {
+                    tn = new TaxNameConfig(
+                        code: nCode,
+                        label: taxName,
+                        taxCategory: taxCat,
+                        description: desc,
+                        displayOrder: ((TaxNameConfig.count() ?: 0) + 1) as int,
+                        active: true
+                    ).save(flush: true, failOnError: true)
+                }
+                nameCfgByMasterId[id] = tn
+            }
+        }
+
+        rows.each { row ->
+            Long id = (row[0] as Number)?.longValue()
+            Long mappedId = (row[5] as Number)?.longValue()
+            if (mappedId != null) {
+                TaxTypeConfig tt = typeCfgByMasterId[mappedId]
+                TaxNameConfig tn = nameCfgByMasterId[id]
+                if (tt && tn && !TaxTypeMapping.findByTaxTypeAndTaxName(tt, tn)) {
+                    int nextOrd = ((TaxTypeMapping.findAllByTaxType(tt).collect { it.displayOrder ?: 0 }.max() ?: 0) + 1)
+                    new TaxTypeMapping(
+                        taxType: tt,
+                        taxName: tn,
+                        displayOrder: nextOrd,
+                        active: true
+                    ).save(flush: true, failOnError: true)
+                }
+            }
+        }
+
+        Number hasTjmLegacyCol = session.createNativeQuery(
+            "SELECT COUNT(*) FROM information_schema.columns " +
+            "WHERE table_schema = DATABASE() AND table_name = 'tax_job_mapping' AND column_name = 'tax_master_id'"
+        ).uniqueResult() as Number
+        if (hasTjmLegacyCol && hasTjmLegacyCol.intValue() > 0) {
+            session.createNativeQuery(
+                "UPDATE tax_job_mapping tjm " +
+                "JOIN tax_master tm ON tm.id = tjm.tax_master_id " +
+                "JOIN tax_name tn ON tn.label = tm.tax_name " +
+                "SET tjm.tax_name_id = tn.id " +
+                "WHERE tjm.tax_name_id IS NULL"
+            ).executeUpdate()
         }
     }
 
@@ -186,11 +288,11 @@ class BusinessTypeService {
 
         List<TaxJobMapping> allJobTaxes = allJobNames ? (TaxJobMapping.createCriteria().list {
             'in'('jobName', allJobNames)
-            fetchMode('taxMaster', FetchMode.JOIN)
+            fetchMode('taxName', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>) : []
         Map<Long, List<TaxJobMapping>> taxMappingsByJobId = allJobTaxes
-            .findAll { it.jobName?.id != null && it.taxMaster != null }
+            .findAll { it.jobName?.id != null && it.taxName != null }
             .groupBy { it.jobName.id }
 
         String insourceStoreName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName ?: ''
@@ -220,7 +322,7 @@ class BusinessTypeService {
                 List<TaxJobMapping> scopedForBiz = allForJob.findAll { it.businessType == null || it.businessType.id == cfg.id }
                 Map<Long, TaxJobMapping> uniqueByTaxMaster = new LinkedHashMap<>()
                 scopedForBiz.each { TaxJobMapping tjm ->
-                    Long tmId = tjm.taxMaster?.id ?: tjm.id
+                    Long tmId = tjm.taxName?.id ?: tjm.id
                     TaxJobMapping prev = uniqueByTaxMaster[tmId]
                     if (!prev || (tjm.businessType != null && prev.businessType == null)) {
                         uniqueByTaxMaster[tmId] = tjm
@@ -237,9 +339,9 @@ class BusinessTypeService {
                     cgstPct = [100.00G, (uniqueTaxes.sum { it.cgstPercent ?: 0.00G } ?: 0.00G)].min().setScale(2, RoundingMode.HALF_UP)
                     igstPct = [100.00G, (uniqueTaxes.sum { it.igstPercent ?: 0.00G } ?: 0.00G)].min().setScale(2, RoundingMode.HALF_UP)
                     normalTaxes = uniqueTaxes
-                        .findAll { (it.taxMaster?.taxCategory ?: '').toUpperCase() == 'NORMAL_TAX' }
+                        .findAll { (it.taxName?.taxCategory ?: '').toUpperCase() == 'NORMAL_TAX' }
                         .collect { TaxJobMapping nt ->
-                            [name: (nt.taxMaster?.taxName ?: 'Cess'), taxPercent: (nt.taxPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)]
+                            [name: (nt.taxName?.label ?: 'Cess'), taxPercent: (nt.taxPercent ?: 0.00G).setScale(2, RoundingMode.HALF_UP)]
                         }
                 } else if (allForJob.isEmpty()) {
                     sgstPct = ((routingState.sgstPercent ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)

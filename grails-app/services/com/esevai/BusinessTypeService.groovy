@@ -147,6 +147,119 @@ class BusinessTypeService {
         }
     }
 
+    void syncAllPriceDetails() {
+        List<BusinessJobMapping> allMappings = BusinessJobMapping.createCriteria().list {
+            eq('active', true)
+            fetchMode('businessType', FetchMode.JOIN)
+            fetchMode('jobName', FetchMode.JOIN)
+            fetchMode('mayyam', FetchMode.JOIN)
+        } as List<BusinessJobMapping>
+        List<BusinessJobMapping> activeMappings = allMappings.findAll {
+            it.businessType?.active == true && it.jobName?.active == true
+        }
+        Set<Long> configuredBjmJobIds = activeMappings
+            .findAll { it.routingConfigured == true || it.serviceRate != null }
+            .collect { it.jobName.id } as Set<Long>
+
+        List<JobNameConfig> allJobs = activeMappings.collect { it.jobName }.unique { it.id }
+        List<TaxJobMapping> allTaxes = allJobs ? (TaxJobMapping.createCriteria().list {
+            'in'('jobName', allJobs)
+            fetchMode('taxName', FetchMode.JOIN)
+            fetchMode('businessType', FetchMode.JOIN)
+        } as List<TaxJobMapping>) : []
+        Map<Long, List<TaxJobMapping>> taxByJobId = allTaxes
+            .findAll { it.jobName?.id != null && it.taxName != null }
+            .groupBy { it.jobName.id }
+        String insourceStoreName = EsevaiMayyam.findByMayyamTypeAndActive('INSOURCE', true)?.partyName ?: 'In-House Shop'
+
+        Set<String> activeKeys = new LinkedHashSet<>()
+        activeMappings.each { BusinessJobMapping bjm ->
+            BusinessTypeConfig bt = bjm.businessType
+            JobNameConfig jn = bjm.jobName
+            String pairKey = "${bt.id}:${jn.id}"
+            activeKeys.add(pairKey)
+
+            Map routingState = resolveMappingRoutingState(bjm, jn, configuredBjmJobIds.contains(jn.id))
+            String rMode = (routingState.routingType ?: 'INSOURCE').toString().toUpperCase()
+            EsevaiMayyam effMayyam = routingState.mayyam as EsevaiMayyam
+            String resolvedParty = (rMode == 'OUTSOURCE')
+                ? (effMayyam?.partyName ?: routingState.partnerName ?: 'Unassigned')
+                : (effMayyam?.partyName ?: insourceStoreName)
+            BigDecimal svcRate = [((routingState.serviceRate ?: 0.00G) as BigDecimal), 0.00G].max().setScale(2, RoundingMode.HALF_UP)
+            BigDecimal prVal = routingState.partyRate as BigDecimal
+            BigDecimal scVal = routingState.serviceCharge as BigDecimal
+            BigDecimal rawPr = (prVal != null && prVal > 0.00G) ? prVal : ((scVal != null && scVal > 0.00G) ? scVal : 0.00G)
+            BigDecimal partyRate = (rMode == 'OUTSOURCE') ? [rawPr, 0.00G].max().setScale(2, RoundingMode.HALF_UP) : 0.00G
+            BigDecimal baseTotal = (svcRate + partyRate).setScale(2, RoundingMode.HALF_UP)
+
+            boolean gstOn = (routingState.gstApplied == true)
+            BigDecimal taxPct = 0.00G
+            BigDecimal taxAmt = 0.00G
+            if (gstOn) {
+                List<TaxJobMapping> validTaxes = (taxByJobId[jn.id] ?: [])
+                List<TaxJobMapping> scoped = validTaxes.findAll { it.businessType == null || it.businessType.id == bt.id }
+                Map<Long, TaxJobMapping> dedup = new LinkedHashMap<>()
+                scoped.each { TaxJobMapping tjm ->
+                    Long tnId = tjm.taxName?.id ?: tjm.id
+                    TaxJobMapping prev = dedup[tnId]
+                    if (!prev || (tjm.businessType != null && prev.businessType == null)) {
+                        dedup[tnId] = tjm
+                    }
+                }
+                List<TaxJobMapping> uniq = dedup.values() as List<TaxJobMapping>
+                if (!uniq.isEmpty()) {
+                    List<TaxJobMapping> normalList = uniq.findAll { (it.taxName?.taxCategory ?: '').toUpperCase() == 'NORMAL_TAX' }
+                    List<TaxJobMapping> gstList = uniq.findAll { (it.taxName?.taxCategory ?: 'GST').toUpperCase() != 'NORMAL_TAX' }
+                    if (!gstList.isEmpty() || normalList.isEmpty()) {
+                        BigDecimal sPct = [100.00G, (uniq.sum { it.sgstPercent ?: 0.00G } ?: 0.00G)].min()
+                        BigDecimal cPct = [100.00G, (uniq.sum { it.cgstPercent ?: 0.00G } ?: 0.00G)].min()
+                        BigDecimal iPct = [100.00G, (uniq.sum { it.igstPercent ?: 0.00G } ?: 0.00G)].min()
+                        taxPct += (sPct + cPct + iPct)
+                        taxAmt += (baseTotal * sPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                        taxAmt += (baseTotal * cPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                        taxAmt += (baseTotal * iPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    }
+                    normalList.each { TaxJobMapping nt ->
+                        BigDecimal nPct = [(nt.taxPercent ?: 0.00G), 0.00G].max()
+                        taxPct += nPct
+                        taxAmt += (baseTotal * nPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    }
+                } else if (validTaxes.isEmpty()) {
+                    BigDecimal sPct = [((routingState.sgstPercent ?: 0.00G) as BigDecimal), 0.00G].max()
+                    BigDecimal cPct = [((routingState.cgstPercent ?: 0.00G) as BigDecimal), 0.00G].max()
+                    BigDecimal iPct = [((routingState.igstPercent ?: 0.00G) as BigDecimal), 0.00G].max()
+                    taxPct = sPct + cPct + iPct
+                    taxAmt += (baseTotal * sPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    taxAmt += (baseTotal * cPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                    taxAmt += (baseTotal * iPct / 100.00G).setScale(2, RoundingMode.HALF_UP)
+                }
+            }
+            taxPct = taxPct.setScale(2, RoundingMode.HALF_UP)
+            taxAmt = taxAmt.setScale(2, RoundingMode.HALF_UP)
+            BigDecimal gTotal = (baseTotal + taxAmt).setScale(2, RoundingMode.HALF_UP)
+
+            PriceDetail pd = PriceDetail.findByBusinessTypeAndJobName(bt, jn) ?: new PriceDetail(businessType: bt, jobName: jn)
+            pd.routingType = rMode
+            pd.mayyam = effMayyam
+            pd.partyName = resolvedParty
+            pd.serviceRate = svcRate
+            pd.partyRate = partyRate
+            pd.taxPercent = taxPct
+            pd.taxAmount = taxAmt
+            pd.grandTotal = gTotal
+            pd.gstApplied = gstOn
+            pd.active = true
+            pd.save(flush: true, failOnError: true)
+        }
+
+        PriceDetail.list().each { PriceDetail pd ->
+            String key = pd.businessType ? "${pd.businessType.id}:${pd.jobName?.id}" : null
+            if (!key || !activeKeys.contains(key)) {
+                pd.delete(flush: true)
+            }
+        }
+    }
+
     private void seedTemplateFieldsForJobName(BusinessTypeConfig cfg, JobNameConfig jn, BigDecimal unitPriceDefault) {
         if (!cfg || !jn) return
         if (JobFieldConfig.countByJobNameAndActive(jn, true) > 0) return

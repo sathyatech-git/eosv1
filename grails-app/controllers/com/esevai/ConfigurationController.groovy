@@ -113,6 +113,7 @@ class ConfigurationController {
                 taxTypeMappings: [],
                 primaryTypeIdByNameId: [:],
                 taxJobMappings: [],
+                priceDetails: [],
                 jobNameCounts: jobNameCounts
             ])
             return
@@ -137,7 +138,18 @@ class ConfigurationController {
             bizIconsByJobId[rj.id] = bts?.getAt(0)?.icon ?: 'bi-card-list'
         }
 
-        businessTypeService.ensureSeeded()
+        businessTypeService.syncAllPriceDetails()
+        List<PriceDetail> priceDetailRows = PriceDetail.createCriteria().list {
+            eq('active', true)
+            fetchMode('businessType', FetchMode.JOIN)
+            fetchMode('jobName', FetchMode.JOIN)
+            fetchMode('mayyam', FetchMode.JOIN)
+        } as List<PriceDetail>
+        priceDetailRows.sort { PriceDetail a, PriceDetail b ->
+            ((a.businessType?.displayOrder ?: 9999) <=> (b.businessType?.displayOrder ?: 9999)) ?:
+            ((a.jobName?.displayOrder ?: 9999) <=> (b.jobName?.displayOrder ?: 9999)) ?:
+            (a.id <=> b.id)
+        }
         List<TaxTypeConfig> taxTypeMasters = TaxTypeConfig.findAllByActive(true, [sort: 'displayOrder', order: 'asc'])
             .sort { a, b -> (a.displayOrder <=> b.displayOrder) ?: (a.id <=> b.id) }
         List<TaxNameConfig> taxNameMasters = TaxNameConfig.findAllByActive(true, [sort: 'displayOrder', order: 'asc'])
@@ -216,6 +228,7 @@ class ConfigurationController {
             taxTypeMappings: taxTypeMappings,
             primaryTypeIdByNameId: primaryTypeIdByNameId,
             taxJobMappings: taxJobMappings,
+            priceDetails: priceDetailRows,
             jobNameCounts: jobNameCounts
         ])
     }

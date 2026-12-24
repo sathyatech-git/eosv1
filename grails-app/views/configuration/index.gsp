@@ -2280,7 +2280,7 @@
                     <i class="bi bi-signpost-split-fill"></i> Routing
                 </button>
             </div>
-            <span class="panel-count-pill" id="cfgPriceRecordCount" style="${activeSection == 'price' ? '' : 'display:none;'} font-size:13px; padding:5px 14px;">${routingJobs?.size() ?: 0}</span>
+            <span class="panel-count-pill" id="cfgPriceRecordCount" style="${activeSection == 'price' ? '' : 'display:none;'} font-size:13px; padding:5px 14px;">${priceDetails?.size() ?: 0}</span>
         </section>
 
         <!-- View 1: Business Master (Business Types & Job Names) -->
@@ -2724,14 +2724,14 @@
         </section>
         </div>
 
-        <!-- View 5: Price Details (Floating Card-Row Table Design) -->
+        <!-- View 5: Price Details (Per Business Type & Job Name, backed by price_details table) -->
         <div class="cfg-view-pane ${activeTab == 'price' ? 'active' : ''}" id="cfgViewPrice">
-            <g:set var="pTotal" value="${routingJobs?.size() ?: 0}"/>
-            <g:set var="pInsource" value="${routingJobs?.count { (it.routingType ?: 'INSOURCE').toUpperCase() == 'INSOURCE' } ?: 0}"/>
+            <g:set var="pTotal" value="${priceDetails?.size() ?: 0}"/>
+            <g:set var="pInsource" value="${priceDetails?.count { (it.routingType ?: 'INSOURCE').toUpperCase() == 'INSOURCE' } ?: 0}"/>
             <g:set var="pOutsource" value="${pTotal - pInsource}"/>
-            <g:set var="pGst" value="${routingJobs?.count { it.gstApplied == true } ?: 0}"/>
+            <g:set var="pGst" value="${priceDetails?.count { it.gstApplied == true } ?: 0}"/>
             <div style="display:flex; flex-direction:column; flex:1; min-height:0;">
-                <g:if test="${routingJobs}">
+                <g:if test="${priceDetails}">
                     <div class="cfg-table-wrap" style="padding: 2px 4px;">
                         <table id="priceOverviewTable" style="width:100%; border-collapse:separate; border-spacing:0 8px; font-size:13px;">
                             <thead>
@@ -2739,19 +2739,21 @@
                                     <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Job Name &amp; Business Type</th>
                                     <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Routing</th>
                                     <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:left;">Party Details</th>
-                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Price</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Party Rate</th>
                                     <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Service Rate</th>
-                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:center;">GST</th>
+                                    <th style="padding:6px 14px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:right;">Total Price</th>
+                                    <th style="padding:6px 16px; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:0.06em; color:var(--slate-500); text-align:center;">Tax</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                <g:each in="${routingJobs}" var="rj">
-                                    <g:set var="rMode" value="${(rj.routingType ?: 'INSOURCE').toUpperCase()}"/>
-                                    <g:set var="bizLabel" value="${bizLabelsByJobId?.get(rj.id) ?: 'Unmapped'}"/>
-                                    <g:set var="bizIcon" value="${bizIconsByJobId?.get(rj.id) ?: 'bi-briefcase-fill'}"/>
-                                    <g:set var="partyDisplay" value="${rj.mayyam?.partyName ?: rj.partnerName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop')}"/>
-                                    <g:set var="feeVal" value="${(rj.defaultFee != null ? rj.defaultFee : 0.0G) as BigDecimal}"/>
-                                    <g:set var="svcVal" value="${(rj.serviceCharge != null ? rj.serviceCharge : 0.0G) as BigDecimal}"/>
+                                <g:each in="${priceDetails}" var="pd">
+                                    <g:set var="rMode" value="${(pd.routingType ?: 'INSOURCE').toUpperCase()}"/>
+                                    <g:set var="bizLabel" value="${pd.businessType?.label ?: 'Unmapped'}"/>
+                                    <g:set var="bizIcon" value="${pd.businessType?.icon ?: 'bi-briefcase-fill'}"/>
+                                    <g:set var="partyDisplay" value="${pd.partyName ?: pd.mayyam?.partyName ?: (rMode == 'OUTSOURCE' ? 'Unassigned' : 'In-House Shop')}"/>
+                                    <g:set var="partyVal" value="${(pd.partyRate != null ? pd.partyRate : 0.0G) as BigDecimal}"/>
+                                    <g:set var="svcVal" value="${(pd.serviceRate != null ? pd.serviceRate : 0.0G) as BigDecimal}"/>
+                                    <g:set var="totalVal" value="${(pd.grandTotal != null ? pd.grandTotal : (svcVal + partyVal)) as BigDecimal}"/>
                                     <tr style="background:#ffffff; box-shadow:0 3px 10px -4px rgba(15,23,42,0.1); transition:transform 0.15s ease, box-shadow 0.15s ease;"
                                         onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 8px 18px -6px rgba(22,91,201,0.18)';"
                                         onmouseout="this.style.transform=''; this.style.boxShadow='0 3px 10px -4px rgba(15,23,42,0.1)';">
@@ -2761,7 +2763,7 @@
                                                     <i class="bi ${bizIcon ?: 'bi-briefcase-fill'}"></i>
                                                 </span>
                                                 <div>
-                                                    <div style="font-weight:700; color:var(--navy-900); font-size:13.5px;">${rj.label}</div>
+                                                    <div style="font-weight:700; color:var(--navy-900); font-size:13.5px;">${pd.jobName?.label}</div>
                                                     <div style="font-size:11.5px; color:var(--slate-500); margin-top:1px;">${bizLabel}</div>
                                                 </div>
                                             </div>
@@ -2776,15 +2778,18 @@
                                             <i class="bi ${rMode == 'OUTSOURCE' ? 'bi-person-badge' : 'bi-house-check'}" style="color:var(--slate-400); margin-right:6px;"></i>${partyDisplay}
                                         </td>
                                         <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
-                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', feeVal)}
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', partyVal)}
                                         </td>
                                         <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:var(--navy-900); font-size:13.5px;">
                                             <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', svcVal)}
                                         </td>
+                                        <td class="mono" style="padding:13px 14px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; text-align:right; font-weight:800; color:#165bc9; font-size:13.5px;">
+                                            <span style="color:var(--slate-400); font-weight:500;">&#8377;</span>${String.format('%.2f', totalVal)}
+                                        </td>
                                         <td style="padding:13px 16px; border-top:1px solid #e2e8f0; border-bottom:1px solid #e2e8f0; border-right:1px solid #e2e8f0; border-radius:0 12px 12px 0; text-align:center;">
-                                            <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${rj.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
-                                                <i class="bi ${rj.gstApplied ? 'bi-check-circle-fill' : 'bi-dash-circle'}"></i>
-                                                ${rj.gstApplied ? 'Yes' : 'No'}
+                                            <span style="display:inline-flex; align-items:center; gap:4px; font-size:11.5px; font-weight:700; padding:4px 11px; border-radius:999px; ${pd.gstApplied ? 'background:#ecfdf5; color:#047857; border:1px solid #a7f3d0;' : 'background:#f1f5f9; color:#64748b; border:1px solid #e2e8f0;'}">
+                                                <i class="bi ${pd.gstApplied ? 'bi-check-circle-fill' : 'bi-dash-circle'}"></i>
+                                                ${pd.gstApplied ? 'Yes' : 'No'}
                                             </span>
                                         </td>
                                     </tr>
@@ -2797,12 +2802,12 @@
                         <span style="display:flex; gap:16px;">
                             <span>Insource: <strong style="color:#047857;">${pInsource}</strong></span>
                             <span>Outsource: <strong style="color:#c2410c;">${pOutsource}</strong></span>
-                            <span>GST Enabled: <strong style="color:#165bc9;">${pGst}</strong></span>
+                            <span>Tax Enabled: <strong style="color:#165bc9;">${pGst}</strong></span>
                         </span>
                     </div>
                 </g:if>
                 <g:else>
-                    <div class="cfg-section-card"><div class="empty-state">No jobs configured yet.</div></div>
+                    <div class="cfg-section-card"><div class="empty-state">No jobs mapped yet.</div></div>
                 </g:else>
             </div>
         </div>

@@ -806,7 +806,7 @@ class BusinessTypeService {
             // per-business routing is saved on a shared JobNameConfig.
             List<BusinessJobMapping> allActiveMappings = BusinessJobMapping.findAllByJobNameAndActive(jn, true)
             boolean hadNoBjmConfigured = !allActiveMappings.any { it.routingConfigured == true || it.serviceRate != null }
-            if (hadNoBjmConfigured && allActiveMappings.size() > 1) {
+            if (hadNoBjmConfigured && allActiveMappings.size() > 1 && jn.routingConfigured == true) {
                 allActiveMappings.each { BusinessJobMapping sibling ->
                     if (sibling.id != bjm.id) {
                         sibling.routingType = jn.routingType ?: 'INSOURCE'

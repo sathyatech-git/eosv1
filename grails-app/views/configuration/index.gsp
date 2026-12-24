@@ -2390,10 +2390,14 @@
             </div>
 
             <!-- Panel 3: Routing -->
+            <g:set var="routedJobs" value="${(selectedBiz && jobNames) ? jobNames.findAll { jn ->
+                def rBjmTmp = selectedBizMappingByJobId?.get(jn.id)
+                rBjmTmp != null && (rBjmTmp.routingConfigured == true || rBjmTmp.serviceRate != null)
+            } : []}"/>
             <div class="master-panel">
                 <div class="master-panel-head">
                     <div class="master-panel-title">
-                        <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill">${selectedBiz ? (jobNames?.size() ?: 0) : 0}</span></h2>
+                        <h2><i class="bi bi-signpost-split-fill"></i> 3. Routing <span class="panel-count-pill">${selectedBiz ? (routedJobs?.size() ?: 0) : 0}</span></h2>
                         <div class="master-panel-sub">${selectedBiz ? selectedBiz.label : 'Insource / Outsource'}</div>
                     </div>
                 </div>
@@ -2404,8 +2408,8 @@
                     </div>
                 </div>
                 <div class="master-list" id="jobRouteList">
-                    <g:if test="${selectedBiz && jobNames}">
-                        <g:each in="${jobNames}" var="jn">
+                    <g:if test="${selectedBiz && routedJobs}">
+                        <g:each in="${routedJobs}" var="jn">
                             <g:set var="rBjm" value="${selectedBizMappingByJobId?.get(jn.id)}"/>
                             <g:set var="rHasBjmCfg" value="${configuredBjmJobIds?.contains(jn.id)}"/>
                             <g:set var="rUseBjm" value="${rBjm != null && (rBjm.routingConfigured == true || rBjm.serviceRate != null)}"/>
@@ -2436,6 +2440,9 @@
                             </div>
                         </g:each>
                     </g:if>
+                    <g:elseif test="${selectedBiz}">
+                        <div class="empty-state">No routing configured for <strong>${selectedBiz.label}</strong>.</div>
+                    </g:elseif>
                     <g:else>
                         <div class="empty-state">Select a Business Type to view routing.</div>
                     </g:else>

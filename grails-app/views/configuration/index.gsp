@@ -6372,6 +6372,13 @@
         var url = link.getAttribute('href');
         if (!url || url.indexOf('javascript:') === 0) return;
         e.preventDefault();
+        var prevBizList = document.getElementById('bizMasterList');
+        var prevJobList = document.getElementById('jobMasterList');
+        var prevBizScrollTop = prevBizList ? prevBizList.scrollTop : 0;
+        var prevJobScrollTop = prevJobList ? prevJobList.scrollTop : 0;
+        var prevBizSearchEl = document.getElementById('bizListSearch');
+        var prevBizSearch = prevBizSearchEl ? prevBizSearchEl.value : '';
+        var isJobClick = !!link.closest('#jobMasterList');
         fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
             .then(function(res) { return res.text(); })
             .then(function(html) {
@@ -6383,6 +6390,21 @@
                     wirePanelSearch('bizListSearch', 'bizMasterList');
                     wirePanelSearch('jobListSearch', 'jobMasterList');
                     wirePanelSearch('jobRouteSearch', 'jobRouteList');
+                    var newBizSearchEl = document.getElementById('bizListSearch');
+                    if (newBizSearchEl && prevBizSearch) {
+                        newBizSearchEl.value = prevBizSearch;
+                        newBizSearchEl.dispatchEvent(new Event('input', { bubbles: true }));
+                    }
+                    var newBizList = document.getElementById('bizMasterList');
+                    if (newBizList) {
+                        newBizList.scrollTop = prevBizScrollTop;
+                    }
+                    if (isJobClick) {
+                        var newJobList = document.getElementById('jobMasterList');
+                        if (newJobList) {
+                            newJobList.scrollTop = prevJobScrollTop;
+                        }
+                    }
                 }
                 var m = url.match(/jobId=(\d+)/);
                 var bm = url.match(/bizId=(\d+)/);

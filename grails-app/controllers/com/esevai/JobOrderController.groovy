@@ -17,6 +17,9 @@ class JobOrderController {
         businessTypeService.ensureSeeded()
         boolean isAdmin = account.isAdmin()
         Map dateRange = resolveDateFilterRange(params.fromDate?.toString(), params.toDate?.toString())
+        if (dateRange.dateError && !flash.error) {
+            flash.error = dateRange.dateError
+        }
         List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin, dateRange.fromStart as Date, dateRange.toEnd as Date)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
@@ -50,7 +53,8 @@ class JobOrderController {
             transactionEditMapJson: (transactionEditMap as JSON).toString(),
             todayDateStr: dateRange.todayDateStr,
             currentDateDisplay: dateRange.currentDateDisplay,
-            dateChipLabel: dateRange.dateChipLabel,
+            dateRangeLabel: dateRange.dateRangeLabel,
+            hasDateFilterSelected: dateRange.hasDateFilterSelected,
             fromDateStr: dateRange.fromDateStr,
             toDateStr: dateRange.toDateStr,
             businessTypes: businessTypes,
@@ -194,7 +198,7 @@ class JobOrderController {
                         unitPrice: calc.unitPrice as BigDecimal,
                         feeAmount: calc.feeAmount as BigDecimal,
                         priority: priority,
-                        status: 'PENDING',
+                        status: 'IN_PROGRESS',
                         remarks: remarks ?: null,
                         customFieldsJson: calc.extraCustomValues ? (calc.extraCustomValues as JSON).toString() : null,
                         createdBy: (account instanceof User) ? (account as User) : null,
@@ -397,7 +401,7 @@ class JobOrderController {
             unitPrice: unitPrice,
             feeAmount: feeAmount,
             priority: priority,
-            status: 'PENDING',
+            status: 'IN_PROGRESS',
             remarks: remarks ?: null,
             customFieldsJson: extraCustomValues ? (extraCustomValues as JSON).toString() : null,
             createdBy: (account instanceof User) ? (account as User) : null,
@@ -422,7 +426,7 @@ class JobOrderController {
         }
 
         String nextStatus = params.status?.trim()?.toUpperCase()
-        if (!['PENDING', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED'].contains(nextStatus)) {
+        if (!['PENDING', 'IN_PROGRESS', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'].contains(nextStatus)) {
             flash.error = 'Invalid job order status.'
             redirect(action: 'index')
             return
@@ -466,14 +470,36 @@ class JobOrderController {
         isoFmt.lenient = false
         Date now = new Date()
         String todayStr = isoFmt.format(now)
+        Date todayDay = parseIsoDay(todayStr, isoFmt)
         String currentDateDisplay = new SimpleDateFormat('dd MMM yyyy').format(now)
 
-        Date fromDay = parseIsoDay(rawFrom, isoFmt) ?: parseIsoDay(todayStr, isoFmt)
-        Date toDay = parseIsoDay(rawTo, isoFmt) ?: parseIsoDay(todayStr, isoFmt)
-        if (fromDay.after(toDay)) {
-            Date tmp = fromDay
-            fromDay = toDay
-            toDay = tmp
+        String trimFrom = rawFrom?.trim()
+        String trimTo = rawTo?.trim()
+        Date parsedFrom = parseIsoDay(trimFrom, isoFmt)
+        Date parsedTo = parseIsoDay(trimTo, isoFmt)
+        String dateError = null
+        Date fromDay = todayDay
+        Date toDay = todayDay
+        boolean hasDateFilterSelected = false
+
+        if (trimFrom || trimTo) {
+            if ((trimFrom && !parsedFrom) || (trimTo && !parsedTo)) {
+                dateError = 'Please select valid From Date and To Date.'
+            } else {
+                Date candidateFrom = parsedFrom ?: todayDay
+                Date candidateTo = parsedTo ?: todayDay
+                if (candidateFrom.after(todayDay)) {
+                    dateError = 'From Date cannot be greater than current date.'
+                } else if (candidateTo.after(todayDay)) {
+                    dateError = 'To Date cannot be greater than current date.'
+                } else if (candidateFrom.after(candidateTo)) {
+                    dateError = 'From Date cannot be greater than To Date.'
+                } else {
+                    fromDay = candidateFrom
+                    toDay = candidateTo
+                    hasDateFilterSelected = true
+                }
+            }
         }
 
         Calendar startCal = Calendar.getInstance()
@@ -491,17 +517,18 @@ class JobOrderController {
         endCal.set(Calendar.MILLISECOND, 999)
 
         SimpleDateFormat fullDisp = new SimpleDateFormat('dd MMM yyyy')
-        SimpleDateFormat shortDisp = new SimpleDateFormat('dd MMM')
         String normFrom = isoFmt.format(fromDay)
         String normTo = isoFmt.format(toDay)
-        String dateChipLabel = (normFrom == normTo)
-            ? fullDisp.format(fromDay)
-            : "${shortDisp.format(fromDay)} - ${shortDisp.format(toDay)}"
+        String dateRangeLabel = hasDateFilterSelected
+            ? ((normFrom == normTo) ? fullDisp.format(fromDay) : "${fullDisp.format(fromDay)} - ${fullDisp.format(toDay)}")
+            : 'Date Range'
 
         return [
             todayDateStr: todayStr,
             currentDateDisplay: currentDateDisplay,
-            dateChipLabel: dateChipLabel,
+            dateRangeLabel: dateRangeLabel,
+            hasDateFilterSelected: hasDateFilterSelected,
+            dateError: dateError,
             fromDateStr: normFrom,
             toDateStr: normTo,
             fromStart: startCal.time,
@@ -586,7 +613,9 @@ class JobOrderController {
         String partyDisplay = selectedJobCfg.partyName?.toString()?.trim() ?: (sourceDisplay == 'Insource' ? 'In-House Store' : 'Unassigned')
         List<Map> extraCustomValues = [
             [key: 'source_type', label: 'Source', value: sourceDisplay],
-            [key: 'party_name', label: 'Party', value: partyDisplay]
+            [key: 'party_name', label: 'Party', value: partyDisplay],
+            [key: 'party_charge', label: 'Party Charge', value: "₹${String.format('%.2f', partyCharges)}"],
+            [key: 'service_charge', label: 'Service Charge', value: "₹${String.format('%.2f', serviceCharge)}"]
         ]
         if (discountPercent > 0.00G) {
             extraCustomValues << [
@@ -623,6 +652,7 @@ class JobOrderController {
             bucket << j
         }
         List<Map> result = []
+        groovy.json.JsonSlurper slurper = new groovy.json.JsonSlurper()
         grouped.each { String txnNo, List<JobOrder> items ->
             BigDecimal totalPaid = 0.00G
             BigDecimal grpPaidAmt = 0.00G
@@ -636,11 +666,11 @@ class JobOrderController {
             items.each { JobOrder it ->
                 BigDecimal amt = (it.feeAmount ?: 0.00G)
                 totalPaid += amt
-                String st = (it.status ?: 'PENDING').toUpperCase()
+                String st = (it.status ?: 'IN_PROGRESS').toUpperCase()
                 if (st == 'COMPLETED') {
                     grpCompleted++
                     grpPaidAmt += amt
-                } else if (st == 'PENDING' || st == 'IN_PROGRESS') {
+                } else if (st == 'PENDING' || st == 'IN_PROGRESS' || st == 'PAYMENT_IN_PROGRESS') {
                     grpPending++
                     grpUnpaidAmt += amt
                 }
@@ -652,9 +682,77 @@ class JobOrderController {
                     bizLabels << (businessTypes[code]?.label ?: allBusinessLabels[code] ?: code)
                 }
             }
-            List<String> statuses = items.collect { (it.status ?: 'PENDING').toUpperCase() }.unique()
-            String overallStatus = (statuses.size() == 1) ? statuses[0] : (statuses.contains('IN_PROGRESS') || statuses.contains('COMPLETED') ? 'IN_PROGRESS' : 'PENDING')
+            List<String> statuses = items.collect { (it.status ?: 'IN_PROGRESS').toUpperCase() }.unique()
+            String overallStatus
+            if (statuses.size() == 1) {
+                overallStatus = statuses[0]
+            } else if (statuses.contains('PAYMENT_IN_PROGRESS')) {
+                overallStatus = 'PAYMENT_IN_PROGRESS'
+            } else if (statuses.contains('IN_PROGRESS')) {
+                overallStatus = 'IN_PROGRESS'
+            } else if (statuses.contains('PENDING')) {
+                overallStatus = 'PENDING'
+            } else {
+                overallStatus = statuses[0]
+            }
             List<JobOrder> orderedItems = items.sort(false) { a, b -> (a.id ?: 0L) <=> (b.id ?: 0L) }
+            List<Map> itemDetails = orderedItems.collect { JobOrder j ->
+                String code = j.businessType ?: 'E_SEVAI'
+                Map bizCfg = businessTypes[code]
+                String bizLabel = bizCfg?.label ?: allBusinessLabels[code] ?: 'Job Service'
+                List<Map> jobEntries = (bizCfg?.jobNames ?: []) as List<Map>
+                Map matchedJob = jobEntries.find { (it.name?.toString()?.trim()) == (j.serviceName?.trim()) }
+                def parsedExtras = j.customFieldsJson ? slurper.parseText(j.customFieldsJson) : []
+                List<Map> extrasList = (parsedExtras instanceof List) ? (parsedExtras as List<Map>) : []
+
+                String srcType = extrasList.find { it.key == 'source_type' }?.value?.toString()
+                    ?: (((matchedJob?.routingType ?: 'INSOURCE') == 'OUTSOURCE') ? 'Outsource' : 'Insource')
+                String partyNm = extrasList.find { it.key == 'party_name' }?.value?.toString()
+                    ?: (matchedJob?.partyName?.toString()?.trim() ?: (srcType == 'Insource' ? 'In-House Store' : '-'))
+
+                BigDecimal pCharge = null
+                String pChargeRaw = extrasList.find { it.key == 'party_charge' }?.value?.toString()
+                if (pChargeRaw) {
+                    try { pCharge = new BigDecimal(pChargeRaw.replaceAll('[^0-9.]', '') ?: '0') } catch (NumberFormatException ignored) {}
+                }
+                if (pCharge == null) {
+                    pCharge = ((matchedJob?.partyCharge ?: 0.00G) as BigDecimal)
+                }
+                pCharge = pCharge.setScale(2, RoundingMode.HALF_UP)
+
+                BigDecimal sCharge = null
+                String sChargeRaw = extrasList.find { it.key == 'service_charge' }?.value?.toString()
+                if (sChargeRaw) {
+                    try { sCharge = new BigDecimal(sChargeRaw.replaceAll('[^0-9.]', '') ?: '0') } catch (NumberFormatException ignored) {}
+                }
+                if (sCharge == null) {
+                    sCharge = (matchedJob?.serviceCharge != null)
+                        ? ((matchedJob.serviceCharge as BigDecimal))
+                        : (((j.unitPrice ?: 0.00G) as BigDecimal) - pCharge).max(0.00G)
+                }
+                sCharge = sCharge.setScale(2, RoundingMode.HALF_UP)
+
+                Map discExt = extrasList.find { it.key == 'discount' }
+                String discDisp = discExt?.value?.toString() ?: '0.00%'
+                String discFirstToken = (discExt?.percent != null)
+                    ? discExt.percent.toString()
+                    : (discDisp.contains('%') ? discDisp.substring(0, discDisp.indexOf('%')) : '0.00')
+                String cleanDisc = discFirstToken.replaceAll('[^0-9.]', '') ?: '0.00'
+                String taxDisp = extrasList.find { it.key == 'total_tax' }?.value?.toString() ?: '₹0.00'
+
+                [
+                    job: j,
+                    bizCode: code,
+                    bizLabel: bizLabel,
+                    sourceType: srcType,
+                    partyName: partyNm,
+                    partyCharge: pCharge,
+                    serviceCharge: sCharge,
+                    discountDisplay: discDisp,
+                    cleanDiscountVal: cleanDisc,
+                    taxDisplay: taxDisp
+                ]
+            }
             result << [
                 transactionNumber: txnNo,
                 totalPaidAmount: totalPaid.setScale(2, RoundingMode.HALF_UP),
@@ -668,7 +766,8 @@ class JobOrderController {
                 overallStatus: overallStatus,
                 businessTypes: bizCodes,
                 businessLabels: bizLabels,
-                items: orderedItems
+                items: orderedItems,
+                itemDetails: itemDetails
             ]
         }
         return result

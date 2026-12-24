@@ -530,11 +530,11 @@
             flex-wrap: nowrap;
         }
         .jobs-header-controls .hdr-search-wrap {
-            flex: 1 1 155px;
-            max-width: 205px;
-            min-width: 125px;
+            flex: 1 1 140px;
+            max-width: 185px;
+            min-width: 115px;
         }
-        @media (max-width: 1180px) {
+        @media (max-width: 1320px) {
             .jobs-unified-header,
             .jobs-header-controls,
             .jobs-header-controls .hdr-filter-bar {
@@ -1208,6 +1208,7 @@
         }
         .hdr-suggest-status.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
         .hdr-suggest-status.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .hdr-suggest-status.payment_in_progress { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .hdr-suggest-status.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
         .hdr-suggest-empty {
             padding: 12px 10px;
@@ -1262,7 +1263,8 @@
             transition: background-color 0.2s ease, border-color 0.2s ease;
         }
         .hdr-date-chip:hover,
-        .hdr-date-wrap.open .hdr-date-chip {
+        .hdr-date-wrap.open .hdr-date-chip,
+        .hdr-date-chip.is-active {
             background: rgba(255, 255, 255, 0.26);
             border-color: rgba(255, 255, 255, 0.65);
         }
@@ -1270,12 +1272,13 @@
             position: absolute;
             top: calc(100% + 7px);
             right: 0;
-            width: min(268px, calc(100vw - 28px));
+            width: min(308px, calc(100vw - 24px));
             background: #ffffff;
             border: 1px solid #cbd9ee;
             border-radius: 14px;
             box-shadow: 0 22px 46px -12px rgba(11, 46, 107, 0.28), 0 4px 12px -2px rgba(11, 46, 107, 0.08);
-            padding: 12px 13px;
+            padding: 0;
+            overflow: hidden;
             display: none;
             opacity: 0;
             pointer-events: none;
@@ -1295,53 +1298,142 @@
             align-items: center;
             justify-content: space-between;
             gap: 8px;
-            margin-bottom: 10px;
-            padding-bottom: 7px;
-            border-bottom: 1px solid #eef3fb;
+            padding: 8px 12px;
+            background: linear-gradient(90deg, #0b2e6b 0%, #144eb0 100%);
+            color: #ffffff;
         }
         .hdr-date-pop-title {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
             font-size: 12px;
             font-weight: 800;
-            color: var(--navy-900);
+            color: #ffffff;
+            letter-spacing: 0.01em;
         }
-        .hdr-date-today-btn {
-            border: none;
-            background: #eef4fc;
-            color: var(--blue-600);
+        .hdr-date-pop-head .hdr-date-today-btn {
+            background: rgba(255, 255, 255, 0.16);
+            border: 1px solid rgba(255, 255, 255, 0.34);
+            color: #ffffff;
             border-radius: 999px;
-            padding: 3px 9px;
+            padding: 2px 9px;
+            font-size: 10.5px;
+            font-weight: 700;
+        }
+        .hdr-date-pop-head .hdr-date-today-btn:hover {
+            background: rgba(255, 255, 255, 0.26);
+            border-color: rgba(255, 255, 255, 0.55);
+            color: #ffffff;
+        }
+        .hdr-date-pop-body {
+            padding: 10px 12px 11px;
+        }
+        .hdr-date-presets {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 6px;
+            margin-bottom: 9px;
+        }
+        .hdr-date-preset-btn {
+            border: 1px solid #dbe6f5;
+            background: #f8fbff;
+            color: var(--navy-900);
+            border-radius: 8px;
+            padding: 5px 8px;
             font-size: 11px;
             font-weight: 700;
             cursor: pointer;
+            text-align: center;
+            white-space: nowrap;
+            transition: border-color 0.16s ease, background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
         }
-        .hdr-date-today-btn:hover {
-            background: #dcebff;
+        .hdr-date-preset-btn:hover {
+            background: #eff6ff;
+            border-color: #93b8f3;
+            color: var(--blue-600);
+            box-shadow: 0 2px 6px rgba(20, 78, 176, 0.1);
+        }
+        .hdr-date-error {
+            display: none;
+            margin-top: 8px;
+            padding: 6px 9px;
+            border-radius: 8px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #b91c1c;
+            font-size: 11px;
+            font-weight: 600;
+            line-height: 1.3;
+        }
+        .hdr-date-error.show {
+            display: block;
         }
         .hdr-date-fields {
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
+            padding: 9px 10px;
+            background: #f8fbff;
+            border: 1px solid #dbe6f5;
+            border-radius: 11px;
         }
         .hdr-date-field-row {
-            display: flex;
-            flex-direction: column;
-            gap: 3px;
+            display: grid;
+            grid-template-columns: 78px minmax(0, 1fr);
+            gap: 8px;
+            align-items: center;
+            min-width: 0;
         }
         .hdr-date-field-row label {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 10.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--navy-900);
+            margin: 0;
+            white-space: nowrap;
+        }
+        .hdr-date-field-row label i {
+            color: var(--blue-600);
             font-size: 11px;
-            font-weight: 700;
-            color: var(--slate-600);
         }
         .hdr-pop-date-input {
-            height: 34px;
+            height: 33px;
+            padding: 0 9px;
+            border: 1.5px solid #cbd9ee;
+            border-radius: 8px;
+            background: #ffffff;
             font-family: var(--font-mono);
-            font-size: 12.5px;
-            font-weight: 600;
+            font-size: 12px;
+            font-weight: 700;
             color: var(--navy-900);
+            color-scheme: light;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+        .hdr-pop-date-input:hover {
+            border-color: #93b8f3;
+        }
+        .hdr-pop-date-input:focus {
+            border-color: var(--blue-600);
+            box-shadow: 0 0 0 3px rgba(20, 78, 176, 0.12);
+            outline: none;
+        }
+        .hdr-pop-date-input::-webkit-calendar-picker-indicator {
+            cursor: pointer;
+            opacity: 0.8;
+            border-radius: 4px;
+            padding: 2px;
+        }
+        .hdr-pop-date-input::-webkit-calendar-picker-indicator:hover {
+            opacity: 1;
+            background-color: #eff6ff;
         }
         .hdr-date-pop-foot {
-            margin-top: 10px;
-            padding-top: 9px;
+            margin-top: 9px;
+            padding-top: 8px;
             border-top: 1px dashed #dce6f5;
             display: flex;
             align-items: center;
@@ -1577,6 +1669,7 @@
         }
         .status-pill.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
         .status-pill.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .status-pill.payment_in_progress { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .status-pill.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
         .status-pill.cancelled { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
 
@@ -1591,7 +1684,7 @@
         }
         .priority-pill.urgent { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
 
-        .row-actions { display: inline-flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+        .row-actions { display: inline-flex; gap: 6px; flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
         .btn-mini {
             border: none;
             padding: 5px 10px;
@@ -1602,8 +1695,17 @@
             display: inline-flex;
             align-items: center;
             gap: 4px;
+            white-space: nowrap;
         }
-        .btn-mini.start { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .btn-mini.is-icon-only {
+            width: 28px;
+            height: 28px;
+            padding: 0;
+            border-radius: 7px;
+            font-size: 13px;
+            justify-content: center;
+        }
+        .btn-mini.payment { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .btn-mini.edit { background: #eff6ff; color: #165bc9; border: 1px solid #bfdbfe; }
         .btn-mini.complete { background: #16a34a; color: #ffffff; }
         .btn-mini.del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
@@ -1858,37 +1960,49 @@
         }
 
         /* Expandable Transaction Item Table (Sketch 2) */
+        .jo-order-details-box {
+            width: 100%;
+            border: none;
+            border-radius: 0;
+            background: #ffffff;
+            padding: 10px 14px 12px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
         .jo-txn-items-wrap {
             width: 100%;
             max-height: 290px;
-            overflow: auto;
+            overflow-y: auto;
+            overflow-x: hidden;
             scrollbar-width: thin;
             scrollbar-color: #93b8f3 transparent;
         }
         .jo-txn-items-table {
             width: 100%;
             border-collapse: collapse;
-            min-width: 720px;
+            min-width: 0;
             background: #ffffff;
         }
         .jo-txn-items-table th {
             text-align: center;
-            font-size: 11px;
+            font-size: 10.5px;
             font-weight: 800;
             text-transform: uppercase;
-            letter-spacing: 0.04em;
+            letter-spacing: 0.03em;
             color: var(--slate-500);
-            padding: 8px 10px;
+            padding: 7px 6px;
             border-bottom: 1.5px solid #e2ebf8;
             background: #ffffff;
             position: sticky;
             top: 0;
             z-index: 2;
-            white-space: nowrap;
+            white-space: normal;
+            line-height: 1.2;
         }
         .jo-txn-items-table td {
-            padding: 9px 10px;
-            font-size: 12.5px;
+            padding: 7px 6px;
+            font-size: 12px;
             color: var(--navy-900);
             border-bottom: 1px dashed #e2ebf8;
             vertical-align: middle;
@@ -1901,10 +2015,13 @@
             background: #f8fbff;
         }
         .jo-txn-items-table .status-pill {
-            min-width: 88px;
+            min-width: 78px;
+            padding: 3px 7px;
+            font-size: 10.5px;
         }
         .jo-txn-items-table .row-actions {
             justify-content: center;
+            gap: 5px;
         }
         .jo-orders-shell > .empty-state {
             margin: auto;
@@ -2475,29 +2592,38 @@
                             <div class="hdr-search-suggest-menu" id="jobSearchSuggestions" role="listbox"></div>
                         </div>
                         <div class="hdr-date-wrap" id="jobDateRangeWrap">
-                            <button type="button" id="jobCurrentDateChip" class="hdr-date-chip" aria-haspopup="true" aria-expanded="false" title="Click to select From – To date" onclick="toggleDateRangeMenu(event)">
-                                <i class="bi bi-calendar-event"></i>
-                                <span>${dateChipLabel}</span>
+                            <button type="button" id="jobDateRangeFilterBtn" class="hdr-date-chip ${hasDateFilterSelected ? 'is-active' : ''}" aria-haspopup="true" aria-expanded="false" title="Select From – To date range" onclick="toggleDateRangeMenu(event)">
+                                <i class="bi bi-calendar-range"></i>
+                                <span>${dateRangeLabel}</span>
                                 <i class="bi bi-chevron-down" style="font-size:10px; opacity:0.85;"></i>
                             </button>
                             <div class="hdr-date-popover" id="jobDateRangeMenu" role="dialog" aria-label="Filter by date range" onclick="event.stopPropagation();">
                                 <div class="hdr-date-pop-head">
-                                    <span class="hdr-date-pop-title">Select Date Range</span>
-                                    <button type="button" class="hdr-date-today-btn" onclick="resetJobDateRangeToToday()">Today</button>
+                                    <span class="hdr-date-pop-title"><i class="bi bi-calendar3"></i> Select Date Range</span>
+                                    <button type="button" class="hdr-date-today-btn" onclick="applyDatePreset('today')">Today</button>
                                 </div>
-                                <div class="hdr-date-fields">
-                                    <div class="hdr-date-field-row">
-                                        <label for="jobFromDateFilter">From Date</label>
-                                        <input type="date" id="jobFromDateFilter" class="form-control hdr-pop-date-input" value="${fromDateStr}"/>
+                                <div class="hdr-date-pop-body">
+                                    <div class="hdr-date-presets">
+                                        <button type="button" class="hdr-date-preset-btn" onclick="applyDatePreset('yesterday')">Yesterday</button>
+                                        <button type="button" class="hdr-date-preset-btn" onclick="applyDatePreset('last7')">Last 7 Days</button>
+                                        <button type="button" class="hdr-date-preset-btn" onclick="applyDatePreset('last30')">Last 30 Days</button>
+                                        <button type="button" class="hdr-date-preset-btn" onclick="applyDatePreset('month')">This Month</button>
                                     </div>
-                                    <div class="hdr-date-field-row">
-                                        <label for="jobToDateFilter">To Date</label>
-                                        <input type="date" id="jobToDateFilter" class="form-control hdr-pop-date-input" value="${toDateStr}"/>
+                                    <div class="hdr-date-fields">
+                                        <div class="hdr-date-field-row">
+                                            <label for="jobFromDateFilter"><i class="bi bi-calendar-event"></i> From Date</label>
+                                            <input type="date" id="jobFromDateFilter" class="form-control hdr-pop-date-input" value="${fromDateStr}" max="${todayDateStr}" onclick="if(typeof this.showPicker==='function'){try{this.showPicker();}catch(e){}}"/>
+                                        </div>
+                                        <div class="hdr-date-field-row">
+                                            <label for="jobToDateFilter"><i class="bi bi-calendar-check"></i> To Date</label>
+                                            <input type="date" id="jobToDateFilter" class="form-control hdr-pop-date-input" value="${toDateStr}" max="${todayDateStr}" onclick="if(typeof this.showPicker==='function'){try{this.showPicker();}catch(e){}}"/>
+                                        </div>
                                     </div>
-                                </div>
-                                <div class="hdr-date-pop-foot">
-                                    <button type="button" class="btn-cancel" style="padding:5px 11px; font-size:12px;" onclick="closeDateRangeMenu()">Cancel</button>
-                                    <button type="button" class="btn-save-job" style="padding:5px 13px; font-size:12px;" onclick="navigateWithDateRange()">Apply</button>
+                                    <div class="hdr-date-error" id="jobDateRangeError" role="alert"></div>
+                                    <div class="hdr-date-pop-foot">
+                                        <button type="button" id="jobDateClearBtn" class="btn-cancel" style="padding:5px 12px; font-size:12px;" onclick="clearDateRangeFilter()">Clear</button>
+                                        <button type="button" id="jobDateApplyBtn" class="btn-save-job" style="padding:5px 14px; font-size:12px;" onclick="navigateWithDateRange()">Apply</button>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -2509,8 +2635,8 @@
                         </select>
                         <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
                             <option value="ALL" selected>All Status</option>
-                            <option value="PENDING">Pending</option>
                             <option value="IN_PROGRESS">In Progress</option>
+                            <option value="PAYMENT_IN_PROGRESS">Payment In Progress</option>
                             <option value="COMPLETED">Completed</option>
                         </select>
                         <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
@@ -2582,8 +2708,10 @@
                                                         <tr>
                                                             <th>Job Name</th>
                                                             <th>Qty</th>
-                                                            <th>Party</th>
-                                                            <th>Amt</th>
+                                                            <th>Party Type</th>
+                                                            <th>Party Name</th>
+                                                            <th>Party Charge</th>
+                                                            <th>Service Charge</th>
                                                             <th>Disc</th>
                                                             <th>Tax</th>
                                                             <th>GTotal</th>
@@ -2592,54 +2720,42 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        <g:each in="${txn.items}" var="job">
-                                                            <g:set var="jobBiz" value="${job.businessType ?: 'E_SEVAI'}"/>
-                                                            <g:set var="jobBizLabel" value="${businessTypes[jobBiz]?.label ?: legacyBusinessLabels[jobBiz] ?: 'Job Service'}"/>
-                                                            <g:set var="parsedExtras" value="${job.customFieldsJson ? new groovy.json.JsonSlurper().parseText(job.customFieldsJson) : []}"/>
-                                                            <g:set var="partyVal" value="${parsedExtras?.find { it.key == 'party_name' }?.value ?: (parsedExtras?.find { it.key == 'source_type' }?.value ?: '-')}"/>
-                                                            <g:set var="discountExt" value="${parsedExtras?.find { it.key == 'discount' }}"/>
-                                                            <g:set var="discountExtStr" value="${discountExt?.percent?.toString() ?: discountExt?.value?.toString() ?: '0'}"/>
-                                                            <g:set var="discountFirstToken" value="${discountExt?.percent != null ? discountExtStr : (discountExtStr.contains('%') ? discountExtStr.substring(0, discountExtStr.indexOf('%')) : '0.00')}"/>
-                                                            <g:set var="cleanDiscountVal" value="${discountFirstToken.replaceAll('[^0-9.]', '') ?: '0.00'}"/>
-                                                            <g:set var="taxVal" value="${parsedExtras?.find { it.key == 'total_tax' }?.value ?: '₹0.00'}"/>
+                                                        <g:each in="${txn.itemDetails}" var="d">
+                                                            <g:set var="job" value="${d.job}"/>
                                                             <tr>
                                                                 <td>
                                                                     <div style="font-weight:700; color:var(--navy-900);">${job.serviceName}</div>
-                                                                    <span class="biz-badge ${jobBiz.toLowerCase()}" style="margin-top:2px; margin-bottom:0;">${jobBizLabel}</span>
+                                                                    <span class="biz-badge ${d.bizCode?.toLowerCase()}" style="margin-top:2px; margin-bottom:0;">${d.bizLabel}</span>
                                                                 </td>
                                                                 <td class="mono" style="font-weight:700;">${job.quantity ?: 1}</td>
-                                                                <td>${partyVal}</td>
-                                                                <td class="mono">&#8377;<g:formatNumber number="${job.unitPrice ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
-                                                                <td class="mono">${discountExt ? discountExt.value : '0.00%'}</td>
-                                                                <td class="mono">${taxVal}</td>
+                                                                <td>
+                                                                    <span class="ajd-source-tag ${d.sourceType == 'Outsource' ? 'is-outsource' : 'is-insource'}">${d.sourceType}</span>
+                                                                </td>
+                                                                <td>${d.partyName}</td>
+                                                                <td class="mono">&#8377;<g:formatNumber number="${d.partyCharge ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
+                                                                <td class="mono">&#8377;<g:formatNumber number="${d.serviceCharge ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
+                                                                <td class="mono">${d.discountDisplay}</td>
+                                                                <td class="mono">${d.taxDisplay}</td>
                                                                 <td class="mono" style="font-weight:800; color:var(--navy-900);">&#8377;<g:formatNumber number="${job.feeAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
                                                                 <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span></td>
                                                                 <td>
                                                                     <div class="row-actions">
-                                                                        <button type="button" class="btn-mini edit"
+                                                                        <button type="button" class="btn-mini edit is-icon-only"
+                                                                                title="Edit"
+                                                                                aria-label="Edit"
                                                                                 data-id="${job.id}"
                                                                                 data-txn-no="${txn.transactionNumber}"
-                                                                                data-biz-type="${jobBiz}"
+                                                                                data-biz-type="${d.bizCode}"
                                                                                 data-service-name="${job.serviceName}"
                                                                                 data-qty="${job.quantity ?: 1}"
-                                                                                data-discount="${cleanDiscountVal}"
+                                                                                data-discount="${d.cleanDiscountVal}"
                                                                                 onclick="openEditTransactionModal(this)">
-                                                                            <i class="bi bi-pencil-square"></i> Edit
+                                                                            <i class="bi bi-pencil-square"></i>
                                                                         </button>
-                                                                        <g:if test="${job.status == 'PENDING'}">
-                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                                                <input type="hidden" name="status" value="IN_PROGRESS"/>
-                                                                                <button type="submit" class="btn-mini start">Start</button>
-                                                                            </form>
-                                                                        </g:if>
-                                                                        <g:if test="${job.status != 'COMPLETED'}">
-                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                                                <input type="hidden" name="status" value="COMPLETED"/>
-                                                                                <button type="submit" class="btn-mini complete">Complete</button>
-                                                                            </form>
-                                                                        </g:if>
                                                                         <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
-                                                                            <button type="submit" class="btn-mini del">Delete</button>
+                                                                            <button type="submit" class="btn-mini del is-icon-only" title="Delete" aria-label="Delete">
+                                                                                <i class="bi bi-trash3"></i>
+                                                                            </button>
                                                                         </form>
                                                                     </div>
                                                                 </td>
@@ -4368,7 +4484,7 @@
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
             var rowStatus = (row.getAttribute('data-status') || '').toUpperCase();
-            if (rowStatus !== 'PENDING' && rowStatus !== 'IN_PROGRESS' && rowStatus !== 'COMPLETED') continue;
+            if (rowStatus !== 'PENDING' && rowStatus !== 'IN_PROGRESS' && rowStatus !== 'PAYMENT_IN_PROGRESS' && rowStatus !== 'COMPLETED') continue;
             if (statusFilter !== 'ALL' && rowStatus !== statusFilter) continue;
 
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
@@ -4418,7 +4534,7 @@
                         score: score,
                         count: 0,
                         txnNumbers: [],
-                        statuses: { PENDING: 0, IN_PROGRESS: 0, COMPLETED: 0 }
+                        statuses: { PENDING: 0, IN_PROGRESS: 0, PAYMENT_IN_PROGRESS: 0, COMPLETED: 0 }
                     };
                 }
                 if (jobNo && map[key].txnNumbers.indexOf(jobNo) === -1) {
@@ -4495,11 +4611,11 @@
         if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
 
         var statusFilter = statusSelect ? statusSelect.value : 'ALL';
-        var scopeLabel = statusFilter === 'PENDING'
-            ? 'Pending Data'
-            : (statusFilter === 'IN_PROGRESS'
-                ? 'In Progress Data'
-                : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'Pending / In Progress / Completed'));
+        var scopeLabel = statusFilter === 'IN_PROGRESS'
+            ? 'In Progress Data'
+            : (statusFilter === 'PAYMENT_IN_PROGRESS'
+                ? 'Payment In Progress Data'
+                : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'In Progress / Payment / Completed'));
 
         var items = collectJobSearchRecommendations(q);
         jobSearchSuggestions.innerHTML = '';
@@ -4524,6 +4640,7 @@
             var statusDefs = [
                 { key: 'PENDING', label: 'Pending', cls: 'pending' },
                 { key: 'IN_PROGRESS', label: 'In Progress', cls: 'in_progress' },
+                { key: 'PAYMENT_IN_PROGRESS', label: 'Payment In Progress', cls: 'payment_in_progress' },
                 { key: 'COMPLETED', label: 'Completed', cls: 'completed' }
             ];
             for (var i = 0; i < items.length; i++) {
@@ -4592,15 +4709,92 @@
     }
 
     var TODAY_DATE_STR = '${todayDateStr ?: ""}';
+    var HAS_DATE_FILTER_SELECTED = ${hasDateFilterSelected ? 'true' : 'false'};
     var JOB_ORDER_INDEX_URL = '${createLink(controller: "jobOrder", action: "index")}';
     var dateRangeWrapEl = document.getElementById('jobDateRangeWrap');
-    var dateChipBtnEl = document.getElementById('jobCurrentDateChip');
+    var dateRangeBtnEl = document.getElementById('jobDateRangeFilterBtn');
     var fromDateInput = document.getElementById('jobFromDateFilter');
     var toDateInput = document.getElementById('jobToDateFilter');
+    var dateRangeErrorEl = document.getElementById('jobDateRangeError');
+
+    function setDateRangeError(msg) {
+        if (!dateRangeErrorEl) return;
+        if (msg) {
+            dateRangeErrorEl.textContent = msg;
+            dateRangeErrorEl.classList.add('show');
+        } else {
+            dateRangeErrorEl.textContent = '';
+            dateRangeErrorEl.classList.remove('show');
+        }
+    }
+
+    function formatIsoLocal(dt) {
+        var y = dt.getFullYear();
+        var m = String(dt.getMonth() + 1).padStart(2, '0');
+        var d = String(dt.getDate()).padStart(2, '0');
+        return y + '-' + m + '-' + d;
+    }
+
+    function parseIsoLocalDate(isoStr) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr || '')) return null;
+        var p = isoStr.split('-');
+        var yr = parseInt(p[0], 10);
+        var mo = parseInt(p[1], 10) - 1;
+        var dy = parseInt(p[2], 10);
+        var dt = new Date(yr, mo, dy);
+        if (dt.getFullYear() !== yr || dt.getMonth() !== mo || dt.getDate() !== dy) return null;
+        return dt;
+    }
+
+    function validateDateRangeValues(fVal, tVal) {
+        if (!fVal || !tVal) {
+            return 'Please select both From Date and To Date.';
+        }
+        if (!parseIsoLocalDate(fVal) || !parseIsoLocalDate(tVal)) {
+            return 'Please enter valid From Date and To Date.';
+        }
+        if (TODAY_DATE_STR && fVal > TODAY_DATE_STR) {
+            return 'From Date cannot be greater than current date.';
+        }
+        if (TODAY_DATE_STR && tVal > TODAY_DATE_STR) {
+            return 'To Date cannot be greater than current date.';
+        }
+        if (fVal > tVal) {
+            return 'From Date cannot be greater than To Date.';
+        }
+        return '';
+    }
+
+    function syncDatePickerBounds() {
+        var fVal = fromDateInput ? fromDateInput.value : '';
+        var tVal = toDateInput ? toDateInput.value : '';
+        if (fromDateInput) {
+            fromDateInput.max = (tVal && TODAY_DATE_STR && tVal <= TODAY_DATE_STR) ? tVal : TODAY_DATE_STR;
+        }
+        if (toDateInput) {
+            toDateInput.min = (fVal && (!TODAY_DATE_STR || fVal <= TODAY_DATE_STR)) ? fVal : '';
+            toDateInput.max = TODAY_DATE_STR;
+        }
+        if (fVal || tVal) {
+            setDateRangeError(validateDateRangeValues(fVal, tVal));
+        } else {
+            setDateRangeError('');
+        }
+    }
+
+    if (fromDateInput) {
+        fromDateInput.addEventListener('input', syncDatePickerBounds);
+        fromDateInput.addEventListener('change', syncDatePickerBounds);
+    }
+    if (toDateInput) {
+        toDateInput.addEventListener('input', syncDatePickerBounds);
+        toDateInput.addEventListener('change', syncDatePickerBounds);
+    }
+    syncDatePickerBounds();
 
     function closeDateRangeMenu() {
         if (dateRangeWrapEl) dateRangeWrapEl.classList.remove('open');
-        if (dateChipBtnEl) dateChipBtnEl.setAttribute('aria-expanded', 'false');
+        if (dateRangeBtnEl) dateRangeBtnEl.setAttribute('aria-expanded', 'false');
     }
 
     function toggleDateRangeMenu(e) {
@@ -4609,25 +4803,64 @@
         closeAllEosSelects();
         if (typeof window.closeJobSearchSuggestions === 'function') window.closeJobSearchSuggestions();
         var willOpen = !dateRangeWrapEl.classList.contains('open');
+        if (willOpen) syncDatePickerBounds();
         dateRangeWrapEl.classList.toggle('open', willOpen);
-        if (dateChipBtnEl) dateChipBtnEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        if (dateRangeBtnEl) dateRangeBtnEl.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
     }
 
     function resetJobDateRangeToToday() {
         window.location.href = JOB_ORDER_INDEX_URL;
     }
 
-    function navigateWithDateRange() {
-        var fVal = fromDateInput ? (fromDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
-        var tVal = toDateInput ? (toDateInput.value || TODAY_DATE_STR) : TODAY_DATE_STR;
-        if (fVal && tVal && fVal > tVal) {
-            var tmp = fVal;
-            fVal = tVal;
-            tVal = tmp;
+    function clearDateRangeFilter() {
+        if (fromDateInput) fromDateInput.value = TODAY_DATE_STR;
+        if (toDateInput) toDateInput.value = TODAY_DATE_STR;
+        if (fromDateInput) fromDateInput.max = TODAY_DATE_STR;
+        if (toDateInput) {
+            toDateInput.min = '';
+            toDateInput.max = TODAY_DATE_STR;
         }
+        setDateRangeError('');
+        if (HAS_DATE_FILTER_SELECTED) {
+            resetJobDateRangeToToday();
+        }
+    }
+
+    function applyDatePreset(presetKey) {
+        var base = parseIsoLocalDate(TODAY_DATE_STR) || new Date();
+        var fDt = new Date(base.getTime());
+        var tDt = new Date(base.getTime());
+        if (presetKey === 'yesterday') {
+            fDt.setDate(fDt.getDate() - 1);
+            tDt.setDate(tDt.getDate() - 1);
+        } else if (presetKey === 'last7') {
+            fDt.setDate(fDt.getDate() - 6);
+        } else if (presetKey === 'last30') {
+            fDt.setDate(fDt.getDate() - 29);
+        } else if (presetKey === 'month') {
+            fDt = new Date(base.getFullYear(), base.getMonth(), 1);
+        } else {
+            resetJobDateRangeToToday();
+            return;
+        }
+        if (fromDateInput) fromDateInput.value = formatIsoLocal(fDt);
+        if (toDateInput) toDateInput.value = formatIsoLocal(tDt);
+        syncDatePickerBounds();
+        navigateWithDateRange();
+    }
+
+    function navigateWithDateRange() {
+        var fVal = fromDateInput ? (fromDateInput.value || '').trim() : '';
+        var tVal = toDateInput ? (toDateInput.value || '').trim() : '';
+        var errMsg = validateDateRangeValues(fVal, tVal);
+        if (errMsg) {
+            setDateRangeError(errMsg);
+            return;
+        }
+        setDateRangeError('');
         var qs = [];
-        if (fVal) qs.push('fromDate=' + encodeURIComponent(fVal));
-        if (tVal) qs.push('toDate=' + encodeURIComponent(tVal));
+        qs.push('fromDate=' + encodeURIComponent(fVal));
+        qs.push('toDate=' + encodeURIComponent(tVal));
         var bizVal = businessSelect ? businessSelect.value : 'ALL';
         var stVal = statusSelect ? statusSelect.value : 'ALL';
         var qVal = searchInput ? searchInput.value.trim() : '';

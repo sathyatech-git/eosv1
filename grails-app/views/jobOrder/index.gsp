@@ -3032,7 +3032,7 @@
                         <input type="number" id="joQtyInput" name="quantity" class="form-control jo-edit-input" min="1" step="1" value="1" required/>
                     </div>
                     <div class="form-group">
-                        <label class="form-label" for="joServiceChargesVal">Service charges</label>
+                        <label class="form-label" for="joServiceChargesVal">Total charges</label>
                         <input type="text" id="joServiceChargesVal" class="form-control jo-ro-input" value="&#8377;0.00" tabindex="-1" readonly/>
                     </div>
                     <div class="form-group">
@@ -3301,7 +3301,7 @@
                 var col1 = document.createElement('div');
                 col1.className = 'ajd-col';
                 col1.appendChild(createAjdKv('Party Charge', fmtRupee(item.partyCharge || 0), true));
-                col1.appendChild(createAjdKv('Service Charges', fmtRupee(item.serviceCharge || 0), true));
+                col1.appendChild(createAjdKv('Total Charges', fmtRupee(item.serviceCharge || 0), true));
 
                 var col2 = document.createElement('div');
                 col2.className = 'ajd-col ajd-col-mid';
@@ -3310,7 +3310,7 @@
 
                 var col3 = document.createElement('div');
                 col3.className = 'ajd-col ajd-col-last';
-                col3.appendChild(createAjdKv('Service charges', fmtRupee(item.taxableAmt || 0), true));
+                col3.appendChild(createAjdKv('Total charges', fmtRupee(item.taxableAmt || 0), true));
 
                 var taxRow = document.createElement('div');
                 taxRow.className = 'ajd-kv';

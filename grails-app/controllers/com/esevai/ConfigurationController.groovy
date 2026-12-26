@@ -651,6 +651,8 @@ class ConfigurationController {
         mayyam.email = params.email?.toString()?.trim() ?: null
         mayyam.address = params.address?.toString()?.trim() ?: null
         mayyam.gstin = params.gstin?.toString()?.trim()?.toUpperCase() ?: null
+        mayyam.latitude = params.latitude?.toString()?.trim() ?: null
+        mayyam.longitude = params.longitude?.toString()?.trim() ?: null
         mayyam.notes = params.notes?.toString()?.trim() ?: null
         mayyam.active = params.active == null ? true : params.boolean('active')
 

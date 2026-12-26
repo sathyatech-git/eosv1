@@ -13,6 +13,8 @@ class EsevaiMayyam implements Serializable {
     String email
     String address
     String gstin
+    String latitude
+    String longitude
     String notes
     Boolean active = true
 
@@ -27,6 +29,8 @@ class EsevaiMayyam implements Serializable {
         email nullable: true, blank: true, maxSize: 150
         address nullable: true, blank: true, maxSize: 400
         gstin nullable: true, blank: true, maxSize: 30
+        latitude nullable: true, blank: true, maxSize: 40
+        longitude nullable: true, blank: true, maxSize: 40
         notes nullable: true, blank: true, maxSize: 300
         active nullable: false
     }

@@ -2631,7 +2631,7 @@
                                 </div>
                                 <div style="display:flex; gap:4px; flex-shrink:0;" onclick="event.stopPropagation();">
                                     <button type="button" class="btn-mini-action primary"
-                                            onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${(pt.mobileNumber ?: '').encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}', '${(pt.mayyamType ?: 'OUTSOURCE').encodeAsJavaScript()}')">
+                                            onclick="editParty('${pt.id}', '${pt.partyName?.encodeAsJavaScript()}', '${(pt.contactPerson ?: '').encodeAsJavaScript()}', '${(pt.mobileNumber ?: '').encodeAsJavaScript()}', '${(pt.email ?: '').encodeAsJavaScript()}', '${(pt.gstin ?: '').encodeAsJavaScript()}', '${(pt.address ?: '').encodeAsJavaScript()}', '${(pt.mayyamType ?: 'OUTSOURCE').encodeAsJavaScript()}', '${(pt.latitude ?: '').encodeAsJavaScript()}', '${(pt.longitude ?: '').encodeAsJavaScript()}')">
                                         <i class="bi bi-pencil-square"></i>
                                     </button>
                                     <g:form controller="configuration" action="deleteParty" method="POST" style="display:inline;">
@@ -5946,6 +5946,15 @@
             if (btnEl) btnEl.classList.add('active');
             return;
         }
+        if (label === 'Routing' && currentCfgSection === 'party') {
+            if (!openPartyRouterModal()) {
+                return;
+            }
+            var prBtns = document.querySelectorAll('.cfg-top-btn');
+            for (var pr = 0; pr < prBtns.length; pr++) prBtns[pr].classList.remove('active');
+            if (btnEl) btnEl.classList.add('active');
+            return;
+        }
         var btns = document.querySelectorAll('.cfg-top-btn');
         for (var i = 0; i < btns.length; i++) {
             btns[i].classList.remove('active');
@@ -5979,6 +5988,9 @@
     }
 
     function openPartyMappingModal() {
+        selectedPmapBizName = '';
+        var firstBiz = document.querySelector('.pmap-biz-pill');
+        if (firstBiz) selectPmapBiz(firstBiz, '');
         toggleCfgModal('partyMappingModal', true);
         refreshPmapJobs();
         if (typeof positionToggleThumb === 'function') {
@@ -5999,6 +6011,28 @@
             var lbl = items[i].getAttribute('data-label') || '';
             items[i].style.display = matchesSearchQuery(lbl, q) ? '' : 'none';
         }
+    }
+
+    var selectedPmapBizName = '';
+
+    function selectPmapBiz(btn, bizName) {
+        selectedPmapBizName = (bizName || '').toLowerCase();
+        var pills = document.querySelectorAll('.pmap-biz-pill');
+        for (var i = 0; i < pills.length; i++) {
+            pills[i].style.background = '#ffffff';
+            pills[i].style.color = 'var(--slate-800)';
+            pills[i].style.borderColor = '#cbd5e1';
+            var ic = pills[i].querySelector('i');
+            if (ic) ic.style.color = '#165bc9';
+        }
+        if (btn) {
+            btn.style.background = '#165bc9';
+            btn.style.color = '#ffffff';
+            btn.style.borderColor = '#165bc9';
+            var bic = btn.querySelector('i');
+            if (bic) bic.style.color = '#ffffff';
+        }
+        refreshPmapJobs();
     }
 
     function selectPmapParty(btn, partyId) {
@@ -6041,23 +6075,25 @@
         for (var i = 0; i < jobs.length; i++) {
             var mappedAttr = jobs[i].getAttribute('data-mapped-parties') || '';
             var mapped = mappedAttr ? mappedAttr.split(',') : [];
+            var bizAttr = (jobs[i].getAttribute('data-biz-labels') || '').split(',').map(function(s) { return s.trim(); });
+            var matchBiz = !selectedPmapBizName || (bizAttr.indexOf(selectedPmapBizName) !== -1);
             var cb = jobs[i].querySelector('input[type="checkbox"]');
             if (!partyId) {
                 if (mapped.length > 0) existCnt++; else newCnt++;
                 if (isExist) {
-                    jobs[i].style.display = mapped.length > 0 ? 'inline-flex' : 'none';
+                    jobs[i].style.display = (mapped.length > 0 && matchBiz) ? 'inline-flex' : 'none';
                 } else {
-                    jobs[i].style.display = 'inline-flex';
+                    jobs[i].style.display = matchBiz ? 'inline-flex' : 'none';
                 }
                 if (cb) cb.checked = false;
             } else {
                 var isMapped = mapped.indexOf(String(partyId)) !== -1;
                 if (isMapped) existCnt++; else newCnt++;
                 if (isExist) {
-                    jobs[i].style.display = isMapped ? 'inline-flex' : 'none';
+                    jobs[i].style.display = (isMapped && matchBiz) ? 'inline-flex' : 'none';
                     if (cb) cb.checked = isMapped;
                 } else {
-                    jobs[i].style.display = !isMapped ? 'inline-flex' : 'none';
+                    jobs[i].style.display = (!isMapped && matchBiz) ? 'inline-flex' : 'none';
                     if (cb) cb.checked = false;
                 }
             }
@@ -6208,6 +6244,7 @@
         selectedPartyDisplayName = partyName || '';
         selectedRoutingPartyName = (partyName || '').toLowerCase();
         selectedRoutingJobId = '';
+        selectedPartyJobData = null;
 
         var mapRows = document.querySelectorAll('.party-map-row');
         for (var j = 0; j < mapRows.length; j++) mapRows[j].style.borderColor = '';
@@ -6237,19 +6274,21 @@
     }
 
     function openPartyRouterModal() {
-        var data = selectedPartyJobData || {
-            jobId: '',
-            bizLabel: '',
-            jobLabel: '',
-            serviceRate: '0',
-            gstApplied: false
-        };
+        if (!selectedPartyJobData || !selectedPartyJobData.jobId) {
+            if (typeof showCfgErrorToast === 'function') {
+                showCfgErrorToast('Please select the Job Name');
+            }
+            return false;
+        }
+        var data = selectedPartyJobData;
         document.getElementById('prJobId').value = data.jobId || '';
+        document.getElementById('prPartyName').value = selectedPartyDisplayName || '';
         document.getElementById('prBizType').value = data.bizLabel || '';
         document.getElementById('prJobName').value = data.jobLabel || '';
         document.getElementById('prServiceRate').value = data.serviceRate || '0';
         document.getElementById('prGstApplied').checked = !!data.gstApplied;
         toggleCfgModal('partyRouterModal', true, 'prServiceRate');
+        return true;
     }
 
     function closePartyRouterModal() {
@@ -6264,7 +6303,7 @@
         toggleCfgModal('partyMasterModal', false);
     }
 
-    function editParty(id, name, contact, mobile, email, gstin, address, mayyamType) {
+    function editParty(id, name, contact, mobile, email, gstin, address, mayyamType, lat, lng) {
         selectedRoutingJobId = '';
         selectedRoutingPartyName = (name || '').toLowerCase();
         document.getElementById('partyId').value = id || '';
@@ -6274,6 +6313,8 @@
         document.getElementById('partyMobile').value = mobile || '';
         document.getElementById('partyEmail').value = email || '';
         document.getElementById('partyGstin').value = gstin || '';
+        document.getElementById('partyLat').value = lat || '';
+        document.getElementById('partyLng').value = lng || '';
         document.getElementById('partyAddress').value = address || '';
         document.getElementById('partySubmitLabel').textContent = 'Update Party';
         openPartyMasterModal();
@@ -6287,6 +6328,8 @@
         document.getElementById('partyMobile').value = '';
         document.getElementById('partyEmail').value = '';
         document.getElementById('partyGstin').value = '';
+        document.getElementById('partyLat').value = '';
+        document.getElementById('partyLng').value = '';
         document.getElementById('partyAddress').value = '';
         document.getElementById('partySubmitLabel').textContent = 'Save Party';
     }
@@ -6562,15 +6605,15 @@
         <g:form controller="configuration" action="saveParty" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:10px;">
             <input type="hidden" name="id" id="partyId" value=""/>
             <div>
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Mayyam Type *</label>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Type *</label>
                 <select name="mayyamType" id="partyType" class="cfg-inline-input" style="width:100%;" required>
-                    <option value="OUTSOURCE">Outsource (Partner Mayyam)</option>
-                    <option value="INSOURCE">Insource (Own E-Sevai Mayyam)</option>
+                    <option value="OUTSOURCE">Outsource (Partner)</option>
+                    <option value="INSOURCE">Insource (In-House)</option>
                 </select>
             </div>
             <div>
-                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party / Mayyam Name *</label>
-                <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Mayyam / Partner name" required/>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name *</label>
+                <input type="text" name="partyName" id="partyName" class="cfg-inline-input" style="width:100%;" placeholder="Party / Partner name" required/>
             </div>
             <div>
                 <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Contact Person</label>
@@ -6587,6 +6630,17 @@
             <div>
                 <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">GSTIN</label>
                 <input type="text" name="gstin" id="partyGstin" class="cfg-inline-input" style="width:100%; text-transform:uppercase;" placeholder="Optional GSTIN"/>
+            </div>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Location (Latitude &amp; Longitude)</label>
+                <div style="display:grid; grid-template-columns:1fr 1fr auto; gap:8px; align-items:center;">
+                    <input type="text" name="latitude" id="partyLat" class="cfg-inline-input mono" style="width:100%;" placeholder="Latitude"/>
+                    <input type="text" name="longitude" id="partyLng" class="cfg-inline-input mono" style="width:100%;" placeholder="Longitude"/>
+                    <button type="button" class="btn-mini-action primary" onclick="openPartyMapPicker()" title="Pick Location on Map"
+                            style="height:34px; width:38px; padding:0; justify-content:center;">
+                        <i class="bi bi-geo-alt-fill" style="font-size:15px;"></i>
+                    </button>
+                </div>
             </div>
             <div>
                 <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Address / City</label>
@@ -6659,6 +6713,38 @@
 
             <div>
                 <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
+                    <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Business Type</span>
+                    <input type="text" class="cfg-inline-input" placeholder="Search business type..." oninput="filterPmapPills('.pmap-biz-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
+                </div>
+                <div style="display:flex; align-items:center; gap:6px;">
+                    <button type="button" onclick="document.getElementById('pmapBizPills').scrollBy({left:-180, behavior:'smooth'})"
+                            style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; width:28px; height:34px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475569; flex-shrink:0;">
+                        <i class="bi bi-chevron-left"></i>
+                    </button>
+                    <div style="display:flex; flex-wrap:nowrap; gap:8px; overflow-x:auto; scrollbar-width:none; flex:1;" id="pmapBizPills">
+                        <button type="button" class="pmap-pill pmap-biz-pill" data-label="all" data-biz-name=""
+                                onclick="selectPmapBiz(this, '')"
+                                style="padding:8px 16px; border-radius:10px; border:1.5px solid #165bc9; background:#165bc9; color:#ffffff; font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease; white-space:nowrap; flex-shrink:0;">
+                            All
+                        </button>
+                        <g:each in="${businessTypes}" var="bt">
+                            <button type="button" class="pmap-pill pmap-biz-pill" data-label="${bt.label?.toLowerCase()}" data-biz-name="${bt.label?.toLowerCase()}"
+                                    onclick="selectPmapBiz(this, '${bt.label?.toLowerCase()?.encodeAsJavaScript()}')"
+                                    style="display:inline-flex; align-items:center; gap:6px; padding:8px 14px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:700; cursor:pointer; transition:all 0.15s ease; white-space:nowrap; flex-shrink:0;">
+                                <i class="bi ${bt.icon ?: 'bi-briefcase-fill'}" style="color:#165bc9;"></i>
+                                <span>${bt.label}</span>
+                            </button>
+                        </g:each>
+                    </div>
+                    <button type="button" onclick="document.getElementById('pmapBizPills').scrollBy({left:180, behavior:'smooth'})"
+                            style="background:#f1f5f9; border:1px solid #cbd5e1; border-radius:8px; width:28px; height:34px; display:inline-flex; align-items:center; justify-content:center; cursor:pointer; color:#475569; flex-shrink:0;">
+                        <i class="bi bi-chevron-right"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div>
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:10px;">
                     <span style="font-size:12.5px; font-weight:700; color:var(--slate-700);">Job Name</span>
                     <input type="text" class="cfg-inline-input" placeholder="Search job name..." oninput="filterPmapPills('.pmap-job-pill', this.value)" style="width:220px; height:32px; font-size:12px;"/>
                 </div>
@@ -6666,7 +6752,7 @@
                 <div style="display:none; grid-template-columns: repeat(3, minmax(0, 1fr)); gap:8px; height:210px; align-content:start; overflow-y:auto;" id="pmapJobPills">
                     <g:each in="${routingJobs}" var="rj">
                         <g:set var="mappedPartyIds" value="${rj.mayyam?.id ? [rj.mayyam.id] : []}"/>
-                        <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
+                        <label class="pmap-job-pill" data-job-id="${rj.id}" data-label="${rj.label?.toLowerCase()}" data-biz-labels="${(bizLabelsByJobId?.get(rj.id) ?: '').toLowerCase()}" data-mapped-parties="${mappedPartyIds.join(',')}"
                                style="display:inline-flex; align-items:center; gap:9px; padding:8px 12px; border-radius:10px; border:1.5px solid #cbd5e1; background:#ffffff; color:var(--slate-800); font-size:12.5px; font-weight:600; cursor:pointer; transition:all 0.15s ease; min-width:0;">
                             <input type="checkbox" name="jobIds" value="${rj.id}" onchange="stylePmapJobPill(this)" style="display:none;"/>
                             <span class="pmap-job-icon" data-icon="${bizIconsByJobId?.get(rj.id) ?: 'bi-card-list'}"
@@ -6698,6 +6784,10 @@
         </div>
         <g:form controller="configuration" action="savePartyRouter" method="POST" style="padding:18px; display:flex; flex-direction:column; gap:14px;">
             <input type="hidden" name="jobId" id="prJobId" value=""/>
+            <div>
+                <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Party Name</label>
+                <input type="text" id="prPartyName" class="cfg-inline-input" style="width:100%; background:#f1f5f9; color:#334155; font-weight:700;" readonly/>
+            </div>
             <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px;">
                 <div>
                     <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:4px;">Business Type</label>
@@ -6730,5 +6820,393 @@
         </g:form>
     </div>
 </div>
+<!-- Party Map Picker Modal (Leaflet + OpenStreetMap) -->
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<div class="cfg-modal-overlay" id="partyMapPickerModal" role="dialog" aria-modal="true" style="z-index: 10050;">
+    <div class="cfg-modal-dialog" style="background:#ffffff; max-width:640px;">
+        <div class="approval-card-header">
+            <h3 style="margin:0; font-size:15px; font-weight:700;"><i class="bi bi-geo-alt-fill"></i> Pick Location on Map</h3>
+            <button type="button" onclick="closePartyMapPicker()" style="background:none; border:none; color:#ffffff; font-size:20px; cursor:pointer; line-height:1;">&times;</button>
+        </div>
+        <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+            <div style="display:flex; gap:8px; align-items:center;">
+                <input type="text" id="partyMapSearchInput" class="cfg-inline-input" style="flex:1;"
+                       placeholder="Search place, address, or 6-digit pincode (e.g. 624001)..."
+                       onkeydown="if(event.key==='Enter'){event.preventDefault(); searchPartyMapLocation();}"/>
+                <button type="button" class="btn-mini-action primary" onclick="searchPartyMapLocation()" style="height:34px; padding:0 14px;">
+                    <i class="bi bi-search"></i> Search
+                </button>
+                <div style="display:inline-flex; border:1px solid #cbd5e1; border-radius:8px; overflow:hidden; flex-shrink:0;">
+                    <button type="button" id="btnPartyMapStreet" onclick="setPartyMapLayer('street')"
+                            style="height:34px; padding:0 10px; border:none; background:#165bc9; color:#ffffff; font-size:12px; font-weight:700; cursor:pointer;">Street</button>
+                    <button type="button" id="btnPartyMapSat" onclick="setPartyMapLayer('satellite')"
+                            style="height:34px; padding:0 10px; border:none; background:#f8fafc; color:#334155; font-size:12px; font-weight:700; cursor:pointer;">Satellite</button>
+                </div>
+                <button type="button" class="btn-mini-action" onclick="locateCurrentPartyPosition()" title="Use My Current Location"
+                        style="height:34px; padding:0 12px; background:#f1f5f9; color:#0b2e6b; border:1px solid #cbd5e1;">
+                    <i class="bi bi-crosshair"></i>
+                </button>
+            </div>
+            <div id="partyLeafletMap" style="width:100%; height:310px; border-radius:12px; border:1px solid #cbd5e1; overflow:hidden; background:#f1f5f9;"></div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:3px;">Selected Latitude</label>
+                    <input type="text" id="mapPickLat" class="cfg-inline-input mono" style="width:100%; background:#f8fafc;" readonly/>
+                </div>
+                <div>
+                    <label style="display:block; font-size:11px; font-weight:700; color:var(--slate-600); margin-bottom:3px;">Selected Longitude</label>
+                    <input type="text" id="mapPickLng" class="cfg-inline-input mono" style="width:100%; background:#f8fafc;" readonly/>
+                </div>
+            </div>
+            <input type="hidden" id="mapPickAddr" value=""/>
+            <div style="display:flex; justify-content:flex-end; gap:8px; padding-top:6px; border-top:1px solid var(--slate-200);">
+                <button type="button" class="btn-mini-action" style="height:36px; padding:0 16px; background:#e2e8f0; color:#334155;" onclick="closePartyMapPicker()">Cancel</button>
+                <button type="button" class="btn-mini-action primary" style="height:36px; padding:0 20px;" onclick="confirmPartyMapLocation()">
+                    <i class="bi bi-check-circle-fill"></i> Use This Location
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<script>
+    var partyMapInstance = null;
+    var partyMapMarker = null;
+    var partyStreetLayer = null;
+    var partySatLayer = null;
+
+    function setPartyMapLayer(mode) {
+        if (!partyMapInstance || !partyStreetLayer || !partySatLayer) return;
+        var bSt = document.getElementById('btnPartyMapStreet');
+        var bSat = document.getElementById('btnPartyMapSat');
+        if (mode === 'satellite') {
+            if (partyMapInstance.hasLayer(partyStreetLayer)) partyMapInstance.removeLayer(partyStreetLayer);
+            if (!partyMapInstance.hasLayer(partySatLayer)) partySatLayer.addTo(partyMapInstance);
+            if (bSat) { bSat.style.background = '#165bc9'; bSat.style.color = '#ffffff'; }
+            if (bSt) { bSt.style.background = '#f8fafc'; bSt.style.color = '#334155'; }
+        } else {
+            if (partyMapInstance.hasLayer(partySatLayer)) partyMapInstance.removeLayer(partySatLayer);
+            if (!partyMapInstance.hasLayer(partyStreetLayer)) partyStreetLayer.addTo(partyMapInstance);
+            if (bSt) { bSt.style.background = '#165bc9'; bSt.style.color = '#ffffff'; }
+            if (bSat) { bSat.style.background = '#f8fafc'; bSat.style.color = '#334155'; }
+        }
+    }
+
+    function setPartyMapMarker(lat, lng, addrText) {
+        var latFixed = Number(lat).toFixed(6);
+        var lngFixed = Number(lng).toFixed(6);
+        document.getElementById('mapPickLat').value = latFixed;
+        document.getElementById('mapPickLng').value = lngFixed;
+        if (addrText) document.getElementById('mapPickAddr').value = addrText;
+        if (!partyMapMarker) {
+            partyMapMarker = L.marker([lat, lng], { draggable: true }).addTo(partyMapInstance);
+            partyMapMarker.on('dragend', function(e) {
+                var pos = e.target.getLatLng();
+                setPartyMapMarker(pos.lat, pos.lng);
+            });
+        } else {
+            partyMapMarker.setLatLng([lat, lng]);
+        }
+    }
+
+    function resetPartyMapPickerFields() {
+        var searchEl = document.getElementById('partyMapSearchInput');
+        if (searchEl) searchEl.value = '';
+        var addrEl = document.getElementById('mapPickAddr');
+        if (addrEl) addrEl.value = '';
+    }
+
+    function openPartyMapPicker() {
+        resetPartyMapPickerFields();
+        var modal = document.getElementById('partyMapPickerModal');
+        if (modal) {
+            modal.style.display = 'flex';
+            modal.offsetHeight;
+            modal.classList.add('open');
+        }
+        var latVal = (document.getElementById('partyLat').value || '').trim();
+        var lngVal = (document.getElementById('partyLng').value || '').trim();
+        var hasSavedCoords = latVal !== '' && lngVal !== '' && !isNaN(parseFloat(latVal)) && !isNaN(parseFloat(lngVal));
+        var curLat = hasSavedCoords ? parseFloat(latVal) : 10.367312;
+        var curLng = hasSavedCoords ? parseFloat(lngVal) : 77.980291;
+        var zoomLvl = hasSavedCoords ? 14 : 11;
+
+        setTimeout(function() {
+            if (typeof L === 'undefined') return;
+            if (!partyMapInstance) {
+                partyStreetLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+                    attribution: '&copy; Google Maps'
+                });
+                partySatLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+                    maxZoom: 20,
+                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+                    attribution: '&copy; Google Maps'
+                });
+
+                partyMapInstance = L.map('partyLeafletMap', {
+                    center: [curLat, curLng],
+                    zoom: zoomLvl,
+                    layers: [partyStreetLayer]
+                });
+
+                partyMapInstance.on('click', function(e) {
+                    setPartyMapMarker(e.latlng.lat, e.latlng.lng);
+                });
+            } else {
+                partyMapInstance.invalidateSize();
+                partyMapInstance.setView([curLat, curLng], zoomLvl);
+            }
+            setPartyMapLayer('street');
+            setPartyMapMarker(curLat, curLng);
+        }, 120);
+    }
+
+    function closePartyMapPicker() {
+        resetPartyMapPickerFields();
+        var modal = document.getElementById('partyMapPickerModal');
+        if (modal) {
+            modal.classList.remove('open');
+            setTimeout(function() {
+                if (!modal.classList.contains('open')) modal.style.display = '';
+            }, 220);
+        }
+    }
+
+    function searchPartyMapLocation() {
+        var q = (document.getElementById('partyMapSearchInput').value || '').trim();
+        if (!q) return;
+
+        var DEFAULT_LAT = 10.367312;
+        var DEFAULT_LNG = 77.980291;
+        var ARCGIS_URL = 'https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates';
+
+        function haversineKm(lat1, lon1, lat2, lon2) {
+            var toRad = Math.PI / 180;
+            var dLat = (lat2 - lat1) * toRad;
+            var dLon = (lon2 - lon1) * toRad;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+                + Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad)
+                * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        function cleanLabel(str) {
+            return String(str || '').replace(/Nādu/g, 'Nadu').replace(/Jhārkhand/g, 'Jharkhand');
+        }
+
+        function applyMapResult(lat, lng, label, zoom) {
+            if (partyMapInstance) partyMapInstance.setView([lat, lng], zoom || 15);
+            setPartyMapMarker(lat, lng, cleanLabel(label || q));
+        }
+
+        // 1. Support direct "lat, lng" or Google Maps URL with @lat,lng
+        var coordMatch = q.match(/(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)/);
+        if (coordMatch) {
+            var cLat = parseFloat(coordMatch[1]);
+            var cLng = parseFloat(coordMatch[2]);
+            if (Math.abs(cLat) <= 90 && Math.abs(cLng) <= 180) {
+                applyMapResult(cLat, cLng, q, 16);
+                return;
+            }
+        }
+
+        // 2. Support 6-digit Indian Pincode (ArcGIS primary, Nominatim fallback)
+        if (/^\d{6}$/.test(q)) {
+            var pinUrl = ARCGIS_URL
+                + '?f=json&countryCode=IND&maxLocations=5&outFields=Match_addr,Addr_type,City,Subregion,Region'
+                + '&singleLine=' + encodeURIComponent(q);
+            fetch(pinUrl)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var list = (data && data.candidates) ? data.candidates.filter(function(c) {
+                        return c && c.location && (!c.attributes || c.attributes.Addr_type !== 'MGRS');
+                    }) : [];
+                    var best = list.find(function(c) { return c.attributes && c.attributes.Addr_type === 'Postal'; }) || list[0];
+                    if (best) {
+                        applyMapResult(best.location.y, best.location.x, best.address || q, 14);
+                        return;
+                    }
+                    return fetch('https://nominatim.openstreetmap.org/search?format=json&postalcode=' + encodeURIComponent(q) + '&country=India&limit=1')
+                        .then(function(r) { return r.json(); })
+                        .then(function(nom) {
+                            if (nom && nom.length > 0) {
+                                applyMapResult(parseFloat(nom[0].lat), parseFloat(nom[0].lon), nom[0].display_name || q, 14);
+                            } else {
+                                alert('Pincode not found.');
+                            }
+                        });
+                })
+                .catch(function() { alert('Unable to search pincode right now.'); });
+            return;
+        }
+
+        // 3. Build Tamil Nadu spelling variants only when no district/city is specified after a comma
+        var hasComma = q.indexOf(',') !== -1;
+        var variants = [q];
+        if (!hasComma) {
+            var addVariant = function(v) {
+                var trimmed = (v || '').trim();
+                if (!trimmed) return;
+                var exists = variants.some(function(item) { return item.toLowerCase() === trimmed.toLowerCase(); });
+                if (!exists && variants.length < 4) variants.push(trimmed);
+            };
+            var pattiForm = /patty\b/i.test(q) ? q.replace(/patty\b/gi, 'patti') : null;
+            if (pattiForm) addVariant(pattiForm);
+            if (/mp/i.test(q)) {
+                addVariant(q.replace(/mp/gi, 'mb'));
+                if (pattiForm) addVariant(pattiForm.replace(/mp/gi, 'mb'));
+            } else if (/mb/i.test(q)) {
+                addVariant(q.replace(/mb/gi, 'mp'));
+                if (pattiForm) addVariant(pattiForm.replace(/mb/gi, 'mp'));
+            }
+        }
+
+        function fetchArcgisVariant(term) {
+            var url = ARCGIS_URL
+                + '?f=json&countryCode=IND&maxLocations=10'
+                + '&location=' + DEFAULT_LNG + ',' + DEFAULT_LAT
+                + '&outFields=Match_addr,Addr_type,Type,City,Subregion,Region,Rank'
+                + '&singleLine=' + encodeURIComponent(term);
+            return fetch(url)
+                .then(function(r) { return r.json(); })
+                .then(function(data) { return (data && data.candidates) ? data.candidates : []; })
+                .catch(function() { return []; });
+        }
+
+        function scoreArcgisCandidate(c) {
+            var attrs = c.attributes || {};
+            var addrType = attrs.Addr_type || '';
+            var placeType = attrs.Type || '';
+            var region = attrs.Region || '';
+            var rank = (typeof attrs.Rank === 'number') ? attrs.Rank : parseFloat(attrs.Rank);
+            if (isNaN(rank)) rank = 20;
+
+            var s = parseFloat(c.score) || 0;
+            if (addrType === 'Locality') s += 8;
+            if (addrType === 'POI' && /ruin/i.test(placeType)) s -= 15;
+
+            var isMajorCity = (addrType === 'Locality' && rank <= 8);
+            if (isMajorCity) {
+                s += 40;
+            }
+            if (!hasComma && /tamil\s*n[aā]du/i.test(region)) {
+                s += 12;
+            }
+            if (!hasComma && !isMajorCity) {
+                var distKm = haversineKm(DEFAULT_LAT, DEFAULT_LNG, c.location.y, c.location.x);
+                s += Math.max(0, 20 - distKm / 8);
+            }
+            return s;
+        }
+
+        function tryOpenMeteo(idx) {
+            if (idx >= variants.length) return tryNominatim(0);
+            var url = 'https://geocoding-api.open-meteo.com/v1/search?count=5&language=en&format=json&name=' + encodeURIComponent(variants[idx]);
+            return fetch(url)
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var results = (data && data.results) ? data.results.filter(function(it) {
+                        return (it.country_code || '').toUpperCase() === 'IN';
+                    }) : [];
+                    if (results.length > 0) {
+                        results.sort(function(a, b) {
+                            var aTn = /tamil/i.test(a.admin1 || '') ? 1 : 0;
+                            var bTn = /tamil/i.test(b.admin1 || '') ? 1 : 0;
+                            if (aTn !== bTn) return bTn - aTn;
+                            return haversineKm(DEFAULT_LAT, DEFAULT_LNG, a.latitude, a.longitude)
+                                 - haversineKm(DEFAULT_LAT, DEFAULT_LNG, b.latitude, b.longitude);
+                        });
+                        var best = results[0];
+                        var disp = [best.name, best.admin2, best.admin1, best.country].filter(Boolean).join(', ');
+                        applyMapResult(parseFloat(best.latitude), parseFloat(best.longitude), disp, 15);
+                        return;
+                    }
+                    return tryOpenMeteo(idx + 1);
+                })
+                .catch(function() { return tryOpenMeteo(idx + 1); });
+        }
+
+        function tryNominatim(idx) {
+            if (idx >= variants.length) {
+                alert('Location not found. Try adding the city/district (e.g. Vakkampatti, Dindigul) or 6-digit pincode.');
+                return;
+            }
+            return fetch('https://nominatim.openstreetmap.org/search?format=json&countrycodes=in&viewbox=77.4,10.8,78.5,10.0&limit=10&q=' + encodeURIComponent(variants[idx]))
+                .then(function(r) { return r.json(); })
+                .then(function(nom) {
+                    if (nom && nom.length > 0) {
+                        var best = nom.find(function(it) { return /dindigul/i.test(it.display_name || ''); })
+                                || nom.find(function(it) { return /tamil nadu/i.test(it.display_name || ''); })
+                                || nom[0];
+                        applyMapResult(parseFloat(best.lat), parseFloat(best.lon), best.display_name || variants[idx], 15);
+                    } else {
+                        return tryNominatim(idx + 1);
+                    }
+                })
+                .catch(function() { return tryNominatim(idx + 1); });
+        }
+
+        Promise.all(variants.map(fetchArcgisVariant))
+            .then(function(groups) {
+                var all = [];
+                groups.forEach(function(list) {
+                    list.forEach(function(c) {
+                        if (!c || !c.location) return;
+                        var attrs = c.attributes || {};
+                        if (attrs.Addr_type === 'MGRS') return;
+                        if ((parseFloat(c.score) || 0) < 70) return;
+                        all.push(c);
+                    });
+                });
+                if (all.length > 0) {
+                    all.sort(function(a, b) {
+                        return scoreArcgisCandidate(b) - scoreArcgisCandidate(a);
+                    });
+                    var best = all[0];
+                    var bAttrs = best.attributes || {};
+                    var bRank = (typeof bAttrs.Rank === 'number') ? bAttrs.Rank : parseFloat(bAttrs.Rank);
+                    var zoom = 15;
+                    if (bAttrs.Addr_type === 'Locality' && !isNaN(bRank) && bRank <= 8) zoom = 12;
+                    else if (/^(PointAddress|StreetAddress|Subaddress)$/.test(bAttrs.Addr_type || '')) zoom = 17;
+                    applyMapResult(best.location.y, best.location.x, best.address || q, zoom);
+                    return;
+                }
+                return tryOpenMeteo(0);
+            })
+            .catch(function() {
+                return tryOpenMeteo(0);
+            });
+    }
+
+    function locateCurrentPartyPosition() {
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser.');
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(function(pos) {
+            var lat = pos.coords.latitude;
+            var lng = pos.coords.longitude;
+            if (partyMapInstance) partyMapInstance.setView([lat, lng], 16);
+            setPartyMapMarker(lat, lng);
+        }, function() {
+            alert('Unable to fetch your current location. Please allow location access.');
+        });
+    }
+
+    function confirmPartyMapLocation() {
+        var lat = document.getElementById('mapPickLat').value;
+        var lng = document.getElementById('mapPickLng').value;
+        var addr = document.getElementById('mapPickAddr').value;
+        document.getElementById('partyLat').value = lat;
+        document.getElementById('partyLng').value = lng;
+        var addrInp = document.getElementById('partyAddress');
+        if (addr && addrInp && !addrInp.value.trim()) {
+            addrInp.value = addr.substring(0, 380);
+        }
+        closePartyMapPicker();
+    }
+</script>
 </body>
 </html>

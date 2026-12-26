@@ -213,7 +213,8 @@ class JobOrderController {
             if (editTxnNo) {
                 existingTxnOrders.each { JobOrder oldOrder ->
                     if (!retainedIds.contains(oldOrder.id)) {
-                        oldOrder.delete(flush: true)
+                        oldOrder.active = false
+                        oldOrder.save(flush: true, failOnError: true)
                     }
                 }
                 flash.message = "Job Order ${txnNumber} updated (${requestedItems.size()} job${requestedItems.size() == 1 ? '' : 's'})."
@@ -453,7 +454,8 @@ class JobOrderController {
         }
 
         String jobNo = jobOrder.jobNumber
-        jobOrder.delete(flush: true)
+        jobOrder.active = false
+        jobOrder.save(flush: true, failOnError: true)
         flash.message = "Job Order ${jobNo} deleted."
         redirect(action: 'index')
     }
@@ -555,6 +557,10 @@ class JobOrderController {
         return JobOrder.createCriteria().list {
             if (!isAdmin) {
                 eq('createdBy', account as User)
+            }
+            or {
+                eq('active', true)
+                isNull('active')
             }
             ge('dateCreated', fromStart)
             le('dateCreated', toEnd)

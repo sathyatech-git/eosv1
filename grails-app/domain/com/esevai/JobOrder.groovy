@@ -23,6 +23,7 @@ class JobOrder implements Serializable {
     String status = 'IN_PROGRESS'  // 'PENDING', 'IN_PROGRESS', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'
     String remarks
     String customFieldsJson
+    Boolean active = true
 
     User createdBy
     String createdByName
@@ -49,5 +50,6 @@ class JobOrder implements Serializable {
         customFieldsJson nullable: true, blank: true
         createdBy nullable: true
         createdByName nullable: true, maxSize: 120
+        active nullable: true
     }
 }

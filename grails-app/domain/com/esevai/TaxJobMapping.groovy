@@ -13,6 +13,7 @@ class TaxJobMapping implements Serializable {
     BigDecimal cgstPercent = 0.00
     BigDecimal igstPercent = 0.00
     BigDecimal taxPercent = 0.00
+    Boolean active = true
 
     Date dateCreated
     Date lastUpdated
@@ -25,5 +26,6 @@ class TaxJobMapping implements Serializable {
         cgstPercent nullable: false, min: 0.0, max: 100.0
         igstPercent nullable: false, min: 0.0, max: 100.0
         taxPercent nullable: false, min: 0.0, max: 100.0
+        active nullable: true
     }
 }

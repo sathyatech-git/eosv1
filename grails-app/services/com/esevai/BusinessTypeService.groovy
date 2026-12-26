@@ -58,6 +58,20 @@ class BusinessTypeService {
                             }
                             session.createNativeQuery("DROP TABLE IF EXISTS tax_master").executeUpdate()
                         }
+                        Number hasJobOrderActive = session.createNativeQuery(
+                            "SELECT COUNT(*) FROM information_schema.columns " +
+                            "WHERE table_schema = DATABASE() AND table_name = 'job_order' AND column_name = 'active'"
+                        ).uniqueResult() as Number
+                        if (hasJobOrderActive && hasJobOrderActive.intValue() > 0) {
+                            session.createNativeQuery("UPDATE job_order SET active = 1 WHERE active IS NULL").executeUpdate()
+                        }
+                        Number hasTjmActive = session.createNativeQuery(
+                            "SELECT COUNT(*) FROM information_schema.columns " +
+                            "WHERE table_schema = DATABASE() AND table_name = 'tax_job_mapping' AND column_name = 'active'"
+                        ).uniqueResult() as Number
+                        if (hasTjmActive && hasTjmActive.intValue() > 0) {
+                            session.createNativeQuery("UPDATE tax_job_mapping SET active = 1 WHERE active IS NULL").executeUpdate()
+                        }
                     }
                 } catch (Exception ignored) {}
                 schemaChecked = true
@@ -164,6 +178,10 @@ class BusinessTypeService {
         List<JobNameConfig> allJobs = activeMappings.collect { it.jobName }.unique { it.id }
         List<TaxJobMapping> allTaxes = allJobs ? (TaxJobMapping.createCriteria().list {
             'in'('jobName', allJobs)
+            or {
+                eq('active', true)
+                isNull('active')
+            }
             fetchMode('taxName', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>) : []
@@ -254,8 +272,9 @@ class BusinessTypeService {
 
         PriceDetail.list().each { PriceDetail pd ->
             String key = pd.businessType ? "${pd.businessType.id}:${pd.jobName?.id}" : null
-            if (!key || !activeKeys.contains(key)) {
-                pd.delete(flush: true)
+            if ((!key || !activeKeys.contains(key)) && pd.active) {
+                pd.active = false
+                pd.save(flush: true, failOnError: true)
             }
         }
     }
@@ -411,6 +430,10 @@ class BusinessTypeService {
 
         List<TaxJobMapping> allJobTaxes = allJobNames ? (TaxJobMapping.createCriteria().list {
             'in'('jobName', allJobNames)
+            or {
+                eq('active', true)
+                isNull('active')
+            }
             fetchMode('taxName', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>) : []
@@ -646,16 +669,11 @@ class BusinessTypeService {
         }
 
         String removedLabel = config.label
-        long usedCount = JobOrder.countByBusinessType(config.code)
-        BusinessJobMapping.where { businessType == config }.deleteAll()
-        TaxJobMapping.where { businessType == config }.deleteAll()
-
-        if (usedCount > 0) {
-            config.active = false
-            config.save(flush: true, failOnError: true)
-        } else {
-            config.delete(flush: true)
-        }
+        BusinessJobMapping.where { businessType == config }.updateAll(active: false)
+        TaxJobMapping.where { businessType == config }.updateAll(active: false)
+        PriceDetail.where { businessType == config }.updateAll(active: false)
+        config.active = false
+        config.save(flush: true, failOnError: true)
 
         return [success: true, message: "Business type '${removedLabel}' removed."]
     }
@@ -685,16 +703,12 @@ class BusinessTypeService {
         String desc = config.subLabel ?: ''
         BigDecimal fee = config.defaultFee ?: 0.00
 
-        BusinessJobMapping.where { businessType == config }.deleteAll()
-        TaxJobMapping.where { businessType == config }.deleteAll()
+        BusinessJobMapping.where { businessType == config }.updateAll(active: false)
+        TaxJobMapping.where { businessType == config }.updateAll(active: false)
+        PriceDetail.where { businessType == config }.updateAll(active: false)
 
-        long usedCount = JobOrder.countByBusinessType(config.code)
-        if (usedCount > 0) {
-            config.active = false
-            config.save(flush: true, failOnError: true)
-        } else {
-            config.delete(flush: true)
-        }
+        config.active = false
+        config.save(flush: true, failOnError: true)
 
         JobNameConfig jn = createOrGetJobName(label, desc, fee)
         return [success: true, jobName: jn, message: "Changed '${oldLabel}' from Business Type to Job Name '${label}'."]
@@ -923,7 +937,11 @@ class BusinessTypeService {
             if (mapping) {
                 String label = mapping.jobName?.label ?: 'Job'
                 Long mappedBizId = mapping.businessType?.id
-                mapping.delete(flush: true)
+                mapping.active = false
+                mapping.save(flush: true, failOnError: true)
+                if (mapping.businessType && mapping.jobName) {
+                    PriceDetail.where { businessType == mapping.businessType && jobName == mapping.jobName }.updateAll(active: false)
+                }
                 return [success: true, message: "'${label}' unmapped.", businessTypeId: mappedBizId]
             }
         }
@@ -937,12 +955,14 @@ class BusinessTypeService {
         if (bizId) {
             BusinessTypeConfig bt = BusinessTypeConfig.get(bizId)
             if (bt) {
-                BusinessJobMapping.where { businessType == bt && jobName == jn }.deleteAll()
+                BusinessJobMapping.where { businessType == bt && jobName == jn }.updateAll(active: false)
+                PriceDetail.where { businessType == bt && jobName == jn }.updateAll(active: false)
             }
         } else {
-            BusinessJobMapping firstMap = BusinessJobMapping.findByJobName(jn)
+            BusinessJobMapping firstMap = BusinessJobMapping.findByJobNameAndActive(jn, true) ?: BusinessJobMapping.findByJobName(jn)
             resolvedBizId = firstMap?.businessType?.id
-            BusinessJobMapping.where { jobName == jn }.deleteAll()
+            BusinessJobMapping.where { jobName == jn }.updateAll(active: false)
+            PriceDetail.where { jobName == jn }.updateAll(active: false)
         }
         return [success: true, message: "'${label}' unmapped.", businessTypeId: resolvedBizId]
     }
@@ -1116,20 +1136,15 @@ class BusinessTypeService {
         }
 
         String label = jn.label
-        List<BusinessJobMapping> mappings = BusinessJobMapping.findAllByJobName(jn)
+        List<BusinessJobMapping> mappings = BusinessJobMapping.findAllByJobNameAndActive(jn, true)
         Long bizId = mappings ? mappings[0].businessType?.id : null
-        List<String> bizCodes = mappings.collect { it.businessType?.code }.findAll { it }
-        long usedCount = bizCodes ? JobOrder.countByBusinessTypeInListAndServiceName(bizCodes, jn.label) : JobOrder.countByServiceName(jn.label)
 
-        BusinessJobMapping.where { jobName == jn }.deleteAll()
-        TaxJobMapping.where { jobName == jn }.deleteAll()
-        if (usedCount > 0) {
-            jn.active = false
-            jn.save(flush: true, failOnError: true)
-        } else {
-            JobFieldConfig.findAllByJobName(jn).each { it.delete(flush: true) }
-            jn.delete(flush: true)
-        }
+        BusinessJobMapping.where { jobName == jn }.updateAll(active: false)
+        TaxJobMapping.where { jobName == jn }.updateAll(active: false)
+        PriceDetail.where { jobName == jn }.updateAll(active: false)
+        JobFieldConfig.where { jobName == jn }.updateAll(active: false)
+        jn.active = false
+        jn.save(flush: true, failOnError: true)
 
         return [success: true, message: "Job Name '${label}' removed.", businessTypeId: bizId]
     }
@@ -1237,7 +1252,8 @@ class BusinessTypeService {
         String label = jf.fieldLabel
         Long jobNameId = jf.jobName?.id
         Long bizId = jf.jobName ? BusinessJobMapping.findByJobNameAndActive(jf.jobName, true)?.businessType?.id : null
-        jf.delete(flush: true)
+        jf.active = false
+        jf.save(flush: true, failOnError: true)
 
         return [
             success: true,

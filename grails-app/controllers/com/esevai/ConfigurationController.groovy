@@ -76,6 +76,10 @@ class ConfigurationController {
         if (isMasterAjax) {
             List<TaxJobMapping> selectedJobTaxMappings = jobNames ? (TaxJobMapping.createCriteria().list {
                 'in'('jobName', jobNames)
+                or {
+                    eq('active', true)
+                    isNull('active')
+                }
                 fetchMode('taxName', FetchMode.JOIN)
             } as List<TaxJobMapping>) : []
             Map<Long, List<TaxJobMapping>> selectedTaxMap = selectedJobTaxMappings
@@ -180,11 +184,20 @@ class ConfigurationController {
             }
         }
         List<TaxJobMapping> taxJobMappings = TaxJobMapping.createCriteria().list {
+            or {
+                eq('active', true)
+                isNull('active')
+            }
             fetchMode('taxName', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
             fetchMode('jobName', FetchMode.JOIN)
             fetchMode('jobName.mayyam', FetchMode.JOIN)
         } as List<TaxJobMapping>
+        taxJobMappings = taxJobMappings.findAll {
+            it.taxName?.active != false &&
+            (it.businessType == null || it.businessType.active != false) &&
+            it.jobName?.active != false
+        }
         Map<Long, List<TaxJobMapping>> taxMappingsByJobId = taxJobMappings
             .findAll { it.jobName?.id != null }
             .groupBy { it.jobName.id }
@@ -390,6 +403,10 @@ class ConfigurationController {
         boolean anyBjmConfigured = allActiveForJob.any { it.routingConfigured == true || it.serviceRate != null }
         List<TaxJobMapping> jobTaxes = TaxJobMapping.createCriteria().list {
             eq('jobName', rj)
+            or {
+                eq('active', true)
+                isNull('active')
+            }
             fetchMode('taxName', FetchMode.JOIN)
             fetchMode('businessType', FetchMode.JOIN)
         } as List<TaxJobMapping>
@@ -615,7 +632,10 @@ class ConfigurationController {
         def account = resolveCurrentAccount()
         if (!account) return
 
-        EsevaiMayyam mayyam = params.id ? EsevaiMayyam.get(params.long('id')) : new EsevaiMayyam()
+        String pName = params.partyName?.toString()?.trim()
+        EsevaiMayyam mayyam = params.id
+            ? EsevaiMayyam.get(params.long('id'))
+            : ((pName ? EsevaiMayyam.findByPartyName(pName) : null) ?: new EsevaiMayyam())
         if (!mayyam) {
             flash.error = 'E-Sevai Mayyam record not found.'
             redirect(action: 'index', params: [tab: 'party', section: 'party'])
@@ -624,7 +644,7 @@ class ConfigurationController {
 
         String requestedType = params.mayyamType?.toString()?.trim()?.toUpperCase()
         mayyam.mayyamType = ['INSOURCE', 'OUTSOURCE'].contains(requestedType) ? requestedType : (mayyam.mayyamType ?: 'OUTSOURCE')
-        mayyam.partyName = params.partyName?.toString()?.trim()
+        mayyam.partyName = pName
         mayyam.contactPerson = params.contactPerson?.toString()?.trim() ?: null
         mayyam.mobileNumber = params.mobileNumber?.toString()?.trim() ?: null
         mayyam.email = params.email?.toString()?.trim() ?: null
@@ -662,7 +682,8 @@ class ConfigurationController {
                 }
                 jcfg.save(flush: true)
             }
-            mayyam.delete(flush: true)
+            mayyam.active = false
+            mayyam.save(flush: true, failOnError: true)
             flash.message = "E-Sevai Mayyam '${name}' deleted."
         } else {
             flash.error = 'E-Sevai Mayyam record not found.'
@@ -871,12 +892,16 @@ class ConfigurationController {
             TaxNameConfig tn = id ? TaxNameConfig.get(id) : null
             if (tn) {
                 String name = tn.label
-                List<TaxJobMapping> mappings = TaxJobMapping.findAllByTaxName(tn)
+                List<TaxJobMapping> mappings = TaxJobMapping.findAllByTaxName(tn).findAll { it.active != false }
                 List<JobNameConfig> affectedJobs = mappings.collect { it.jobName }.findAll { it }.unique { it.id }
-                mappings.each { TaxJobMapping tjm -> tjm.delete(flush: true) }
+                mappings.each { TaxJobMapping tjm ->
+                    tjm.active = false
+                    tjm.save(flush: true)
+                }
                 affectedJobs.each { JobNameConfig jn -> syncJobTaxFields(jn) }
-                TaxTypeMapping.where { taxName == tn }.deleteAll()
-                tn.delete(flush: true)
+                TaxTypeMapping.where { taxName == tn }.updateAll(active: false)
+                tn.active = false
+                tn.save(flush: true)
                 flash.message = "Tax Master '${name}' deleted."
             } else {
                 flash.error = 'Tax Name entry not found.'
@@ -885,8 +910,9 @@ class ConfigurationController {
             TaxTypeConfig tt = id ? TaxTypeConfig.get(id) : null
             if (tt) {
                 String name = tt.label
-                TaxTypeMapping.where { taxType == tt }.deleteAll()
-                tt.delete(flush: true)
+                TaxTypeMapping.where { taxType == tt }.updateAll(active: false)
+                tt.active = false
+                tt.save(flush: true)
                 flash.message = "Tax Master '${name}' deleted."
             } else {
                 flash.error = 'Tax Type entry not found.'
@@ -904,7 +930,7 @@ class ConfigurationController {
         Long reqTypeId = params.long('typeId')
         TaxTypeConfig taxType = reqTypeId ? TaxTypeConfig.get(reqTypeId) : null
         if (tn && taxType) {
-            TaxTypeMapping.where { taxType == taxType && taxName == tn }.deleteAll()
+            TaxTypeMapping.where { taxType == taxType && taxName == tn }.updateAll(active: false)
             flash.message = "Unmapped '${tn.label}' from '${taxType.label}'."
         } else {
             flash.error = 'Tax Name mapping not found.'
@@ -926,7 +952,8 @@ class ConfigurationController {
             JobNameConfig jn = tjm.jobName
             String label = jn?.label ?: 'Job'
             String taxLabel = tn?.label ?: 'Tax'
-            tjm.delete(flush: true)
+            tjm.active = false
+            tjm.save(flush: true)
             if (jn) {
                 syncJobTaxFields(jn)
             }
@@ -974,8 +1001,8 @@ class ConfigurationController {
                 taxNameIdList.each { Long tnId ->
                     TaxNameConfig tnCfg = TaxNameConfig.get(tnId)
                     if (!tnCfg) return
-                    int deleted = TaxTypeMapping.where { taxType == ttCfg && taxName == tnCfg }.deleteAll() as int
-                    if (deleted > 0) count++
+                    int deactivated = TaxTypeMapping.where { taxType == ttCfg && taxName == tnCfg && active == true }.updateAll(active: false) as int
+                    if (deactivated > 0) count++
                 }
                 flash.message = count > 0
                     ? "Unmapped ${count} tax name(s) from ${ttCfg.label}."
@@ -1059,10 +1086,10 @@ class ConfigurationController {
             jobIdList.each { Long jId ->
                 JobNameConfig jn = JobNameConfig.get(jId)
                 if (!jn) return
-                int deleted = TaxJobMapping.where {
-                    taxName == tm && jobName == jn && (businessType == bt || businessType == null)
-                }.deleteAll() as int
-                if (deleted > 0) {
+                int deactivated = TaxJobMapping.where {
+                    taxName == tm && jobName == jn && (businessType == bt || businessType == null) && active != false
+                }.updateAll(active: false) as int
+                if (deactivated > 0) {
                     count++
                     jn.gstApplied = hasConfiguredTax(jn)
                     jn.save(flush: true)
@@ -1075,8 +1102,17 @@ class ConfigurationController {
             jobIdList.each { Long jId ->
                 JobNameConfig jn = JobNameConfig.get(jId)
                 if (!jn || !jn.active) return
-                if (!TaxJobMapping.findByTaxNameAndBusinessTypeAndJobName(tm, bt, jn)) {
-                    new TaxJobMapping(taxName: tm, businessType: bt, jobName: jn).save(flush: true, failOnError: true)
+                TaxJobMapping existingTjm = TaxJobMapping.findByTaxNameAndBusinessTypeAndJobName(tm, bt, jn)
+                if (!existingTjm) {
+                    new TaxJobMapping(taxName: tm, businessType: bt, jobName: jn, active: true).save(flush: true, failOnError: true)
+                    if (tm.taxCategory == 'GST') {
+                        jn.gstApplied = true
+                        jn.save(flush: true)
+                    }
+                    count++
+                } else if (existingTjm.active == false) {
+                    existingTjm.active = true
+                    existingTjm.save(flush: true, failOnError: true)
                     if (tm.taxCategory == 'GST') {
                         jn.gstApplied = true
                         jn.save(flush: true)
@@ -1201,6 +1237,7 @@ class ConfigurationController {
             tjm.cgstPercent = cgst
             tjm.igstPercent = igst
             tjm.taxPercent = pct
+            tjm.active = true
             tjm.save(flush: true, failOnError: true)
             jobsToSync[jn.id] = jn
             savedCount++
@@ -1259,7 +1296,7 @@ class ConfigurationController {
 
     private void syncJobTaxFields(JobNameConfig jn) {
         if (!jn) return
-        List<TaxJobMapping> allForJob = TaxJobMapping.findAllByJobName(jn)
+        List<TaxJobMapping> allForJob = TaxJobMapping.findAllByJobName(jn).findAll { it.active != false }
         Map<String, BigDecimal> pctMap = aggregateGstPercents(allForJob)
         jn.sgstPercent = pctMap.sgst
         jn.cgstPercent = pctMap.cgst
@@ -1272,11 +1309,13 @@ class ConfigurationController {
     private static boolean hasConfiguredTax(JobNameConfig jn) {
         if (!jn) return false
         return TaxJobMapping.findAllByJobName(jn).any {
-            it.taxName?.taxCategory == 'GST' ||
-            (it.taxPercent ?: 0.00G) > 0.00G ||
-            (it.sgstPercent ?: 0.00G) > 0.00G ||
-            (it.cgstPercent ?: 0.00G) > 0.00G ||
-            (it.igstPercent ?: 0.00G) > 0.00G
+            it.active != false && (
+                it.taxName?.taxCategory == 'GST' ||
+                (it.taxPercent ?: 0.00G) > 0.00G ||
+                (it.sgstPercent ?: 0.00G) > 0.00G ||
+                (it.cgstPercent ?: 0.00G) > 0.00G ||
+                (it.igstPercent ?: 0.00G) > 0.00G
+            )
         }
     }
 

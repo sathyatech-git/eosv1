@@ -2662,7 +2662,6 @@
                             <option value="ALL" selected>All Status</option>
                             <option value="PENDING">Pending</option>
                             <option value="PAYMENT_PENDING">Payment Pending</option>
-                            <option value="PAYMENT_IN_PROGRESS">Payment In Process</option>
                             <option value="COMPLETED">Completed</option>
                         </select>
                         <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
@@ -5727,9 +5726,7 @@
             ? 'Pending Data'
             : (statusFilter === 'PAYMENT_PENDING'
                 ? 'Payment Pending Data'
-                : (statusFilter === 'PAYMENT_IN_PROGRESS'
-                    ? 'Payment In Process Data'
-                    : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'Pending / Payment / Completed')));
+                : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'Pending / Payment Pending / Completed'));
 
         var items = collectJobSearchRecommendations(q);
         jobSearchSuggestions.innerHTML = '';
@@ -5754,8 +5751,6 @@
             var statusDefs = [
                 { key: 'PENDING', label: 'Pending', cls: 'pending' },
                 { key: 'PAYMENT_PENDING', label: 'Payment Pending', cls: 'payment_pending' },
-                { key: 'IN_PROGRESS', label: 'In Progress', cls: 'in_progress' },
-                { key: 'PAYMENT_IN_PROGRESS', label: 'Payment In Process', cls: 'payment_in_progress' },
                 { key: 'COMPLETED', label: 'Completed', cls: 'completed' }
             ];
             for (var i = 0; i < items.length; i++) {

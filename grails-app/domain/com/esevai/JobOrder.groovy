@@ -20,7 +20,7 @@ class JobOrder implements Serializable {
     BigDecimal unitPrice
     BigDecimal feeAmount = 0.00
     String priority = 'NORMAL' // 'NORMAL', 'URGENT'
-    String status = 'IN_PROGRESS'  // 'PENDING', 'IN_PROGRESS', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'
+    String status = 'PENDING'  // 'PENDING', 'IN_PROGRESS', 'PAYMENT_PENDING', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'
     String remarks
     String customFieldsJson
     Boolean active = true
@@ -45,7 +45,7 @@ class JobOrder implements Serializable {
         unitPrice nullable: true, min: 0.0
         feeAmount nullable: false, min: 0.0
         priority inList: ['NORMAL', 'URGENT']
-        status inList: ['PENDING', 'IN_PROGRESS', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED']
+        status inList: ['PENDING', 'IN_PROGRESS', 'PAYMENT_PENDING', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED']
         remarks nullable: true, maxSize: 500
         customFieldsJson nullable: true, blank: true
         createdBy nullable: true

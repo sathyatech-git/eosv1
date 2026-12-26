@@ -115,6 +115,9 @@ class JobOrderController {
                 if (!existingTxnOrders) {
                     existingTxnOrders = JobOrder.findAllByJobNumber(editTxnNo)
                 }
+                if (!existingTxnOrders) {
+                    existingTxnOrders = JobOrder.findAllByJobNumber(editTxnNo)
+                }
                 if (!existingTxnOrders || existingTxnOrders.any { !canAccessJobOrder(account, it) }) {
                     flash.error = 'Job order not found.'
                     redirect(action: 'index')
@@ -126,7 +129,12 @@ class JobOrderController {
             String txnNumber = editTxnNo ?: generateUniqueJobNumber()
             String resolvedCustomerName = customerName ?: 'Walk-in Customer'
             String resolvedCustomerMobile = customerMobile ?: null
+            String reqOrderStatus = params.orderStatus?.toString()?.trim()?.toUpperCase()
+            if (!(reqOrderStatus in ['PENDING', 'IN_PROGRESS', 'PAYMENT_PENDING', 'PAYMENT_IN_PROGRESS', 'COMPLETED'])) {
+                reqOrderStatus = null
+            }
             Set<Long> retainedIds = [] as Set<Long>
+            BigDecimal totalPayableAmount = 0.00
             int itemIdx = 0
             int nextNewSeq = existingTxnOrders.size()
             Set<String> usedJobNumbers = existingTxnOrders.collect { it.jobNumber } as Set<String>
@@ -162,6 +170,7 @@ class JobOrderController {
                     redirect(action: 'index', params: [showForm: 'true'])
                     return
                 }
+                totalPayableAmount += ((calc.feeAmount as BigDecimal) ?: 0.00)
 
                 Long existingItemId = null
                 try {
@@ -181,6 +190,7 @@ class JobOrderController {
                     targetOrder.quantity = calc.quantity as Integer
                     targetOrder.unitPrice = calc.unitPrice as BigDecimal
                     targetOrder.feeAmount = calc.feeAmount as BigDecimal
+                    if (reqOrderStatus) targetOrder.status = reqOrderStatus
                     if (remarks) targetOrder.remarks = remarks
                     targetOrder.customFieldsJson = calc.extraCustomValues ? (calc.extraCustomValues as JSON).toString() : null
                     targetOrder.save(flush: true, failOnError: true)
@@ -200,7 +210,7 @@ class JobOrderController {
                         unitPrice: calc.unitPrice as BigDecimal,
                         feeAmount: calc.feeAmount as BigDecimal,
                         priority: priority,
-                        status: 'IN_PROGRESS',
+                        status: (reqOrderStatus ?: 'PENDING'),
                         remarks: remarks ?: null,
                         customFieldsJson: calc.extraCustomValues ? (calc.extraCustomValues as JSON).toString() : null,
                         createdBy: (account instanceof User) ? (account as User) : null,
@@ -223,6 +233,45 @@ class JobOrderController {
                     ? "Job Order ${txnNumber} created successfully."
                     : "Job Order ${txnNumber} (${requestedItems.size()} jobs) created successfully."
             }
+
+            String reqPayMode = (params.paymentMode ?: 'CASH').toString().trim().toUpperCase()
+            if (!(reqPayMode in ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'PENDING'])) {
+                reqPayMode = 'CASH'
+            }
+            String reqPayStatus = (params.paymentStatus ?: 'PENDING').toString().trim().toUpperCase()
+            if (!(reqPayStatus in ['PENDING', 'PARTIAL', 'PAID'])) {
+                reqPayStatus = 'PENDING'
+            }
+            if (reqOrderStatus == 'PAYMENT_PENDING') {
+                reqPayStatus = 'PENDING'
+                reqPayMode = 'PENDING'
+            }
+            BigDecimal reqPaidAmount = 0.00
+            try {
+                if (params.paidAmount != null && params.paidAmount.toString().trim()) {
+                    reqPaidAmount = new BigDecimal(params.paidAmount.toString().trim()).max(0.00)
+                }
+            } catch (Exception ignored) {}
+            String reqPayRef = params.paymentReference?.toString()?.trim() ?: null
+            String reqPayNotes = params.paymentNotes?.toString()?.trim() ?: null
+            String reqCashBreakdown = params.cashBreakdownJson?.toString()?.trim() ?: null
+
+            JobOrderPayment paymentRecord = JobOrderPayment.findByTransactionNumberAndActiveNotEqual(txnNumber, false)
+            if (!paymentRecord) {
+                paymentRecord = new JobOrderPayment(transactionNumber: txnNumber)
+            }
+            paymentRecord.customerName = resolvedCustomerName
+            paymentRecord.customerMobile = resolvedCustomerMobile
+            paymentRecord.payableAmount = totalPayableAmount.setScale(0, java.math.RoundingMode.HALF_UP)
+            paymentRecord.paidAmount = reqPaidAmount.setScale(0, java.math.RoundingMode.HALF_UP)
+            paymentRecord.paymentMode = reqPayMode
+            paymentRecord.paymentStatus = reqPayStatus
+            paymentRecord.referenceNumber = reqPayRef
+            paymentRecord.notes = reqPayNotes
+            paymentRecord.cashBreakdownJson = reqCashBreakdown
+            paymentRecord.active = true
+            paymentRecord.save(flush: true, failOnError: true)
+
             redirect(action: 'index')
             return
         }
@@ -404,7 +453,7 @@ class JobOrderController {
             unitPrice: unitPrice,
             feeAmount: feeAmount,
             priority: priority,
-            status: 'IN_PROGRESS',
+            status: 'PENDING',
             remarks: remarks ?: null,
             customFieldsJson: extraCustomValues ? (extraCustomValues as JSON).toString() : null,
             createdBy: (account instanceof User) ? (account as User) : null,
@@ -429,7 +478,7 @@ class JobOrderController {
         }
 
         String nextStatus = params.status?.trim()?.toUpperCase()
-        if (!['PENDING', 'IN_PROGRESS', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'].contains(nextStatus)) {
+        if (!['PENDING', 'IN_PROGRESS', 'PAYMENT_PENDING', 'PAYMENT_IN_PROGRESS', 'COMPLETED', 'CANCELLED'].contains(nextStatus)) {
             flash.error = 'Invalid job order status.'
             redirect(action: 'index')
             return
@@ -439,6 +488,50 @@ class JobOrderController {
         jobOrder.save(flush: true, failOnError: true)
         flash.message = "Job Order ${jobOrder.jobNumber} updated to ${nextStatus}."
         redirect(action: 'index')
+    }
+
+    @Transactional
+    def updateTransactionStatus() {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
+            render(status: 401, contentType: 'application/json') {
+                [success: false, message: 'Unauthorized']
+            }
+            return
+        }
+
+        String txnNo = params.transactionNumber?.toString()?.trim()
+        String nextStatus = params.status?.toString()?.trim()?.toUpperCase()
+        if (!txnNo || !['PENDING', 'IN_PROGRESS', 'PAYMENT_PENDING', 'PAYMENT_IN_PROGRESS', 'COMPLETED'].contains(nextStatus)) {
+            render(status: 400, contentType: 'application/json') {
+                [success: false, message: 'Invalid transaction number or status.']
+            }
+            return
+        }
+
+        boolean isAdmin = account.isAdmin()
+        List<JobOrder> matchingOrders = JobOrder.createCriteria().list {
+            or {
+                eq('transactionNumber', txnNo)
+                eq('jobNumber', txnNo)
+            }
+            if (!isAdmin && (account instanceof User)) {
+                eq('createdBy', account as User)
+            }
+            or {
+                eq('active', true)
+                isNull('active')
+            }
+        } as List<JobOrder>
+
+        matchingOrders.each { JobOrder jo ->
+            jo.status = nextStatus
+            jo.save(flush: true, failOnError: true)
+        }
+
+        render(contentType: 'application/json') {
+            [success: true, transactionNumber: txnNo, status: nextStatus, updatedCount: matchingOrders.size()]
+        }
     }
 
     @Transactional
@@ -677,11 +770,11 @@ class JobOrderController {
             items.each { JobOrder it ->
                 BigDecimal amt = (it.feeAmount ?: 0.00G)
                 totalPaid += amt
-                String st = (it.status ?: 'IN_PROGRESS').toUpperCase()
+                String st = (it.status ?: 'PENDING').toUpperCase()
                 if (st == 'COMPLETED') {
                     grpCompleted++
                     grpPaidAmt += amt
-                } else if (st == 'PENDING' || st == 'IN_PROGRESS' || st == 'PAYMENT_IN_PROGRESS') {
+                } else if (st == 'PENDING' || st == 'IN_PROGRESS' || st == 'PAYMENT_PENDING' || st == 'PAYMENT_IN_PROGRESS') {
                     grpPending++
                     grpUnpaidAmt += amt
                 }
@@ -693,16 +786,18 @@ class JobOrderController {
                     bizLabels << (businessTypes[code]?.label ?: allBusinessLabels[code] ?: code)
                 }
             }
-            List<String> statuses = items.collect { (it.status ?: 'IN_PROGRESS').toUpperCase() }.unique()
+            List<String> statuses = items.collect { (it.status ?: 'PENDING').toUpperCase() }.unique()
             String overallStatus
             if (statuses.size() == 1) {
                 overallStatus = statuses[0]
             } else if (statuses.contains('PAYMENT_IN_PROGRESS')) {
                 overallStatus = 'PAYMENT_IN_PROGRESS'
-            } else if (statuses.contains('IN_PROGRESS')) {
-                overallStatus = 'IN_PROGRESS'
+            } else if (statuses.contains('PAYMENT_PENDING')) {
+                overallStatus = 'PAYMENT_PENDING'
             } else if (statuses.contains('PENDING')) {
                 overallStatus = 'PENDING'
+            } else if (statuses.contains('IN_PROGRESS')) {
+                overallStatus = 'IN_PROGRESS'
             } else {
                 overallStatus = statuses[0]
             }
@@ -868,6 +963,7 @@ class JobOrderController {
             }
             editMap[txnNo] = [
                 transactionNumber: txnNo,
+                overallStatus: grp.overallStatus ?: 'PENDING',
                 customerName: (grp.customerName == 'Walk-in Customer') ? '' : (grp.customerName ?: ''),
                 customerMobile: grp.customerMobile ?: '',
                 items: itemPayloads

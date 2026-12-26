@@ -857,6 +857,28 @@
             gap: 7px;
         }
         .btn-save-job:hover { filter: brightness(1.06); }
+        .btn-save-secondary {
+            padding: 9px 17px;
+            border-radius: 9px;
+            border: 1.5px solid #cbd5e1;
+            background: #f8fafc;
+            color: var(--navy-900);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-save-secondary:hover:not(:disabled) {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            color: var(--blue-700);
+        }
+        .btn-save-secondary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
         .jo-inline-ro {
             display: inline-flex;
             align-items: center;
@@ -1207,6 +1229,7 @@
             white-space: nowrap;
         }
         .hdr-suggest-status.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .hdr-suggest-status.payment_pending { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
         .hdr-suggest-status.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
         .hdr-suggest-status.payment_in_progress { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .hdr-suggest-status.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
@@ -1668,6 +1691,7 @@
             white-space: nowrap;
         }
         .status-pill.pending { background: #fff7ed; color: #c2410c; border: 1px solid #fed7aa; }
+        .status-pill.payment_pending { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
         .status-pill.in_progress { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
         .status-pill.payment_in_progress { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
         .status-pill.completed { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
@@ -2635,8 +2659,9 @@
                         </select>
                         <select id="jobStatusFilter" class="eos-enhance-select" aria-label="Filter job orders by status">
                             <option value="ALL" selected>All Status</option>
-                            <option value="IN_PROGRESS">In Progress</option>
-                            <option value="PAYMENT_IN_PROGRESS">Payment In Progress</option>
+                            <option value="PENDING">Pending</option>
+                            <option value="PAYMENT_PENDING">Payment Pending</option>
+                            <option value="PAYMENT_IN_PROGRESS">Payment In Process</option>
                             <option value="COMPLETED">Completed</option>
                         </select>
                         <button type="button" id="clearJobFiltersBtn" class="btn-reset-filters" disabled>
@@ -2696,7 +2721,7 @@
                                             &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
                                         </span>
                                         <span class="jo-status-cell">
-                                            <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus?.replace('_', ' ')}</span>
+                                            <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : txn.overallStatus?.replace('_', ' ')}</span>
                                             <i class="bi bi-chevron-down jo-expand-chevron"></i>
                                         </span>
                                     </button>
@@ -2737,25 +2762,24 @@
                                                                 <td class="mono">${d.discountDisplay}</td>
                                                                 <td class="mono">${d.taxDisplay}</td>
                                                                 <td class="mono" style="font-weight:800; color:var(--navy-900);">&#8377;<g:formatNumber number="${job.feeAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
-                                                                <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status?.replace('_', ' ')}</span></td>
+                                                                <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : job.status?.replace('_', ' ')}</span></td>
                                                                 <td>
                                                                     <div class="row-actions">
-                                                                        <g:if test="${job.status in ['PENDING', 'IN_PROGRESS']}">
-                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                                                <input type="hidden" name="status" value="PAYMENT_IN_PROGRESS"/>
-                                                                                <button type="submit" class="btn-mini payment" title="Make Payment">
-                                                                                    <i class="bi bi-credit-card-fill"></i> Make Payment
-                                                                                </button>
-                                                                            </form>
+                                                                        <g:if test="${!(job.status in ['COMPLETED', 'CANCELLED'])}">
+                                                                            <button type="button"
+                                                                                    class="btn-mini payment"
+                                                                                    title="Make Payment"
+                                                                                    data-id="${job.id}"
+                                                                                    data-txn-no="${txn.transactionNumber}"
+                                                                                    data-biz-type="${d.bizCode}"
+                                                                                    data-service-name="${job.serviceName}"
+                                                                                    data-qty="${job.quantity ?: 1}"
+                                                                                    data-discount="${d.cleanDiscountVal}"
+                                                                                    data-status="${job.status}"
+                                                                                    onclick="event.stopPropagation(); openPaymentFromOrderRow(this)">
+                                                                                <i class="bi bi-credit-card-fill"></i> Make Payment
+                                                                            </button>
                                                                         </g:if>
-                                                                        <g:elseif test="${job.status == 'PAYMENT_IN_PROGRESS'}">
-                                                                            <form action="${createLink(controller: 'jobOrder', action: 'updateStatus', id: job.id)}" method="POST" style="margin: 0;">
-                                                                                <input type="hidden" name="status" value="COMPLETED"/>
-                                                                                <button type="submit" class="btn-mini complete" title="Complete">
-                                                                                    <i class="bi bi-check-circle-fill"></i> Complete
-                                                                                </button>
-                                                                            </form>
-                                                                        </g:elseif>
                                                                         <button type="button" class="btn-mini edit is-icon-only"
                                                                                 title="Edit"
                                                                                 aria-label="Edit"
@@ -2765,6 +2789,7 @@
                                                                                 data-service-name="${job.serviceName}"
                                                                                 data-qty="${job.quantity ?: 1}"
                                                                                 data-discount="${d.cleanDiscountVal}"
+                                                                                data-status="${job.status}"
                                                                                 onclick="openEditTransactionModal(this)">
                                                                             <i class="bi bi-pencil-square"></i>
                                                                         </button>
@@ -2841,6 +2866,12 @@
             <input type="hidden" name="orderMode" value="batch"/>
             <input type="hidden" id="ajdTransactionNumberInput" name="transactionNumber" value=""/>
             <input type="hidden" id="ajdItemsJsonInput" name="itemsJson" value="[]"/>
+            <input type="hidden" id="ajdOrderStatusInput" name="orderStatus" value="PENDING"/>
+            <input type="hidden" id="ajdPaymentModeInput" name="paymentMode" value="CASH"/>
+            <input type="hidden" id="ajdPaymentStatusInput" name="paymentStatus" value="PENDING"/>
+            <input type="hidden" id="ajdPaidAmountInput" name="paidAmount" value="0.00"/>
+            <input type="hidden" id="ajdPaymentNotesInput" name="paymentNotes" value=""/>
+            <input type="hidden" id="ajdCashBreakdownInput" name="cashBreakdownJson" value=""/>
 
             <div class="ajd-customer-bar">
                 <div class="form-group">
@@ -2859,6 +2890,7 @@
                         <i class="bi bi-briefcase-fill" style="color: var(--blue-600);"></i>
                         Job Details List
                         <span class="count-badge" id="ajdItemCountBadge">0</span>
+                        <span id="ajdDraftStatusPill" class="status-pill pending" style="display: none; min-width: auto; font-size: 10.5px; padding: 2px 9px;">PENDING</span>
                     </span>
                     <button type="button" id="ajdAddJobBtn" class="btn-save-job" style="padding: 6px 13px; font-size: 12.5px;" onclick="openJobSelectorFromCart(-1)">
                         <i class="bi bi-plus-circle-fill"></i> Add Job
@@ -2883,11 +2915,413 @@
 
             <div class="form-footer-actions">
                 <button type="button" class="btn-cancel" onclick="toggleAddJobDetailsModal(false)">Cancel</button>
-                <button type="submit" id="saveBatchJobOrderBtn" class="btn-save-job" disabled>
-                    <i class="bi bi-check-lg"></i> Save Job Order
+                <button type="button" id="savePendingJobOrderBtn" class="btn-save-secondary" onclick="saveJobOrderAsPaymentPending()" disabled>
+                    <i class="bi bi-check-lg"></i> Save
+                </button>
+                <button type="button" id="saveBatchJobOrderBtn" class="btn-save-job" onclick="openJobPaymentModal()" disabled>
+                    <i class="bi bi-credit-card-fill"></i> Make Payment
                 </button>
             </div>
         </form>
+    </section>
+</div>
+
+<style>
+.pay-modal-dialog {
+    width: 600px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    resize: none;
+}
+.pay-modal-body {
+    padding: 12px 16px;
+    overflow-y: auto;
+    flex: 1;
+    min-height: 0;
+}
+.pay-summary-strip {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px 14px;
+    padding: 8px 12px;
+    border-radius: 9px;
+    background: #f8fafc;
+    border: 1px solid var(--slate-200);
+    margin-bottom: 9px;
+    align-items: center;
+}
+.pay-summary-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.pay-summary-customer {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--navy-900);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.pay-summary-sub {
+    font-size: 11.5px;
+    color: var(--slate-500);
+    font-weight: 600;
+}
+.pay-summary-total {
+    text-align: right;
+}
+.pay-summary-total-label {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    color: var(--slate-500);
+}
+.pay-summary-total-val {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-tabs-bar {
+    display: flex;
+    gap: 6px;
+    border-bottom: 1px solid var(--slate-200);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+}
+.pay-tab-btn {
+    padding: 6px 12px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate-500);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.pay-tab-btn.active {
+    background: #eff6ff;
+    border-color: #bfdbfe;
+    color: var(--blue-700);
+}
+.pay-tab-btn.disabled-tab {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+.pay-mode-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 9px;
+}
+.pay-mode-pill {
+    padding: 7px 8px;
+    border-radius: 8px;
+    border: 1.5px solid var(--slate-200);
+    background: #ffffff;
+    color: var(--slate-700);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+.pay-mode-pill:hover {
+    border-color: var(--blue-400);
+    background: #f8fbff;
+}
+.pay-mode-pill.active {
+    border-color: var(--blue-600);
+    background: #eff6ff;
+    color: var(--blue-700);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+.pay-placeholder-box {
+    border: 1.5px dashed #cbd5e1;
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 16px;
+    text-align: center;
+    margin-bottom: 16px;
+}
+.pay-placeholder-box i {
+    font-size: 22px;
+    color: var(--blue-600);
+    display: block;
+    margin-bottom: 6px;
+}
+.pay-placeholder-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--navy-900);
+    margin-bottom: 3px;
+}
+.pay-placeholder-desc {
+    font-size: 12px;
+    color: var(--slate-500);
+    line-height: 1.4;
+}
+.pay-denom-table-wrap {
+    border: 1px solid var(--slate-200);
+    border-radius: 9px;
+    background: #ffffff;
+    overflow: hidden;
+    margin-bottom: 9px;
+}
+.pay-denom-table {
+    width: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 12px;
+}
+.pay-denom-table thead th {
+    background: #f8fafc;
+    border-bottom: 1px solid var(--slate-200);
+    padding: 6px 8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--navy-900);
+    text-align: center;
+    white-space: nowrap;
+}
+.pay-denom-table thead th:first-child {
+    text-align: left;
+    padding-left: 11px;
+}
+.pay-denom-table tbody td {
+    padding: 3px 6px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+}
+.pay-denom-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.pay-denom-table tfoot td {
+    background: #f8fafc;
+    border-top: 1px solid var(--slate-200);
+    padding: 6px 8px;
+    font-weight: 800;
+    font-size: 12px;
+    color: var(--navy-900);
+}
+.pay-denom-note {
+    font-weight: 700;
+    color: var(--navy-900);
+    padding-left: 5px;
+    white-space: nowrap;
+}
+.pay-denom-input {
+    width: 100%;
+    height: 24px;
+    padding: 1px 6px;
+    border: 1px solid var(--slate-200);
+    border-radius: 5px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy-900);
+    text-align: right;
+    background: #ffffff;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+.pay-denom-input::-webkit-inner-spin-button,
+.pay-denom-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+.pay-denom-input:focus {
+    outline: none;
+    border-color: var(--blue-500);
+    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.12);
+}
+.pay-denom-line-total {
+    text-align: right;
+    font-weight: 700;
+    color: var(--slate-600);
+    font-size: 11.5px;
+    white-space: nowrap;
+}
+.pay-mini-btn {
+    border: 1px solid var(--slate-200);
+    background: #ffffff;
+    color: var(--slate-600);
+    border-radius: 4px;
+    padding: 1px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-left: 4px;
+}
+.pay-mini-btn:hover {
+    border-color: var(--blue-500);
+    color: var(--blue-700);
+}
+.pay-calc-summary {
+    border: 1px solid var(--slate-200);
+    border-radius: 9px;
+    background: #f8fafc;
+    padding: 8px 12px;
+    margin-bottom: 10px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 16px;
+}
+.pay-calc-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--slate-600);
+    font-weight: 600;
+}
+.pay-calc-row strong {
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-calc-row.full-span {
+    grid-column: 1 / -1;
+    padding-top: 5px;
+    border-top: 1px dashed #cbd5e1;
+}
+.pay-calc-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+.pay-calc-badge.ok {
+    background: #dcfce7;
+    color: #166534;
+}
+.pay-calc-badge.warn {
+    background: #fef3c7;
+    color: #92400e;
+}
+.pay-calc-badge.bad {
+    background: #fee2e2;
+    color: #991b1b;
+}
+@media (max-width: 640px) {
+    .pay-calc-summary {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<div id="jobPaymentModal" class="job-modal-overlay" style="z-index: 1250; overflow: hidden;" onclick="if(event.target === this) toggleJobPaymentModal(false)">
+    <section class="info-card job-modal-dialog pay-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="jobPaymentModalTitle">
+        <div class="approval-card-header">
+            <h2 id="jobPaymentModalTitle"><i class="bi bi-wallet2"></i> Payment Details</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="toggleJobPaymentModal(false)" aria-label="Close">&times;</button>
+        </div>
+        <div class="form-body pay-modal-body">
+            <div class="pay-summary-strip">
+                <div class="pay-summary-meta">
+                    <span class="pay-summary-customer" id="payModalCustomerLabel">Walk-in Customer</span>
+                    <span class="pay-summary-sub" id="payModalSubLabel">0 Jobs &bull; New Order</span>
+                </div>
+                <div class="pay-summary-total">
+                    <span class="pay-summary-total-label">Total Payable</span>
+                    <span class="pay-summary-total-val" id="payModalTotalVal">&#8377;0</span>
+                </div>
+            </div>
+
+            <div class="pay-mode-grid" id="payModeGrid">
+                <button type="button" class="pay-mode-pill active" data-mode="CASH" onclick="selectDummyPayMode('CASH', this)">
+                    <i class="bi bi-cash-stack"></i>
+                    <span>Cash</span>
+                </button>
+                <button type="button" class="pay-mode-pill" data-mode="UPI" onclick="selectDummyPayMode('UPI', this)">
+                    <i class="bi bi-qr-code-scan"></i>
+                    <span>UPI</span>
+                </button>
+            </div>
+
+            <div id="payModeContentSlot" style="display: flex; flex-direction: column;">
+            <div id="cashDenomSection">
+                <div class="pay-denom-table-wrap">
+                    <table class="pay-denom-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 68px;">Notes</th>
+                                <th style="width: 112px;">
+                                    Received
+                                    <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('in')">Clear</button>
+                                </th>
+                                <th style="width: 110px; text-align: right;">Received Amount</th>
+                                <th style="width: 112px;">
+                                    Returned
+                                    <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('out')">Clear</button>
+                                </th>
+                                <th style="width: 110px; text-align: right; padding-right: 11px;">Returned Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cashDenomTableBody"></tbody>
+                        <tfoot>
+                            <tr>
+                                <td style="padding-left: 11px;">Total</td>
+                                <td style="text-align: center; color: #16a34a; font-size: 11px;">Cash In</td>
+                                <td style="text-align: right; color: #166534;" id="cashInTotalText">&#8377;0</td>
+                                <td style="text-align: center; color: #dc2626; font-size: 11px;">Balance Out</td>
+                                <td style="text-align: right; color: #b91c1c; padding-right: 11px;" id="cashOutTotalText">&#8377;0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <div class="pay-calc-summary">
+                    <div class="pay-calc-row">
+                        <span>Total Payable (Rounded)</span>
+                        <strong id="payCalcPayable">&#8377;0</strong>
+                    </div>
+                    <div class="pay-calc-row">
+                        <span>Cash Received</span>
+                        <strong id="payCalcReceived">&#8377;0</strong>
+                    </div>
+                    <div class="pay-calc-row">
+                        <span id="payCalcBalanceLabel">Balance to Return</span>
+                        <strong id="payCalcBalanceVal">&#8377;0</strong>
+                    </div>
+                    <div class="pay-calc-row">
+                        <span>Balance Given</span>
+                        <strong id="payCalcReturned">&#8377;0</strong>
+                    </div>
+                </div>
+            </div>
+
+            <div class="pay-placeholder-box" id="nonCashModeBox" style="display: none; flex: 1; flex-direction: column; justify-content: center; margin-bottom: 10px;">
+                <i class="bi bi-qr-code-scan"></i>
+                <div class="pay-placeholder-title">Selected Mode: <span id="paySelectedModeLabel">UPI</span></div>
+                <div class="pay-placeholder-desc">
+                    Additional fields for UPI can be configured here. Click <strong>Confirm &amp; Save Order</strong> to proceed.
+                </div>
+            </div>
+            </div>
+
+            <div class="form-footer-actions">
+                <button type="button" class="btn-cancel" onclick="toggleJobPaymentModal(false)">Cancel</button>
+                <button type="button" id="confirmDummyPaymentBtn" class="btn-save-job" onclick="confirmDummyPaymentAndSave()">
+                    <i class="bi bi-check2-circle"></i> Confirm &amp; Save Order
+                </button>
+            </div>
+        </div>
     </section>
 </div>
 
@@ -3108,6 +3542,12 @@
 <div class="preview-toast" id="previewToast">
     <i class="bi bi-info-circle-fill" style="color: #60a5fa;"></i>
     <span id="previewToastText">Coming soon</span>
+</div>
+
+<div class="error-toast hide" id="payToastAlert" role="alert" style="display: none; z-index: 2000;">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span id="payToastAlertText"></span>
+    <button type="button" class="toast-close" onclick="setPayValidationError('')" aria-label="Dismiss">&times;</button>
 </div>
 
 <div class="ajd-tax-tooltip" id="ajdTaxTooltip" role="tooltip"></div>
@@ -3372,12 +3812,43 @@
             })(pendingJobCart[i], i);
         }
 
-        if (emptyBox) emptyBox.style.display = totalJobs > 0 ? 'none' : 'flex';
+    var currentEditOrderStatus = 'PENDING';
+    var isEditingCompletedOrder = false;
+    var UPDATE_TXN_STATUS_URL = '${createLink(controller: "jobOrder", action: "updateTransactionStatus")}';
+
+    function formatOrderStatusLabel(st) {
+        var norm = String(st || 'PENDING').toUpperCase();
+        if (norm === 'PAYMENT_IN_PROGRESS') return 'PAYMENT IN PROCESS';
+        return norm.replace(/_/g, ' ');
+    }
+
+    function updateAjdDraftStatusPill(totalJobs) {
+        var pill = document.getElementById('ajdDraftStatusPill');
+        if (!pill) return;
+        if (!totalJobs || totalJobs <= 0) {
+            pill.style.display = 'none';
+            return;
+        }
+        var norm = String(currentEditOrderStatus || 'PENDING').toUpperCase();
+        pill.className = 'status-pill ' + norm.toLowerCase();
+        pill.textContent = formatOrderStatusLabel(norm);
+        pill.style.display = 'inline-flex';
+    }
+
+    if (emptyBox) emptyBox.style.display = totalJobs > 0 ? 'none' : 'flex';
         if (listEl) listEl.style.display = totalJobs > 0 ? 'flex' : 'none';
         if (countBadge) countBadge.textContent = String(totalJobs);
         if (sumCount) sumCount.textContent = String(totalJobs);
         if (grandEl) grandEl.textContent = fmtRupee(totalGrand);
-        if (saveBtn) saveBtn.disabled = (totalJobs === 0);
+        var savePendingBtn = document.getElementById('savePendingJobOrderBtn');
+        updateAjdDraftStatusPill(totalJobs);
+        if (savePendingBtn) {
+            savePendingBtn.disabled = (totalJobs === 0);
+        }
+        if (saveBtn) {
+            saveBtn.disabled = (totalJobs === 0 || isEditingCompletedOrder);
+            saveBtn.title = isEditingCompletedOrder ? 'Cannot make payment for a completed job order' : '';
+        }
         if (itemsInp) itemsInp.value = JSON.stringify(payloadArr);
     }
 
@@ -3391,11 +3862,15 @@
     function openAddJobDetailsModal(reset) {
         if (reset) {
             pendingJobCart = [];
+            currentEditOrderStatus = 'PENDING';
+            isEditingCompletedOrder = false;
             var txnInp = document.getElementById('ajdTransactionNumberInput');
+            var orderStInp = document.getElementById('ajdOrderStatusInput');
             var titleEl = document.getElementById('addJobDetailsTitle');
             var custInp = document.getElementById('ajdCustomerName');
             var mobInp = document.getElementById('ajdCustomerMobile');
             if (txnInp) txnInp.value = '';
+            if (orderStInp) orderStInp.value = 'PENDING';
             if (titleEl) titleEl.innerHTML = '<i class="bi bi-layers-fill"></i> Add Job Details';
             if (custInp) custInp.value = '';
             if (mobInp) mobInp.value = '';
@@ -3413,10 +3888,14 @@
             return;
         }
         var txnInp = document.getElementById('ajdTransactionNumberInput');
+        var orderStInp = document.getElementById('ajdOrderStatusInput');
         var titleEl = document.getElementById('addJobDetailsTitle');
         var custInp = document.getElementById('ajdCustomerName');
         var mobInp = document.getElementById('ajdCustomerMobile');
         if (txnInp) txnInp.value = txnNo;
+        currentEditOrderStatus = String(txnData.overallStatus || btnEl.dataset.status || 'PENDING').toUpperCase();
+        isEditingCompletedOrder = (currentEditOrderStatus === 'COMPLETED');
+        if (orderStInp) orderStInp.value = currentEditOrderStatus;
         if (titleEl) {
             titleEl.textContent = '';
             var iconEl = document.createElement('i');
@@ -3714,10 +4193,372 @@
         });
     }
 
+    var CASH_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
+    var payModalPayableAmount = 0;
+
+    function buildCashDenomTable() {
+        var tbody = document.getElementById('cashDenomTableBody');
+        if (!tbody) return;
+        tbody.innerHTML = CASH_DENOMINATIONS.map(function(note) {
+            return '<tr>' +
+                '<td class="pay-denom-note">\u20b9' + note + '</td>' +
+                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="in" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcCashPayment()"></td>' +
+                '<td class="pay-denom-line-total" id="denomTotal_in_' + note + '">\u20b90</td>' +
+                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="out" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcCashPayment()"></td>' +
+                '<td class="pay-denom-line-total" style="padding-right: 11px;" id="denomTotal_out_' + note + '">\u20b90</td>' +
+                '</tr>';
+        }).join('');
+    }
+    buildCashDenomTable();
+
+    window.sanitizeDenomInput = function(inp) {
+        if (!inp) return;
+        inp.value = String(inp.value || '').replace(/[^0-9]/g, '').replace(/^0+/, '');
+    };
+
+    function getDenomTotals(side) {
+        var counts = {};
+        var total = 0;
+        document.querySelectorAll('.pay-denom-input[data-side="' + side + '"]').forEach(function(inp) {
+            var note = parseInt(inp.getAttribute('data-denom'), 10) || 0;
+            var cnt = parseInt(inp.value, 10);
+            if (isNaN(cnt) || cnt < 0) cnt = 0;
+            counts[note] = cnt;
+            var lineAmt = note * cnt;
+            total += lineAmt;
+            var lineEl = document.getElementById('denomTotal_' + side + '_' + note);
+            if (lineEl) lineEl.textContent = '\u20b9' + lineAmt;
+        });
+        return { counts: counts, total: total };
+    }
+
+    window.clearCashDenoms = function(side) {
+        document.querySelectorAll('.pay-denom-input[data-side="' + side + '"]').forEach(function(inp) {
+            inp.value = '';
+        });
+        recalcCashPayment();
+    };
+
+    var payToastTimer = null;
+    function setPayValidationError(msg) {
+        var box = document.getElementById('payToastAlert');
+        var txt = document.getElementById('payToastAlertText');
+        if (!box || !txt) return;
+        if (payToastTimer) {
+            clearTimeout(payToastTimer);
+            payToastTimer = null;
+        }
+        if (msg) {
+            txt.textContent = msg;
+            box.style.display = 'flex';
+            box.classList.remove('hide');
+            payToastTimer = setTimeout(function() {
+                setPayValidationError('');
+            }, 4000);
+        } else {
+            box.classList.add('hide');
+            box.style.display = 'none';
+            txt.textContent = '';
+        }
+    }
+
+    window.recalcCashPayment = function() {
+        setPayValidationError('');
+        var inRes = getDenomTotals('in');
+        var outRes = getDenomTotals('out');
+        var received = Math.round(inRes.total);
+        var returned = Math.round(outRes.total);
+        var netPaid = received - returned;
+        var diffFromPayable = received - payModalPayableAmount;
+
+        var inTotalEl = document.getElementById('cashInTotalText');
+        if (inTotalEl) inTotalEl.textContent = '\u20b9' + received;
+        var outTotalEl = document.getElementById('cashOutTotalText');
+        if (outTotalEl) outTotalEl.textContent = '\u20b9' + returned;
+
+        var calcPayEl = document.getElementById('payCalcPayable');
+        if (calcPayEl) calcPayEl.textContent = '\u20b9' + payModalPayableAmount;
+        var calcRecEl = document.getElementById('payCalcReceived');
+        if (calcRecEl) calcRecEl.textContent = '\u20b9' + received;
+        var calcRetEl = document.getElementById('payCalcReturned');
+        if (calcRetEl) calcRetEl.textContent = '\u20b9' + returned;
+
+        var balLbl = document.getElementById('payCalcBalanceLabel');
+        var balVal = document.getElementById('payCalcBalanceVal');
+        var remainingToReturn = Math.round(diffFromPayable - returned);
+        if (diffFromPayable < 0) {
+            if (balLbl) balLbl.textContent = 'Short / Pending';
+            if (balVal) {
+                balVal.textContent = '\u20b9' + Math.round(Math.abs(remainingToReturn));
+                balVal.style.color = '#b91c1c';
+            }
+        } else if (remainingToReturn > 0) {
+            if (balLbl) balLbl.textContent = 'Balance to Return';
+            if (balVal) {
+                balVal.textContent = '\u20b9' + remainingToReturn;
+                balVal.style.color = '#b45309';
+            }
+        } else if (remainingToReturn === 0) {
+            if (balLbl) balLbl.textContent = 'Balance to Return';
+            if (balVal) {
+                balVal.textContent = '\u20b90';
+                balVal.style.color = '#166534';
+            }
+        } else {
+            if (balLbl) balLbl.textContent = 'Excess Returned';
+            if (balVal) {
+                balVal.textContent = '\u20b9' + Math.abs(remainingToReturn);
+                balVal.style.color = '#b91c1c';
+            }
+        }
+    };
+
+    var payModalCloseTimer = null;
+    window.toggleJobPaymentModal = function(show) {
+        var modal = document.getElementById('jobPaymentModal');
+        if (!modal) return;
+        if (payModalCloseTimer) {
+            clearTimeout(payModalCloseTimer);
+            payModalCloseTimer = null;
+        }
+        if (show) {
+            modal.style.display = 'flex';
+            modal.offsetHeight;
+            modal.classList.add('open');
+            document.documentElement.style.overflow = 'hidden';
+            document.body.style.overflow = 'hidden';
+        } else {
+            modal.classList.remove('open');
+            var ajdPanel = document.getElementById('addJobDetailsPanel');
+            var selectorPanel = document.getElementById('createJobOrderPanel');
+            if ((!ajdPanel || !ajdPanel.classList.contains('open')) && (!selectorPanel || !selectorPanel.classList.contains('open'))) {
+                document.documentElement.style.overflow = '';
+                document.body.style.overflow = '';
+            }
+            payModalCloseTimer = setTimeout(function() {
+                if (!modal.classList.contains('open')) {
+                    modal.style.display = '';
+                }
+            }, 280);
+        }
+    };
+
+    var payModalLockedContentHeight = 0;
+
+    window.selectDummyPayMode = function(mode, btn) {
+        var normalized = (mode === 'UPI') ? 'UPI' : 'CASH';
+        var modeInput = document.getElementById('ajdPaymentModeInput');
+        if (modeInput) modeInput.value = normalized;
+        var lbl = document.getElementById('paySelectedModeLabel');
+        if (lbl) lbl.textContent = (normalized === 'UPI') ? 'UPI' : 'Cash';
+        document.querySelectorAll('#payModeGrid .pay-mode-pill').forEach(function(el) {
+            el.classList.toggle('active', el === btn || el.getAttribute('data-mode') === normalized);
+        });
+        var contentSlot = document.getElementById('payModeContentSlot');
+        var cashSec = document.getElementById('cashDenomSection');
+        var nonCashBox = document.getElementById('nonCashModeBox');
+        if (cashSec && cashSec.style.display !== 'none' && cashSec.offsetHeight > payModalLockedContentHeight) {
+            payModalLockedContentHeight = cashSec.offsetHeight;
+        }
+        if (contentSlot && payModalLockedContentHeight > 0) {
+            contentSlot.style.minHeight = payModalLockedContentHeight + 'px';
+        }
+        if (cashSec) cashSec.style.display = (normalized === 'CASH') ? 'block' : 'none';
+        if (nonCashBox) nonCashBox.style.display = (normalized === 'CASH') ? 'none' : 'flex';
+        setPayValidationError('');
+    };
+
+    window.openPaymentFromOrderRow = function(btnEl) {
+        if (!btnEl) return;
+        var txnNo = (btnEl.getAttribute('data-txn-no') || (btnEl.dataset ? btnEl.dataset.txnNo : '') || '').trim();
+        var txnData = (typeof TXN_EDIT_MAP === 'object' && TXN_EDIT_MAP && txnNo) ? TXN_EDIT_MAP[txnNo] : null;
+        if (!txnData || !Array.isArray(txnData.items) || txnData.items.length === 0) {
+            var fallbackStatus = String(btnEl.getAttribute('data-status') || 'PENDING').toUpperCase();
+            if (fallbackStatus === 'COMPLETED' || fallbackStatus === 'CANCELLED') return;
+            var bizCode = (btnEl.getAttribute('data-biz-type') || '').trim();
+            var svcName = (btnEl.getAttribute('data-service-name') || '').trim();
+            var qtyVal = parseInt(btnEl.getAttribute('data-qty') || '1', 10) || 1;
+            var discVal = parseFloat(btnEl.getAttribute('data-discount') || '0') || 0;
+            var jobIdAttr = parseInt(btnEl.getAttribute('data-id') || '0', 10) || null;
+            if (!svcName) return;
+            txnData = {
+                transactionNumber: txnNo,
+                overallStatus: fallbackStatus,
+                customerName: '',
+                customerMobile: '',
+                items: [{
+                    id: jobIdAttr,
+                    businessType: bizCode,
+                    businessLabel: bizCode,
+                    serviceName: svcName,
+                    quantity: qtyVal,
+                    discountPct: discVal,
+                    grandTotal: 0
+                }]
+            };
+        }
+        var st = String(txnData.overallStatus || 'PENDING').toUpperCase();
+        if (st === 'COMPLETED' || st === 'CANCELLED') return;
+
+        var txnInp = document.getElementById('ajdTransactionNumberInput');
+        var orderStInp = document.getElementById('ajdOrderStatusInput');
+        var custInp = document.getElementById('ajdCustomerName');
+        var mobInp = document.getElementById('ajdCustomerMobile');
+        if (txnInp) txnInp.value = txnNo;
+        if (custInp) custInp.value = txnData.customerName || '';
+        if (mobInp) mobInp.value = txnData.customerMobile || '';
+
+        pendingJobCart = [];
+        for (var i = 0; i < txnData.items.length; i++) {
+            pendingJobCart.push(Object.assign({}, txnData.items[i]));
+        }
+        isEditingCompletedOrder = false;
+        currentEditOrderStatus = st;
+        if (orderStInp) orderStInp.value = st;
+        renderAjdCart();
+        openJobPaymentModal();
+    };
+
+    window.saveJobOrderAsPaymentPending = function() {
+        if (!addJobDetailsFormEl || !Array.isArray(pendingJobCart) || pendingJobCart.length === 0) return;
+        var orderStInp = document.getElementById('ajdOrderStatusInput');
+        var modeInput = document.getElementById('ajdPaymentModeInput');
+        var statusInput = document.getElementById('ajdPaymentStatusInput');
+        var paidInput = document.getElementById('ajdPaidAmountInput');
+        var notesInput = document.getElementById('ajdPaymentNotesInput');
+        var breakdownInput = document.getElementById('ajdCashBreakdownInput');
+
+        if (isEditingCompletedOrder) {
+            if (orderStInp) orderStInp.value = 'COMPLETED';
+        } else {
+            if (orderStInp) orderStInp.value = 'PAYMENT_PENDING';
+            if (modeInput) modeInput.value = 'PENDING';
+            if (statusInput) statusInput.value = 'PENDING';
+            if (paidInput) paidInput.value = '0';
+            if (notesInput) notesInput.value = 'Saved as Payment Pending';
+            if (breakdownInput) breakdownInput.value = '';
+        }
+
+        renderAjdCart();
+        addJobDetailsFormEl.submit();
+    };
+
+    window.openJobPaymentModal = function() {
+        if (isEditingCompletedOrder || !Array.isArray(pendingJobCart) || pendingJobCart.length === 0) return;
+        var custNameEl = document.getElementById('ajdCustomerName');
+        var custMobEl = document.getElementById('ajdCustomerMobile');
+        var txnEl = document.getElementById('ajdTransactionNumberInput');
+
+        var rawPayableSum = pendingJobCart.reduce(function(sum, item) {
+            return sum + (parseFloat(item.grandTotal) || 0);
+        }, 0);
+        payModalPayableAmount = Math.round(rawPayableSum);
+
+        var custName = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'Walk-in Customer';
+        var custMob = (custMobEl && custMobEl.value.trim()) ? custMobEl.value.trim() : '';
+        var txnNo = (txnEl && txnEl.value.trim()) ? txnEl.value.trim() : 'New Order';
+        var jobWord = pendingJobCart.length === 1 ? 'Job' : 'Jobs';
+
+        var modalCust = document.getElementById('payModalCustomerLabel');
+        if (modalCust) modalCust.textContent = custMob ? (custName + ' (' + custMob + ')') : custName;
+        var modalSub = document.getElementById('payModalSubLabel');
+        if (modalSub) modalSub.textContent = pendingJobCart.length + ' ' + jobWord + ' \u2022 ' + txnNo;
+        var modalTotal = document.getElementById('payModalTotalVal');
+        if (modalTotal) modalTotal.textContent = '\u20b9' + payModalPayableAmount;
+
+        var modeInput = document.getElementById('ajdPaymentModeInput');
+        var curMode = (modeInput && modeInput.value === 'UPI') ? 'UPI' : 'CASH';
+        setPayValidationError('');
+        selectDummyPayMode('CASH');
+        recalcCashPayment();
+        toggleJobPaymentModal(true);
+        requestAnimationFrame(function() {
+            var cashSec = document.getElementById('cashDenomSection');
+            var contentSlot = document.getElementById('payModeContentSlot');
+            if (cashSec && cashSec.offsetHeight > 0) {
+                payModalLockedContentHeight = cashSec.offsetHeight;
+                if (contentSlot) contentSlot.style.minHeight = payModalLockedContentHeight + 'px';
+            }
+            if (curMode !== 'CASH') {
+                selectDummyPayMode(curMode);
+            }
+        });
+    };
+
+    window.confirmDummyPaymentAndSave = function() {
+        if (!addJobDetailsFormEl || pendingJobCart.length === 0 || isEditingCompletedOrder) return;
+        var orderStInp = document.getElementById('ajdOrderStatusInput');
+        var modeInput = document.getElementById('ajdPaymentModeInput');
+        var statusInput = document.getElementById('ajdPaymentStatusInput');
+        var paidInput = document.getElementById('ajdPaidAmountInput');
+        var notesInput = document.getElementById('ajdPaymentNotesInput');
+        var breakdownInput = document.getElementById('ajdCashBreakdownInput');
+        var chosenMode = (modeInput && modeInput.value) ? modeInput.value : 'CASH';
+
+        if (chosenMode === 'CASH') {
+            var inRes = getDenomTotals('in');
+            var outRes = getDenomTotals('out');
+            var received = Math.round(inRes.total);
+            var returned = Math.round(outRes.total);
+            var expectedChange = received - payModalPayableAmount;
+            var remainingToReturn = expectedChange - returned;
+
+            if (payModalPayableAmount > 0 && received <= 0) {
+                setPayValidationError('Please enter cash notes received from customer.');
+                return;
+            }
+            if (received < payModalPayableAmount) {
+                setPayValidationError('Cash received (\u20b9' + received + ') is less than Total Payable (\u20b9' + payModalPayableAmount + '). Short by \u20b9' + (payModalPayableAmount - received) + '.');
+                return;
+            }
+            if (remainingToReturn > 0) {
+                setPayValidationError('Please enter returned notes for the remaining Balance to Return (\u20b9' + remainingToReturn + ').');
+                return;
+            }
+            if (remainingToReturn < 0) {
+                setPayValidationError('Balance Given (\u20b9' + returned + ') exceeds required change (\u20b9' + expectedChange + ') by \u20b9' + Math.abs(remainingToReturn) + '.');
+                return;
+            }
+
+            var netPaid = received - returned;
+            if (orderStInp) orderStInp.value = 'COMPLETED';
+            if (paidInput) paidInput.value = String(netPaid);
+            if (statusInput) statusInput.value = 'PAID';
+            if (notesInput) {
+                notesInput.value = 'Cash Received: \u20b9' + received + ', Balance Returned: \u20b9' + returned;
+            }
+            if (breakdownInput) {
+                breakdownInput.value = JSON.stringify({
+                    received: inRes.counts,
+                    returned: outRes.counts,
+                    receivedTotal: received,
+                    returnedTotal: returned,
+                    netPaid: netPaid
+                });
+            }
+        } else {
+            if (orderStInp) orderStInp.value = 'COMPLETED';
+            if (statusInput) statusInput.value = 'PAID';
+            if (paidInput) paidInput.value = String(payModalPayableAmount);
+            if (notesInput) notesInput.value = chosenMode + ' payment';
+            if (breakdownInput) breakdownInput.value = '';
+        }
+
+        setPayValidationError('');
+        renderAjdCart();
+        toggleJobPaymentModal(false);
+        addJobDetailsFormEl.submit();
+    };
+
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
             if (typeof window.closeJobSearchSuggestions === 'function' && window.closeJobSearchSuggestions()) return;
             if (closeAllEosSelects()) return;
+            var payModal = document.getElementById('jobPaymentModal');
+            if (payModal && payModal.classList.contains('open')) {
+                toggleJobPaymentModal(false);
+                return;
+            }
             var panel = document.getElementById('createJobOrderPanel');
             if (panel && panel.classList.contains('open')) {
                 toggleJobOrderForm(false);
@@ -4500,7 +5341,7 @@
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
             var rowStatus = (row.getAttribute('data-status') || '').toUpperCase();
-            if (rowStatus !== 'PENDING' && rowStatus !== 'IN_PROGRESS' && rowStatus !== 'PAYMENT_IN_PROGRESS' && rowStatus !== 'COMPLETED') continue;
+            if (rowStatus !== 'PENDING' && rowStatus !== 'IN_PROGRESS' && rowStatus !== 'PAYMENT_PENDING' && rowStatus !== 'PAYMENT_IN_PROGRESS' && rowStatus !== 'COMPLETED') continue;
             if (statusFilter !== 'ALL' && rowStatus !== statusFilter) continue;
 
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
@@ -4550,7 +5391,7 @@
                         score: score,
                         count: 0,
                         txnNumbers: [],
-                        statuses: { PENDING: 0, IN_PROGRESS: 0, PAYMENT_IN_PROGRESS: 0, COMPLETED: 0 }
+                        statuses: { PENDING: 0, IN_PROGRESS: 0, PAYMENT_PENDING: 0, PAYMENT_IN_PROGRESS: 0, COMPLETED: 0 }
                     };
                 }
                 if (jobNo && map[key].txnNumbers.indexOf(jobNo) === -1) {
@@ -4627,11 +5468,13 @@
         if (typeof window.closeProfileMenu === 'function') window.closeProfileMenu();
 
         var statusFilter = statusSelect ? statusSelect.value : 'ALL';
-        var scopeLabel = statusFilter === 'IN_PROGRESS'
-            ? 'In Progress Data'
-            : (statusFilter === 'PAYMENT_IN_PROGRESS'
-                ? 'Payment In Progress Data'
-                : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'In Progress / Payment / Completed'));
+        var scopeLabel = statusFilter === 'PENDING'
+            ? 'Pending Data'
+            : (statusFilter === 'PAYMENT_PENDING'
+                ? 'Payment Pending Data'
+                : (statusFilter === 'PAYMENT_IN_PROGRESS'
+                    ? 'Payment In Process Data'
+                    : (statusFilter === 'COMPLETED' ? 'Completed Data' : 'Pending / Payment / Completed')));
 
         var items = collectJobSearchRecommendations(q);
         jobSearchSuggestions.innerHTML = '';
@@ -4655,8 +5498,9 @@
         } else {
             var statusDefs = [
                 { key: 'PENDING', label: 'Pending', cls: 'pending' },
+                { key: 'PAYMENT_PENDING', label: 'Payment Pending', cls: 'payment_pending' },
                 { key: 'IN_PROGRESS', label: 'In Progress', cls: 'in_progress' },
-                { key: 'PAYMENT_IN_PROGRESS', label: 'Payment In Progress', cls: 'payment_in_progress' },
+                { key: 'PAYMENT_IN_PROGRESS', label: 'Payment In Process', cls: 'payment_in_progress' },
                 { key: 'COMPLETED', label: 'Completed', cls: 'completed' }
             ];
             for (var i = 0; i < items.length; i++) {

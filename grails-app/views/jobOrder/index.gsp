@@ -1730,6 +1730,7 @@
             justify-content: center;
         }
         .btn-mini.payment { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+        .btn-mini.view { background: #f1f5f9; color: #0f172a; border: 1px solid #cbd5e1; }
         .btn-mini.edit { background: #eff6ff; color: #165bc9; border: 1px solid #bfdbfe; }
         .btn-mini.complete { background: #16a34a; color: #ffffff; }
         .btn-mini.del { background: #fef2f2; color: #dc2626; border: 1px solid #fecaca; }
@@ -2745,7 +2746,8 @@
                                                         </tr>
                                                     </thead>
                                                     <tbody>
-                                                        <g:each in="${txn.itemDetails}" var="d">
+                                                        <g:set var="txnItemCount" value="${txn.itemDetails?.size() ?: 1}"/>
+                                                        <g:each in="${txn.itemDetails}" var="d" status="dIdx">
                                                             <g:set var="job" value="${d.job}"/>
                                                             <tr>
                                                                 <td>
@@ -2762,44 +2764,64 @@
                                                                 <td class="mono">${d.discountDisplay}</td>
                                                                 <td class="mono">${d.taxDisplay}</td>
                                                                 <td class="mono" style="font-weight:800; color:var(--navy-900);">&#8377;<g:formatNumber number="${job.feeAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></td>
-                                                                <td><span class="status-pill ${job.status?.toLowerCase()}">${job.status == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : job.status?.replace('_', ' ')}</span></td>
-                                                                <td>
-                                                                    <div class="row-actions">
-                                                                        <g:if test="${!(job.status in ['COMPLETED', 'CANCELLED'])}">
-                                                                            <button type="button"
-                                                                                    class="btn-mini payment"
-                                                                                    title="Make Payment"
-                                                                                    data-id="${job.id}"
-                                                                                    data-txn-no="${txn.transactionNumber}"
-                                                                                    data-biz-type="${d.bizCode}"
-                                                                                    data-service-name="${job.serviceName}"
-                                                                                    data-qty="${job.quantity ?: 1}"
-                                                                                    data-discount="${d.cleanDiscountVal}"
-                                                                                    data-status="${job.status}"
-                                                                                    onclick="event.stopPropagation(); openPaymentFromOrderRow(this)">
-                                                                                <i class="bi bi-credit-card-fill"></i> Make Payment
-                                                                            </button>
-                                                                        </g:if>
-                                                                        <button type="button" class="btn-mini edit is-icon-only"
-                                                                                title="Edit"
-                                                                                aria-label="Edit"
-                                                                                data-id="${job.id}"
-                                                                                data-txn-no="${txn.transactionNumber}"
-                                                                                data-biz-type="${d.bizCode}"
-                                                                                data-service-name="${job.serviceName}"
-                                                                                data-qty="${job.quantity ?: 1}"
-                                                                                data-discount="${d.cleanDiscountVal}"
-                                                                                data-status="${job.status}"
-                                                                                onclick="openEditTransactionModal(this)">
-                                                                            <i class="bi bi-pencil-square"></i>
-                                                                        </button>
-                                                                        <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
-                                                                            <button type="submit" class="btn-mini del is-icon-only" title="Delete" aria-label="Delete">
-                                                                                <i class="bi bi-trash3"></i>
-                                                                            </button>
-                                                                        </form>
-                                                                    </div>
-                                                                </td>
+                                                                <g:if test="${dIdx == 0}">
+                                                                    <td rowspan="${txnItemCount}" style="${txnItemCount > 1 ? 'border-left: 1px solid #e2ebf8; border-bottom: none; background: #fafcff;' : ''}"><span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : txn.overallStatus?.replace('_', ' ')}</span></td>
+                                                                    <td rowspan="${txnItemCount}" style="${txnItemCount > 1 ? 'border-bottom: none; background: #fafcff;' : ''}">
+                                                                        <div class="row-actions">
+                                                                            <g:if test="${!(txn.overallStatus in ['COMPLETED', 'CANCELLED'])}">
+                                                                                <button type="button"
+                                                                                        class="btn-mini payment"
+                                                                                        title="Make Payment"
+                                                                                        data-id="${job.id}"
+                                                                                        data-txn-no="${txn.transactionNumber}"
+                                                                                        data-biz-type="${d.bizCode}"
+                                                                                        data-service-name="${job.serviceName}"
+                                                                                        data-qty="${job.quantity ?: 1}"
+                                                                                        data-discount="${d.cleanDiscountVal}"
+                                                                                        data-status="${txn.overallStatus}"
+                                                                                        onclick="event.stopPropagation(); openPaymentFromOrderRow(this)">
+                                                                                    <i class="bi bi-credit-card-fill"></i> Make Payment
+                                                                                </button>
+                                                                            </g:if>
+                                                                            <g:if test="${txn.overallStatus == 'COMPLETED'}">
+                                                                                <button type="button" class="btn-mini view is-icon-only"
+                                                                                        title="View"
+                                                                                        aria-label="View"
+                                                                                        data-id="${job.id}"
+                                                                                        data-txn-no="${txn.transactionNumber}"
+                                                                                        data-biz-type="${d.bizCode}"
+                                                                                        data-service-name="${job.serviceName}"
+                                                                                        data-qty="${job.quantity ?: 1}"
+                                                                                        data-discount="${d.cleanDiscountVal}"
+                                                                                        data-status="${txn.overallStatus}"
+                                                                                        onclick="openEditTransactionModal(this)">
+                                                                                    <i class="bi bi-eye"></i>
+                                                                                </button>
+                                                                            </g:if>
+                                                                            <g:else>
+                                                                                <button type="button" class="btn-mini edit is-icon-only"
+                                                                                        title="Edit"
+                                                                                        aria-label="Edit"
+                                                                                        data-id="${job.id}"
+                                                                                        data-txn-no="${txn.transactionNumber}"
+                                                                                        data-biz-type="${d.bizCode}"
+                                                                                        data-service-name="${job.serviceName}"
+                                                                                        data-qty="${job.quantity ?: 1}"
+                                                                                        data-discount="${d.cleanDiscountVal}"
+                                                                                        data-status="${txn.overallStatus}"
+                                                                                        onclick="openEditTransactionModal(this)">
+                                                                                    <i class="bi bi-pencil-square"></i>
+                                                                                </button>
+                                                                            </g:else>
+                                                                            <form action="${createLink(controller: 'jobOrder', action: 'delete', id: job.id)}" method="POST" style="margin: 0;">
+                                                                                <input type="hidden" name="transactionNumber" value="${txn.transactionNumber}"/>
+                                                                                <button type="submit" class="btn-mini del is-icon-only" title="Delete" aria-label="Delete">
+                                                                                    <i class="bi bi-trash3"></i>
+                                                                                </button>
+                                                                            </form>
+                                                                        </div>
+                                                                    </td>
+                                                                </g:if>
                                                             </tr>
                                                         </g:each>
                                                     </tbody>
@@ -2872,6 +2894,7 @@
             <input type="hidden" id="ajdPaidAmountInput" name="paidAmount" value="0.00"/>
             <input type="hidden" id="ajdPaymentNotesInput" name="paymentNotes" value=""/>
             <input type="hidden" id="ajdCashBreakdownInput" name="cashBreakdownJson" value=""/>
+            <input type="hidden" id="ajdUpiIdInput" name="upiId" value="${shopUpiId ?: ''}"/>
 
             <div class="ajd-customer-bar">
                 <div class="form-group">
@@ -2914,7 +2937,7 @@
             </div>
 
             <div class="form-footer-actions">
-                <button type="button" class="btn-cancel" onclick="toggleAddJobDetailsModal(false)">Cancel</button>
+                <button type="button" id="ajdCancelBtn" class="btn-cancel" onclick="toggleAddJobDetailsModal(false)">Cancel</button>
                 <button type="button" id="savePendingJobOrderBtn" class="btn-save-secondary" onclick="saveJobOrderAsPaymentPending()" disabled>
                     <i class="bi bi-check-lg"></i> Save
                 </button>
@@ -3073,6 +3096,113 @@
     font-size: 12px;
     color: var(--slate-500);
     line-height: 1.4;
+}
+.pay-upi-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    border: 1px solid var(--slate-200);
+    border-radius: 10px;
+    background: #f8fafc;
+    padding: 12px 16px;
+    margin-bottom: 10px;
+    flex: 1;
+}
+.pay-upi-qr-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+}
+.pay-upi-qr-frame {
+    width: 204px;
+    height: 204px;
+    border-radius: 12px;
+    border: 1.5px solid var(--slate-200);
+    background: #ffffff;
+    padding: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.pay-upi-qr-frame svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+.pay-upi-qr-empty {
+    text-align: center;
+    color: var(--slate-400);
+    font-size: 11.5px;
+    font-weight: 600;
+    padding: 8px;
+    line-height: 1.35;
+}
+.pay-upi-qr-empty i {
+    display: block;
+    font-size: 34px;
+    color: var(--slate-400);
+    margin-bottom: 6px;
+}
+.pay-upi-qr-amt {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy-900);
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    padding: 4px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+}
+.pay-upi-details {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+.pay-upi-meta-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    background: #ffffff;
+    border: 1px solid var(--slate-200);
+    border-radius: 8px;
+    padding: 6px 10px;
+    font-size: 12px;
+}
+.pay-upi-meta-lbl {
+    display: block;
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--slate-500);
+    text-transform: uppercase;
+}
+.pay-upi-meta-row strong {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-upi-confirm-chk {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--navy-900);
+    cursor: pointer;
+    user-select: none;
+}
+.pay-upi-confirm-chk input {
+    width: 16px;
+    height: 16px;
+    accent-color: var(--blue-600);
+    cursor: pointer;
 }
 .pay-denom-table-wrap {
     border: 1px solid var(--slate-200);
@@ -3306,11 +3436,38 @@
                 </div>
             </div>
 
-            <div class="pay-placeholder-box" id="nonCashModeBox" style="display: none; flex: 1; flex-direction: column; justify-content: center; margin-bottom: 10px;">
-                <i class="bi bi-qr-code-scan"></i>
-                <div class="pay-placeholder-title">Selected Mode: <span id="paySelectedModeLabel">UPI</span></div>
-                <div class="pay-placeholder-desc">
-                    Additional fields for UPI can be configured here. Click <strong>Confirm &amp; Save Order</strong> to proceed.
+            <div class="pay-upi-box" id="nonCashModeBox" style="display: none;">
+                <div class="pay-upi-qr-card">
+                    <div class="pay-upi-qr-frame" id="upiQrFrame">
+                        <div class="pay-upi-qr-empty">
+                            <i class="bi bi-qr-code"></i>
+                            <span>Enter UPI ID to generate QR</span>
+                        </div>
+                    </div>
+                    <div class="pay-upi-qr-amt" id="upiQrAmountBadge">Scan &amp; Pay &#8377;0</div>
+                </div>
+
+                <div class="pay-upi-details">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label" for="upiVpaInput" style="font-size: 11px; margin-bottom: 3px;">Merchant UPI ID</label>
+                        <input type="text" id="upiVpaInput" class="form-control" value="${shopUpiId ?: ''}" placeholder="e.g. shopname@okicici" oninput="renderUpiQrCode(); setPayValidationError('');" style="height: 32px; font-size: 12.5px;"/>
+                    </div>
+
+                    <div class="pay-upi-meta-row">
+                        <div>
+                            <span class="pay-upi-meta-lbl">Payee Name</span>
+                            <strong id="upiPayeeNameVal">${storeName ?: 'E-Sevai Store'}</strong>
+                        </div>
+                        <div style="text-align: right;">
+                            <span class="pay-upi-meta-lbl">Payable Amount</span>
+                            <strong id="upiPayableAmtText">&#8377;0.00</strong>
+                        </div>
+                    </div>
+
+                    <label class="pay-upi-confirm-chk">
+                        <input type="checkbox" id="upiPaymentConfirmedChk" onchange="setPayValidationError('')"/>
+                        <span>I confirm UPI payment is received</span>
+                    </label>
                 </div>
             </div>
             </div>
@@ -3554,6 +3711,8 @@
 
 <script type="application/json" id="txnEditDataJson">${raw((transactionEditMapJson ?: '{}').replace('</', '<\\/'))}</script>
 
+<script src="${assetPath(src: 'qrcode.min.js')}"></script>
+
 <script>
     function goBackPage() {
         if (window.history.length > 1) {
@@ -3653,6 +3812,29 @@
         row.appendChild(kEl);
         row.appendChild(vEl);
         return row;
+    }
+
+    var currentEditOrderStatus = 'PENDING';
+    var isEditingCompletedOrder = false;
+    var UPDATE_TXN_STATUS_URL = '${createLink(controller: "jobOrder", action: "updateTransactionStatus")}';
+
+    function formatOrderStatusLabel(st) {
+        var norm = String(st || 'PENDING').toUpperCase();
+        if (norm === 'PAYMENT_IN_PROGRESS') return 'PAYMENT IN PROCESS';
+        return norm.replace(/_/g, ' ');
+    }
+
+    function updateAjdDraftStatusPill(totalJobs) {
+        var pill = document.getElementById('ajdDraftStatusPill');
+        if (!pill) return;
+        if (!totalJobs || totalJobs <= 0) {
+            pill.style.display = 'none';
+            return;
+        }
+        var norm = String(currentEditOrderStatus || 'PENDING').toUpperCase();
+        pill.className = 'status-pill ' + norm.toLowerCase();
+        pill.textContent = formatOrderStatusLabel(norm);
+        pill.style.display = 'inline-flex';
     }
 
     function renderAjdCart() {
@@ -3780,26 +3962,30 @@
 
                 var col4 = document.createElement('div');
                 col4.className = 'ajd-col-actions';
-                var editBtn = document.createElement('button');
-                editBtn.type = 'button';
-                editBtn.className = 'btn-mini edit is-icon-only';
-                editBtn.title = 'Edit';
-                editBtn.setAttribute('aria-label', 'Edit');
-                editBtn.innerHTML = '<i class="bi bi-pencil-square"></i>';
-                editBtn.addEventListener('click', function() {
-                    openJobSelectorFromCart(idx);
-                });
-                var delBtn = document.createElement('button');
-                delBtn.type = 'button';
-                delBtn.className = 'btn-mini del is-icon-only';
-                delBtn.title = 'Remove';
-                delBtn.setAttribute('aria-label', 'Remove');
-                delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
-                delBtn.addEventListener('click', function() {
-                    removeCartJob(idx);
-                });
-                col4.appendChild(editBtn);
-                col4.appendChild(delBtn);
+                if (!isEditingCompletedOrder) {
+                    var editBtn = document.createElement('button');
+                    editBtn.type = 'button';
+                    editBtn.className = 'btn-mini edit is-icon-only';
+                    editBtn.title = 'Edit';
+                    editBtn.setAttribute('aria-label', 'Edit');
+                    editBtn.innerHTML = '<i class="bi bi-pencil-square"></i>';
+                    editBtn.addEventListener('click', function() {
+                        openJobSelectorFromCart(idx);
+                    });
+                    var delBtn = document.createElement('button');
+                    delBtn.type = 'button';
+                    delBtn.className = 'btn-mini del is-icon-only';
+                    delBtn.title = 'Remove';
+                    delBtn.setAttribute('aria-label', 'Remove');
+                    delBtn.innerHTML = '<i class="bi bi-trash3"></i>';
+                    delBtn.addEventListener('click', function() {
+                        removeCartJob(idx);
+                    });
+                    col4.appendChild(editBtn);
+                    col4.appendChild(delBtn);
+                } else {
+                    col4.style.display = 'none';
+                }
 
                 body.appendChild(col1);
                 body.appendChild(col2);
@@ -3812,47 +3998,45 @@
             })(pendingJobCart[i], i);
         }
 
-    var currentEditOrderStatus = 'PENDING';
-    var isEditingCompletedOrder = false;
-    var UPDATE_TXN_STATUS_URL = '${createLink(controller: "jobOrder", action: "updateTransactionStatus")}';
-
-    function formatOrderStatusLabel(st) {
-        var norm = String(st || 'PENDING').toUpperCase();
-        if (norm === 'PAYMENT_IN_PROGRESS') return 'PAYMENT IN PROCESS';
-        return norm.replace(/_/g, ' ');
-    }
-
-    function updateAjdDraftStatusPill(totalJobs) {
-        var pill = document.getElementById('ajdDraftStatusPill');
-        if (!pill) return;
-        if (!totalJobs || totalJobs <= 0) {
-            pill.style.display = 'none';
-            return;
-        }
-        var norm = String(currentEditOrderStatus || 'PENDING').toUpperCase();
-        pill.className = 'status-pill ' + norm.toLowerCase();
-        pill.textContent = formatOrderStatusLabel(norm);
-        pill.style.display = 'inline-flex';
-    }
-
-    if (emptyBox) emptyBox.style.display = totalJobs > 0 ? 'none' : 'flex';
+        if (emptyBox) emptyBox.style.display = totalJobs > 0 ? 'none' : 'flex';
         if (listEl) listEl.style.display = totalJobs > 0 ? 'flex' : 'none';
         if (countBadge) countBadge.textContent = String(totalJobs);
         if (sumCount) sumCount.textContent = String(totalJobs);
         if (grandEl) grandEl.textContent = fmtRupee(totalGrand);
         var savePendingBtn = document.getElementById('savePendingJobOrderBtn');
+        var addJobTopBtn = document.getElementById('ajdAddJobBtn');
+        var cancelBtn = document.getElementById('ajdCancelBtn');
+        var custNameInp = document.getElementById('ajdCustomerName');
+        var custMobInp = document.getElementById('ajdCustomerMobile');
         updateAjdDraftStatusPill(totalJobs);
+        if (custNameInp) {
+            custNameInp.readOnly = isEditingCompletedOrder;
+            custNameInp.style.background = isEditingCompletedOrder ? '#f8fafc' : '';
+        }
+        if (custMobInp) {
+            custMobInp.readOnly = isEditingCompletedOrder;
+            custMobInp.style.background = isEditingCompletedOrder ? '#f8fafc' : '';
+        }
+        if (addJobTopBtn) {
+            addJobTopBtn.style.display = isEditingCompletedOrder ? 'none' : '';
+        }
         if (savePendingBtn) {
-            savePendingBtn.disabled = (totalJobs === 0);
+            savePendingBtn.disabled = (totalJobs === 0 || isEditingCompletedOrder);
+            savePendingBtn.style.display = isEditingCompletedOrder ? 'none' : '';
         }
         if (saveBtn) {
             saveBtn.disabled = (totalJobs === 0 || isEditingCompletedOrder);
+            saveBtn.style.display = isEditingCompletedOrder ? 'none' : '';
             saveBtn.title = isEditingCompletedOrder ? 'Cannot make payment for a completed job order' : '';
+        }
+        if (cancelBtn) {
+            cancelBtn.textContent = isEditingCompletedOrder ? 'Close' : 'Cancel';
         }
         if (itemsInp) itemsInp.value = JSON.stringify(payloadArr);
     }
 
     function removeCartJob(idx) {
+        if (isEditingCompletedOrder) return;
         if (idx >= 0 && idx < pendingJobCart.length) {
             pendingJobCart.splice(idx, 1);
             renderAjdCart();
@@ -3899,9 +4083,9 @@
         if (titleEl) {
             titleEl.textContent = '';
             var iconEl = document.createElement('i');
-            iconEl.className = 'bi bi-pencil-square';
+            iconEl.className = isEditingCompletedOrder ? 'bi bi-eye-fill' : 'bi bi-pencil-square';
             titleEl.appendChild(iconEl);
-            titleEl.appendChild(document.createTextNode(' Edit Job Details (' + txnNo + ')'));
+            titleEl.appendChild(document.createTextNode((isEditingCompletedOrder ? ' View Job Details (' : ' Edit Job Details (') + txnNo + ')'));
         }
         if (custInp) custInp.value = txnData.customerName || '';
         if (mobInp) mobInp.value = txnData.customerMobile || '';
@@ -3973,6 +4157,7 @@
     }
 
     function openJobSelectorFromCart(cartIdx) {
+        if (isEditingCompletedOrder) return;
         selectorMode = 'cart';
         editingCartIndex = (typeof cartIdx === 'number' && cartIdx >= 0 && cartIdx < pendingJobCart.length) ? cartIdx : -1;
         var idInp = document.getElementById('jobOrderIdInput');
@@ -4195,6 +4380,7 @@
 
     var CASH_DENOMINATIONS = [500, 200, 100, 50, 20, 10, 5, 2, 1];
     var payModalPayableAmount = 0;
+    var payModalExactPayableAmount = 0;
 
     function buildCashDenomTable() {
         var tbody = document.getElementById('cashDenomTableBody');
@@ -4344,13 +4530,54 @@
     };
 
     var payModalLockedContentHeight = 0;
+    var UPI_PAYEE_NAME = "${raw((storeName ?: 'E-Sevai Store').replace('\\', '\\\\').replace('"', '\\"'))}";
+
+    function isValidUpiVpa(vpa) {
+        return /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9]{2,}$/.test((vpa || '').trim());
+    }
+
+    window.renderUpiQrCode = function() {
+        var vpaInput = document.getElementById('upiVpaInput');
+        var qrFrame = document.getElementById('upiQrFrame');
+        var amtBadge = document.getElementById('upiQrAmountBadge');
+        var amtText = document.getElementById('upiPayableAmtText');
+        var hiddenUpi = document.getElementById('ajdUpiIdInput');
+        var vpa = vpaInput ? vpaInput.value.trim() : '';
+        if (hiddenUpi) hiddenUpi.value = vpa;
+
+        var exactAmt = Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
+        var exactStr = exactAmt.toFixed(2);
+        if (amtBadge) amtBadge.textContent = 'Scan & Pay \u20b9' + exactStr;
+        if (amtText) amtText.textContent = '\u20b9' + exactStr;
+        if (!qrFrame) return;
+
+        if (!isValidUpiVpa(vpa)) {
+            qrFrame.innerHTML = '<div class="pay-upi-qr-empty"><i class="bi bi-qr-code"></i><span>Enter valid UPI ID (e.g. name@bank) to generate QR</span></div>';
+            return;
+        }
+        if (typeof window.qrcode !== 'function') {
+            qrFrame.innerHTML = '<div class="pay-upi-qr-empty"><i class="bi bi-exclamation-triangle"></i><span>QR library unavailable</span></div>';
+            return;
+        }
+
+        var txnEl = document.getElementById('ajdTransactionNumberInput');
+        var txnLabel = (txnEl && txnEl.value.trim()) ? txnEl.value.trim() : 'JobOrder';
+        var upiUri = 'upi://pay?pa=' + encodeURIComponent(vpa) +
+            '&pn=' + encodeURIComponent(UPI_PAYEE_NAME || 'E-Sevai Store') +
+            '&am=' + exactStr +
+            '&cu=INR' +
+            '&tn=' + encodeURIComponent('Order ' + txnLabel);
+
+        var qr = window.qrcode(0, 'M');
+        qr.addData(upiUri);
+        qr.make();
+        qrFrame.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+    };
 
     window.selectDummyPayMode = function(mode, btn) {
         var normalized = (mode === 'UPI') ? 'UPI' : 'CASH';
         var modeInput = document.getElementById('ajdPaymentModeInput');
         if (modeInput) modeInput.value = normalized;
-        var lbl = document.getElementById('paySelectedModeLabel');
-        if (lbl) lbl.textContent = (normalized === 'UPI') ? 'UPI' : 'Cash';
         document.querySelectorAll('#payModeGrid .pay-mode-pill').forEach(function(el) {
             el.classList.toggle('active', el === btn || el.getAttribute('data-mode') === normalized);
         });
@@ -4365,6 +4592,15 @@
         }
         if (cashSec) cashSec.style.display = (normalized === 'CASH') ? 'block' : 'none';
         if (nonCashBox) nonCashBox.style.display = (normalized === 'CASH') ? 'none' : 'flex';
+        var modalTotal = document.getElementById('payModalTotalVal');
+        if (modalTotal) {
+            modalTotal.textContent = (normalized === 'UPI')
+                ? ('\u20b9' + Number(payModalExactPayableAmount || 0).toFixed(2))
+                : ('\u20b9' + payModalPayableAmount);
+        }
+        if (normalized === 'UPI') {
+            renderUpiQrCode();
+        }
         setPayValidationError('');
     };
 
@@ -4420,7 +4656,7 @@
     };
 
     window.saveJobOrderAsPaymentPending = function() {
-        if (!addJobDetailsFormEl || !Array.isArray(pendingJobCart) || pendingJobCart.length === 0) return;
+        if (isEditingCompletedOrder || !addJobDetailsFormEl || !Array.isArray(pendingJobCart) || pendingJobCart.length === 0) return;
         var orderStInp = document.getElementById('ajdOrderStatusInput');
         var modeInput = document.getElementById('ajdPaymentModeInput');
         var statusInput = document.getElementById('ajdPaymentStatusInput');
@@ -4452,6 +4688,7 @@
         var rawPayableSum = pendingJobCart.reduce(function(sum, item) {
             return sum + (parseFloat(item.grandTotal) || 0);
         }, 0);
+        payModalExactPayableAmount = Number(rawPayableSum.toFixed(2));
         payModalPayableAmount = Math.round(rawPayableSum);
 
         var custName = (custNameEl && custNameEl.value.trim()) ? custNameEl.value.trim() : 'Walk-in Customer';
@@ -4468,9 +4705,12 @@
 
         var modeInput = document.getElementById('ajdPaymentModeInput');
         var curMode = (modeInput && modeInput.value === 'UPI') ? 'UPI' : 'CASH';
+        var upiChk = document.getElementById('upiPaymentConfirmedChk');
+        if (upiChk) upiChk.checked = false;
         setPayValidationError('');
         selectDummyPayMode('CASH');
         recalcCashPayment();
+        renderUpiQrCode();
         toggleJobPaymentModal(true);
         requestAnimationFrame(function() {
             var cashSec = document.getElementById('cashDenomSection');
@@ -4493,6 +4733,7 @@
         var paidInput = document.getElementById('ajdPaidAmountInput');
         var notesInput = document.getElementById('ajdPaymentNotesInput');
         var breakdownInput = document.getElementById('ajdCashBreakdownInput');
+        var upiHiddenInput = document.getElementById('ajdUpiIdInput');
         var chosenMode = (modeInput && modeInput.value) ? modeInput.value : 'CASH';
 
         if (chosenMode === 'CASH') {
@@ -4537,10 +4778,24 @@
                 });
             }
         } else {
+            var vpaInput = document.getElementById('upiVpaInput');
+            var upiChk = document.getElementById('upiPaymentConfirmedChk');
+            var vpa = vpaInput ? vpaInput.value.trim() : '';
+
+            if (!isValidUpiVpa(vpa)) {
+                setPayValidationError('Please enter a valid UPI ID (e.g. name@bank) to generate the QR.');
+                return;
+            }
+            if (!upiChk || !upiChk.checked) {
+                setPayValidationError('Please confirm UPI payment is received before completing the order.');
+                return;
+            }
+
             if (orderStInp) orderStInp.value = 'COMPLETED';
             if (statusInput) statusInput.value = 'PAID';
-            if (paidInput) paidInput.value = String(payModalPayableAmount);
-            if (notesInput) notesInput.value = chosenMode + ' payment';
+            if (paidInput) paidInput.value = Number(payModalExactPayableAmount || 0).toFixed(2);
+            if (upiHiddenInput) upiHiddenInput.value = vpa;
+            if (notesInput) notesInput.value = 'UPI (' + vpa + ')';
             if (breakdownInput) breakdownInput.value = '';
         }
 

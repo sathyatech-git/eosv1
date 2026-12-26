@@ -25,6 +25,7 @@ class User implements Serializable {
     String pincode
     String subscriptionPlan = 'STANDARD'
     String rejectionReason
+    String upiId
 
     Integer failedLoginAttempts = 0
     Date lockedUntil
@@ -56,6 +57,7 @@ class User implements Serializable {
         pincode nullable: true, maxSize: 12
         subscriptionPlan nullable: true, maxSize: 40
         rejectionReason nullable: true, maxSize: 400
+        upiId nullable: true, maxSize: 120
         failedLoginAttempts nullable: true
         lockedUntil nullable: true
         lastLogin nullable: true

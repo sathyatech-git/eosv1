@@ -26,11 +26,13 @@ class JobOrderController {
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
         User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
+        User approvedShopOwner = User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])
         List<EsevaiMayyam> partyDetails = EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc'])
         String storeName = shopUser?.shopName
             ?: partyDetails.find { it.mayyamType == 'INSOURCE' }?.partyName
-            ?: User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName
+            ?: approvedShopOwner?.shopName
             ?: 'E-Sevai Store'
+        String shopUpiId = shopUser?.upiId ?: approvedShopOwner?.upiId ?: ''
         List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels, storeName)
         Map jobSummaryStats = [
             completedCount: (transactionGroups.sum { (it.completedCount ?: 0) as int } ?: 0),
@@ -46,6 +48,7 @@ class JobOrderController {
             user: account,
             shop: shopUser,
             storeName: storeName,
+            shopUpiId: shopUpiId,
             partyDetails: partyDetails,
             isAdmin: isAdmin,
             roleTitle: isAdmin ? 'Administrator' : (account.isShopOwner() ? 'Agent / E-Sevai Shop Owner' : 'Customer'),
@@ -262,8 +265,9 @@ class JobOrderController {
             }
             paymentRecord.customerName = resolvedCustomerName
             paymentRecord.customerMobile = resolvedCustomerMobile
-            paymentRecord.payableAmount = totalPayableAmount.setScale(0, java.math.RoundingMode.HALF_UP)
-            paymentRecord.paidAmount = reqPaidAmount.setScale(0, java.math.RoundingMode.HALF_UP)
+            boolean isCashPayment = (reqPayMode == 'CASH')
+            paymentRecord.payableAmount = isCashPayment ? totalPayableAmount.setScale(0, RoundingMode.HALF_UP) : totalPayableAmount.setScale(2, RoundingMode.HALF_UP)
+            paymentRecord.paidAmount = isCashPayment ? reqPaidAmount.setScale(0, RoundingMode.HALF_UP) : reqPaidAmount.setScale(2, RoundingMode.HALF_UP)
             paymentRecord.paymentMode = reqPayMode
             paymentRecord.paymentStatus = reqPayStatus
             paymentRecord.referenceNumber = reqPayRef
@@ -271,6 +275,15 @@ class JobOrderController {
             paymentRecord.cashBreakdownJson = reqCashBreakdown
             paymentRecord.active = true
             paymentRecord.save(flush: true, failOnError: true)
+
+            String reqUpiId = params.upiId?.toString()?.trim()
+            if (reqPayMode == 'UPI' && reqUpiId && (reqUpiId ==~ /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9]{2,}$/)) {
+                User upiTarget = (account instanceof User) ? (account as User) : User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])
+                if (upiTarget && upiTarget.upiId != reqUpiId) {
+                    upiTarget.upiId = reqUpiId
+                    upiTarget.save(flush: true, failOnError: false)
+                }
+            }
 
             redirect(action: 'index')
             return
@@ -538,6 +551,41 @@ class JobOrderController {
     def delete(Long id) {
         def account = resolveCurrentAccount()
         if (!account) return
+
+        String txnNo = params.transactionNumber?.toString()?.trim()
+        if (txnNo) {
+            boolean isAdmin = account.isAdmin()
+            List<JobOrder> txnOrders = JobOrder.createCriteria().list {
+                or {
+                    eq('transactionNumber', txnNo)
+                    eq('jobNumber', txnNo)
+                }
+                if (!isAdmin && (account instanceof User)) {
+                    eq('createdBy', account as User)
+                }
+                or {
+                    eq('active', true)
+                    isNull('active')
+                }
+            } as List<JobOrder>
+            if (!txnOrders) {
+                flash.error = 'Job order not found.'
+                redirect(action: 'index')
+                return
+            }
+            txnOrders.each { JobOrder jo ->
+                jo.active = false
+                jo.save(flush: true, failOnError: true)
+            }
+            JobOrderPayment payRec = JobOrderPayment.findByTransactionNumberAndActiveNotEqual(txnNo, false)
+            if (payRec) {
+                payRec.active = false
+                payRec.save(flush: true, failOnError: true)
+            }
+            flash.message = "Job Order ${txnNo} deleted."
+            redirect(action: 'index')
+            return
+        }
 
         JobOrder jobOrder = id ? JobOrder.get(id) : null
         if (!jobOrder || !canAccessJobOrder(account, jobOrder)) {

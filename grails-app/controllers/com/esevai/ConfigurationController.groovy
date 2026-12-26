@@ -142,7 +142,7 @@ class ConfigurationController {
             bizIconsByJobId[rj.id] = bts?.getAt(0)?.icon ?: 'bi-card-list'
         }
 
-        businessTypeService.syncAllPriceDetails()
+        businessTypeService.syncAllPriceDetailsIfNeeded()
         List<PriceDetail> priceDetailRows = PriceDetail.createCriteria().list {
             eq('active', true)
             fetchMode('businessType', FetchMode.JOIN)
@@ -493,6 +493,7 @@ class ConfigurationController {
         if (!account) return
 
         Map result = businessTypeService.updateJobRouting(params.long('jobId'), params)
+        businessTypeService.markPriceDetailsDirty()
         JobNameConfig jobCfg = result.jobName as JobNameConfig
         if (result.success) {
             flash.message = result.message
@@ -660,6 +661,7 @@ class ConfigurationController {
                 jcfg.save(flush: true)
             }
             flash.message = "E-Sevai Mayyam '${mayyam.partyName}' saved."
+            businessTypeService.markPriceDetailsDirty()
         } else {
             flash.error = mayyam.errors.allErrors.collect { it.defaultMessage ?: it.code }.join(', ')
         }
@@ -684,6 +686,7 @@ class ConfigurationController {
             }
             mayyam.active = false
             mayyam.save(flush: true, failOnError: true)
+            businessTypeService.markPriceDetailsDirty()
             flash.message = "E-Sevai Mayyam '${name}' deleted."
         } else {
             flash.error = 'E-Sevai Mayyam record not found.'
@@ -954,6 +957,7 @@ class ConfigurationController {
             String taxLabel = tn?.label ?: 'Tax'
             tjm.active = false
             tjm.save(flush: true)
+            businessTypeService.markPriceDetailsDirty()
             if (jn) {
                 syncJobTaxFields(jn)
             }
@@ -1257,6 +1261,7 @@ class ConfigurationController {
         }
 
         Long displayTaxId = fallbackTypeId
+        businessTypeService.markPriceDetailsDirty()
         flash.message = savedCount > 0
             ? "Tax Routing saved (${tm.label} ${pct}%) for ${savedCount} job(s)."
             : 'No matching jobs found for Tax Routing.'

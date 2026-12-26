@@ -25,22 +25,22 @@ class JobOrderController {
         List<JobOrder> jobOrders = fetchJobOrdersForAccount(account, isAdmin, dateRange.fromStart as Date, dateRange.toEnd as Date)
         Map<String, Map> businessTypes = businessTypeService.getActiveBusinessTypesMap()
         Map<String, String> allBusinessLabels = businessTypeService.getAllLabelsMap()
-        List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels)
-        Map jobSummaryStats = [
-            completedCount: (transactionGroups.sum { (it.completedCount ?: 0) as int } ?: 0),
-            pendingCount: (transactionGroups.sum { (it.pendingCount ?: 0) as int } ?: 0),
-            paidAmount: ((transactionGroups.sum { (it.paidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP),
-            unpaidAmount: ((transactionGroups.sum { (it.unpaidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
-        ]
-        Map<String, Map> transactionEditMap = buildTransactionEditMap(transactionGroups, businessTypes, allBusinessLabels)
-        List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
-        String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
         User shopUser = (account instanceof User && account.shopName) ? (account as User) : null
         List<EsevaiMayyam> partyDetails = EsevaiMayyam.findAllByActive(true, [sort: 'partyName', order: 'asc'])
         String storeName = shopUser?.shopName
             ?: partyDetails.find { it.mayyamType == 'INSOURCE' }?.partyName
             ?: User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])?.shopName
             ?: 'E-Sevai Store'
+        List<Map> transactionGroups = buildTransactionGroups(jobOrders, businessTypes, allBusinessLabels, storeName)
+        Map jobSummaryStats = [
+            completedCount: (transactionGroups.sum { (it.completedCount ?: 0) as int } ?: 0),
+            pendingCount: (transactionGroups.sum { (it.pendingCount ?: 0) as int } ?: 0),
+            paidAmount: ((transactionGroups.sum { (it.paidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP),
+            unpaidAmount: ((transactionGroups.sum { (it.unpaidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+        ]
+        Map<String, Map> transactionEditMap = buildTransactionEditMap(transactionGroups, businessTypes, allBusinessLabels, storeName)
+        List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
+        String defaultBusinessType = businessTypes.keySet().find { true } ?: ''
 
         render(view: 'index', model: [
             user: account,
@@ -651,7 +651,7 @@ class JobOrderController {
         ]
     }
 
-    private List<Map> buildTransactionGroups(List<JobOrder> jobOrders, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels) {
+    private List<Map> buildTransactionGroups(List<JobOrder> jobOrders, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels, String insourceShopName = 'E-Sevai Store') {
         Map<String, List<JobOrder>> grouped = new LinkedHashMap<>()
         jobOrders.each { JobOrder j ->
             String key = j.transactionNumber?.trim() ?: j.jobNumber
@@ -722,7 +722,7 @@ class JobOrderController {
                     ?: matchedJob?.partyName?.toString()?.trim()
                 String partyNm = (rawPartyNm && !(srcType == 'Insource' && rawPartyNm in ['In-House Store', 'In-House Shop']))
                     ? rawPartyNm
-                    : (srcType == 'Insource' ? businessTypeService.resolveInsourceShopName() : '-')
+                    : (srcType == 'Insource' ? insourceShopName : '-')
 
                 BigDecimal pCharge = null
                 String pChargeRaw = extrasList.find { it.key == 'party_charge' }?.value?.toString()
@@ -787,7 +787,7 @@ class JobOrderController {
         return result
     }
 
-    private Map<String, Map> buildTransactionEditMap(List<Map> transactionGroups, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels) {
+    private Map<String, Map> buildTransactionEditMap(List<Map> transactionGroups, Map<String, Map> businessTypes, Map<String, String> allBusinessLabels, String insourceShopName = 'E-Sevai Store') {
         Map<String, Map> editMap = new LinkedHashMap<>()
         groovy.json.JsonSlurper slurper = new groovy.json.JsonSlurper()
         transactionGroups.each { Map grp ->
@@ -821,7 +821,7 @@ class JobOrderController {
                 String rawPartyDisp = ((parsedExtras instanceof List) ? parsedExtras.find { it.key == 'party_name' }?.value?.toString()?.trim() : null)
                 String partyDisp = (rawPartyDisp && !(srcDisp == 'Insource' && rawPartyDisp in ['In-House Store', 'In-House Shop']))
                     ? rawPartyDisp
-                    : (srcDisp == 'Insource' ? businessTypeService.resolveInsourceShopName() : 'Unassigned')
+                    : (srcDisp == 'Insource' ? insourceShopName : 'Unassigned')
 
                 List<Map> taxBreakdown = []
                 if (matchedJob && matchedJob.gstApplied == true) {

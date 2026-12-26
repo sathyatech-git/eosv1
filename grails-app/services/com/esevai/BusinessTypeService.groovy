@@ -8,6 +8,17 @@ import java.math.RoundingMode
 class BusinessTypeService {
 
     private static volatile boolean schemaChecked = false
+    private static volatile boolean priceDetailsDirty = true
+
+    void markPriceDetailsDirty() {
+        priceDetailsDirty = true
+    }
+
+    void syncAllPriceDetailsIfNeeded() {
+        if (priceDetailsDirty || PriceDetail.count() == 0) {
+            syncAllPriceDetails()
+        }
+    }
 
     void ensureSeeded() {
         if (schemaChecked) return
@@ -15,28 +26,25 @@ class BusinessTypeService {
             if (!schemaChecked) {
                 try {
                     BusinessTypeConfig.withSession { session ->
-                        Number colCount = session.createNativeQuery(
-                            "SELECT COUNT(*) FROM information_schema.columns " +
-                            "WHERE table_schema = DATABASE() AND table_name = 'tax_master' AND column_name = 'tax_rate'"
-                        ).uniqueResult() as Number
-                        if (colCount && colCount.intValue() > 0) {
+                        List<Object[]> colRows = session.createNativeQuery(
+                            "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.columns " +
+                            "WHERE table_schema = DATABASE() AND table_name IN ('tax_master','business_job_mapping','job_order','tax_job_mapping')"
+                        ).list() as List<Object[]>
+                        Map<String, Set<String>> colsByTable = [:].withDefault { [] as Set<String> }
+                        colRows.each { Object[] r ->
+                            if (r[0] && r[1]) colsByTable[r[0].toString().toLowerCase()] << r[1].toString().toLowerCase()
+                        }
+
+                        if (colsByTable['tax_master']?.contains('tax_rate')) {
                             session.createNativeQuery("ALTER TABLE tax_master DROP COLUMN tax_rate").executeUpdate()
                         }
                         ['business_type_name', 'job_name_label', 'sgst_percent', 'cgst_percent', 'igst_percent', 'partner_name', 'service_charge'].each { String col ->
-                            Number bjmCol = session.createNativeQuery(
-                                "SELECT COUNT(*) FROM information_schema.columns " +
-                                "WHERE table_schema = DATABASE() AND table_name = 'business_job_mapping' AND column_name = '${col}'"
-                            ).uniqueResult() as Number
-                            if (bjmCol && bjmCol.intValue() > 0) {
+                            if (colsByTable['business_job_mapping']?.contains(col)) {
                                 session.createNativeQuery("ALTER TABLE business_job_mapping DROP COLUMN ${col}").executeUpdate()
                             }
                         }
 
-                        Number hasLegacyTaxMaster = session.createNativeQuery(
-                            "SELECT COUNT(*) FROM information_schema.tables " +
-                            "WHERE table_schema = DATABASE() AND table_name = 'tax_master'"
-                        ).uniqueResult() as Number
-                        if (hasLegacyTaxMaster && hasLegacyTaxMaster.intValue() > 0) {
+                        if (colsByTable.containsKey('tax_master') && !colsByTable['tax_master'].isEmpty()) {
                             migrateLegacyTaxMaster(session)
                             List fks = session.createNativeQuery(
                                 "SELECT TABLE_NAME, CONSTRAINT_NAME FROM information_schema.KEY_COLUMN_USAGE " +
@@ -49,27 +57,15 @@ class BusinessTypeService {
                                     session.createNativeQuery("ALTER TABLE `${tbl}` DROP FOREIGN KEY `${fkName}`").executeUpdate()
                                 }
                             }
-                            Number hasTjmLegacyCol = session.createNativeQuery(
-                                "SELECT COUNT(*) FROM information_schema.columns " +
-                                "WHERE table_schema = DATABASE() AND table_name = 'tax_job_mapping' AND column_name = 'tax_master_id'"
-                            ).uniqueResult() as Number
-                            if (hasTjmLegacyCol && hasTjmLegacyCol.intValue() > 0) {
+                            if (colsByTable['tax_job_mapping']?.contains('tax_master_id')) {
                                 session.createNativeQuery("ALTER TABLE tax_job_mapping DROP COLUMN tax_master_id").executeUpdate()
                             }
                             session.createNativeQuery("DROP TABLE IF EXISTS tax_master").executeUpdate()
                         }
-                        Number hasJobOrderActive = session.createNativeQuery(
-                            "SELECT COUNT(*) FROM information_schema.columns " +
-                            "WHERE table_schema = DATABASE() AND table_name = 'job_order' AND column_name = 'active'"
-                        ).uniqueResult() as Number
-                        if (hasJobOrderActive && hasJobOrderActive.intValue() > 0) {
+                        if (colsByTable['job_order']?.contains('active')) {
                             session.createNativeQuery("UPDATE job_order SET active = 1 WHERE active IS NULL").executeUpdate()
                         }
-                        Number hasTjmActive = session.createNativeQuery(
-                            "SELECT COUNT(*) FROM information_schema.columns " +
-                            "WHERE table_schema = DATABASE() AND table_name = 'tax_job_mapping' AND column_name = 'active'"
-                        ).uniqueResult() as Number
-                        if (hasTjmActive && hasTjmActive.intValue() > 0) {
+                        if (colsByTable['tax_job_mapping']?.contains('active')) {
                             session.createNativeQuery("UPDATE tax_job_mapping SET active = 1 WHERE active IS NULL").executeUpdate()
                         }
                     }
@@ -77,6 +73,9 @@ class BusinessTypeService {
                 schemaChecked = true
             }
         }
+        try {
+            syncAllPriceDetailsIfNeeded()
+        } catch (Exception ignored) {}
     }
 
     private void migrateLegacyTaxMaster(def session) {
@@ -190,6 +189,14 @@ class BusinessTypeService {
             .groupBy { it.jobName.id }
         String insourceStoreName = resolveInsourceShopName()
 
+        Map<String, PriceDetail> existingPdMap = [:]
+        PriceDetail.list().each { PriceDetail existingPd ->
+            if (existingPd.businessType && existingPd.jobName) {
+                existingPdMap["${existingPd.businessType.id}:${existingPd.jobName.id}"] = existingPd
+            }
+        }
+
+        boolean anySaved = false
         Set<String> activeKeys = new LinkedHashSet<>()
         activeMappings.each { BusinessJobMapping bjm ->
             BusinessTypeConfig bt = bjm.businessType
@@ -256,27 +263,46 @@ class BusinessTypeService {
             taxAmt = taxAmt.setScale(2, RoundingMode.HALF_UP)
             BigDecimal gTotal = (baseTotal + taxAmt).setScale(2, RoundingMode.HALF_UP)
 
-            PriceDetail pd = PriceDetail.findByBusinessTypeAndJobName(bt, jn) ?: new PriceDetail(businessType: bt, jobName: jn)
-            pd.routingType = rMode
-            pd.mayyam = effMayyam
-            pd.partyName = resolvedParty
-            pd.serviceRate = svcRate
-            pd.partyRate = partyRate
-            pd.taxPercent = taxPct
-            pd.taxAmount = taxAmt
-            pd.grandTotal = gTotal
-            pd.gstApplied = gstOn
-            pd.active = true
-            pd.save(flush: true, failOnError: true)
+            PriceDetail pd = existingPdMap[pairKey] ?: new PriceDetail(businessType: bt, jobName: jn)
+            boolean isDirty = (pd.id == null) ||
+                pd.routingType != rMode ||
+                pd.mayyam?.id != effMayyam?.id ||
+                pd.partyName != resolvedParty ||
+                pd.serviceRate != svcRate ||
+                pd.partyRate != partyRate ||
+                pd.taxPercent != taxPct ||
+                pd.taxAmount != taxAmt ||
+                pd.grandTotal != gTotal ||
+                pd.gstApplied != gstOn ||
+                pd.active != true
+            if (isDirty) {
+                pd.routingType = rMode
+                pd.mayyam = effMayyam
+                pd.partyName = resolvedParty
+                pd.serviceRate = svcRate
+                pd.partyRate = partyRate
+                pd.taxPercent = taxPct
+                pd.taxAmount = taxAmt
+                pd.grandTotal = gTotal
+                pd.gstApplied = gstOn
+                pd.active = true
+                pd.save(flush: false, failOnError: true)
+                anySaved = true
+            }
         }
 
-        PriceDetail.list().each { PriceDetail pd ->
+        existingPdMap.values().each { PriceDetail pd ->
             String key = pd.businessType ? "${pd.businessType.id}:${pd.jobName?.id}" : null
             if ((!key || !activeKeys.contains(key)) && pd.active) {
                 pd.active = false
-                pd.save(flush: true, failOnError: true)
+                pd.save(flush: false, failOnError: true)
+                anySaved = true
             }
         }
+        if (anySaved) {
+            PriceDetail.withSession { s -> s.flush() }
+        }
+        priceDetailsDirty = false
     }
 
     private void seedTemplateFieldsForJobName(BusinessTypeConfig cfg, JobNameConfig jn, BigDecimal unitPriceDefault) {
@@ -658,6 +684,7 @@ class BusinessTypeService {
             target.defaultFee = defaultFee
         }
         target.save(flush: true, failOnError: true)
+        markPriceDetailsDirty()
 
         return [success: true, message: "Business type '${label}' updated successfully.", config: target]
     }
@@ -674,6 +701,7 @@ class BusinessTypeService {
         PriceDetail.where { businessType == config }.updateAll(active: false)
         config.active = false
         config.save(flush: true, failOnError: true)
+        markPriceDetailsDirty()
 
         return [success: true, message: "Business type '${removedLabel}' removed."]
     }
@@ -928,6 +956,7 @@ class BusinessTypeService {
         }
 
         linkJobToBusinessType(biz, jn, true)
+        markPriceDetailsDirty()
         return [success: true, message: "'${jn.label}' mapped to ${biz.label}."]
     }
 
@@ -942,6 +971,7 @@ class BusinessTypeService {
                 if (mapping.businessType && mapping.jobName) {
                     PriceDetail.where { businessType == mapping.businessType && jobName == mapping.jobName }.updateAll(active: false)
                 }
+                markPriceDetailsDirty()
                 return [success: true, message: "'${label}' unmapped.", businessTypeId: mappedBizId]
             }
         }
@@ -964,6 +994,7 @@ class BusinessTypeService {
             BusinessJobMapping.where { jobName == jn }.updateAll(active: false)
             PriceDetail.where { jobName == jn }.updateAll(active: false)
         }
+        markPriceDetailsDirty()
         return [success: true, message: "'${label}' unmapped.", businessTypeId: resolvedBizId]
     }
 
@@ -1145,6 +1176,7 @@ class BusinessTypeService {
         JobFieldConfig.where { jobName == jn }.updateAll(active: false)
         jn.active = false
         jn.save(flush: true, failOnError: true)
+        markPriceDetailsDirty()
 
         return [success: true, message: "Job Name '${label}' removed.", businessTypeId: bizId]
     }

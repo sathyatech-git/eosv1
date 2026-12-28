@@ -1748,7 +1748,7 @@
         }
         .jo-list-head {
             display: grid;
-            grid-template-columns: 64px minmax(155px, 1.1fr) minmax(160px, 1.2fr) minmax(130px, 0.95fr) minmax(120px, 0.85fr) minmax(145px, 0.9fr);
+            grid-template-columns: 52px minmax(140px, 1fr) minmax(135px, 1.05fr) minmax(112px, 0.85fr) minmax(122px, 0.9fr) minmax(115px, 0.85fr) minmax(112px, 0.85fr) minmax(145px, 0.95fr);
             gap: 12px;
             align-items: center;
             padding: 12px 44px 12px 38px;
@@ -1759,7 +1759,7 @@
             color: var(--navy-900);
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            min-width: 780px;
+            min-width: 1020px;
             flex-shrink: 0;
         }
         .jo-list-head > span {
@@ -1773,7 +1773,7 @@
             flex-direction: column;
             gap: 10px;
             padding: 14px 18px 18px;
-            min-width: 780px;
+            min-width: 1020px;
             flex: 1 1 auto;
             min-height: 0;
             overflow-y: auto;
@@ -1809,7 +1809,7 @@
         /* Bottom Summary Stats Strip */
         .jo-summary-bar {
             display: grid;
-            grid-template-columns: repeat(4, minmax(0, 1fr));
+            grid-template-columns: repeat(5, minmax(0, 1fr));
             gap: 12px;
             padding: 11px 18px;
             background: #f8fbff;
@@ -1846,6 +1846,8 @@
         .jo-stat-pill.is-paid .jo-stat-icon { background: #eff6ff; color: #165bc9; }
         .jo-stat-pill.is-unpaid { border-color: #fecaca; }
         .jo-stat-pill.is-unpaid .jo-stat-icon { background: #fef2f2; color: #dc2626; }
+        .jo-stat-pill.is-loss { border-color: #fecdd3; }
+        .jo-stat-pill.is-loss .jo-stat-icon { background: #fff1f2; color: #be123c; }
         .jo-stat-meta {
             display: flex;
             flex-direction: column;
@@ -1874,6 +1876,7 @@
         .jo-stat-pill.is-pending .jo-stat-val { color: #c2410c; }
         .jo-stat-pill.is-paid .jo-stat-val { color: #0b2e6b; }
         .jo-stat-pill.is-unpaid .jo-stat-val { color: #b91c1c; }
+        .jo-stat-pill.is-loss .jo-stat-val { color: #be123c; }
         @media (max-width: 900px) {
             .jo-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
@@ -1887,7 +1890,7 @@
         .jo-order-summary {
             width: 100%;
             display: grid;
-            grid-template-columns: 64px minmax(155px, 1.1fr) minmax(160px, 1.2fr) minmax(130px, 0.95fr) minmax(120px, 0.85fr) minmax(145px, 0.9fr);
+            grid-template-columns: 52px minmax(140px, 1fr) minmax(135px, 1.05fr) minmax(112px, 0.85fr) minmax(122px, 0.9fr) minmax(115px, 0.85fr) minmax(112px, 0.85fr) minmax(145px, 0.95fr);
             gap: 12px;
             align-items: center;
             padding: 13px 18px;
@@ -1897,6 +1900,34 @@
             font-family: inherit;
             cursor: pointer;
         }
+        .jo-pay-type-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .jo-pay-type-pill.upi { background: #eff6ff; color: #1d4ed8; border: 1px solid #bfdbfe; }
+        .jo-pay-type-pill.cash { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+        .jo-pay-type-pill.upi_cash { background: #f5f3ff; color: #6d28d9; border: 1px solid #ddd6fe; }
+        .jo-pay-type-pill.pending,
+        .jo-pay-type-pill.none { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
+        .jo-roundoff-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .jo-roundoff-tag.is-loss { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .jo-roundoff-tag.is-gain { background: #ecfdf5; color: #15803d; border: 1px solid #bbf7d0; }
+        .jo-roundoff-tag.is-even { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
         .jo-order-summary:focus-visible {
             outline: 2px solid var(--blue-600);
             outline-offset: -2px;
@@ -2681,7 +2712,9 @@
                         <span>Transaction Number</span>
                         <span>Customer Name</span>
                         <span>Contact Number</span>
-                        <span>Paid Amount</span>
+                        <span>Received Amount</span>
+                        <span>Payment Type</span>
+                        <span>Roundoff / Loss</span>
                         <span>Status</span>
                     </div>
                     <g:if test="${transactionGroups}">
@@ -2695,6 +2728,7 @@
                                      data-pending-count="${txn.pendingCount ?: 0}"
                                      data-paid-amt="${txn.paidAmount ?: 0}"
                                      data-unpaid-amt="${txn.unpaidAmount ?: 0}"
+                                     data-loss-amt="${txn.lossAmount ?: 0}"
                                      data-service="${txn.items?.collect { it.serviceName }?.findAll { it }?.unique()?.join(', ') ?: ''}"
                                      data-job-number="${txn.transactionNumber}"
                                      data-customer="${txn.customerName ?: 'Walk-in Customer'}"
@@ -2717,8 +2751,37 @@
                                         <span class="mono" style="font-size:12.5px; color:var(--slate-600);">
                                             ${txn.customerMobile ?: '-'}
                                         </span>
-                                        <span class="mono" style="font-weight:800; font-size:13.5px; color:var(--navy-900);">
-                                            &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                        <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                            <span class="mono" style="font-weight:800; font-size:13.5px; color:${txn.receivedAmount > 0 ? 'var(--navy-900)' : 'var(--slate-400)'};">
+                                                &#8377;<g:formatNumber number="${txn.receivedAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                            </span>
+                                            <span class="mono" style="font-size:10.5px; font-weight:600; color:var(--slate-500);">
+                                                Order: &#8377;<g:formatNumber number="${txn.totalPaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                            </span>
+                                        </span>
+                                        <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                            <span class="jo-pay-type-pill ${txn.paymentModeCode?.toLowerCase() ?: 'pending'}">${txn.paymentTypeLabel ?: 'Pending'}</span>
+                                            <g:if test="${txn.paymentModeCode == 'UPI_CASH'}">
+                                                <span class="mono" style="font-size:10px; font-weight:600; color:var(--slate-500);">
+                                                    &#8377;<g:formatNumber number="${txn.upiPartAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/> + &#8377;<g:formatNumber number="${txn.cashPartAmount ?: 0}" type="number" minFractionDigits="0" maxFractionDigits="0"/>
+                                                </span>
+                                            </g:if>
+                                        </span>
+                                        <span style="display:flex; flex-direction:column; align-items:center; gap:2px;">
+                                            <g:if test="${txn.paymentModeCode in ['CASH', 'UPI_CASH']}">
+                                                <g:if test="${(txn.roundoffDiff ?: 0) < 0}">
+                                                    <span class="jo-roundoff-tag is-loss mono">-&#8377;<g:formatNumber number="${-(txn.roundoffDiff)}" type="number" minFractionDigits="2" maxFractionDigits="2"/> Loss</span>
+                                                </g:if>
+                                                <g:elseif test="${(txn.roundoffDiff ?: 0) > 0}">
+                                                    <span class="jo-roundoff-tag is-gain mono">+&#8377;<g:formatNumber number="${txn.roundoffDiff}" type="number" minFractionDigits="2" maxFractionDigits="2"/> Roundoff</span>
+                                                </g:elseif>
+                                                <g:else>
+                                                    <span class="jo-roundoff-tag is-even mono">&#8377;0.00</span>
+                                                </g:else>
+                                            </g:if>
+                                            <g:else>
+                                                <span class="mono" style="font-size:12px; color:var(--slate-400);">-</span>
+                                            </g:else>
                                         </span>
                                         <span class="jo-status-cell">
                                             <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : txn.overallStatus?.replace('_', ' ')}</span>
@@ -2838,13 +2901,6 @@
                     </g:else>
                 </div>
                 <div class="jo-summary-bar" id="jobSummaryFooterBar" aria-label="Job orders summary">
-                    <div class="jo-stat-pill is-completed">
-                        <span class="jo-stat-icon"><i class="bi bi-check-circle-fill"></i></span>
-                        <div class="jo-stat-meta">
-                            <span class="jo-stat-lbl">Completed Jobs</span>
-                            <span class="jo-stat-val" id="joStatCompletedCount">${jobSummaryStats?.completedCount ?: 0}</span>
-                        </div>
-                    </div>
                     <div class="jo-stat-pill is-pending">
                         <span class="jo-stat-icon"><i class="bi bi-hourglass-split"></i></span>
                         <div class="jo-stat-meta">
@@ -2852,11 +2908,11 @@
                             <span class="jo-stat-val" id="joStatPendingCount">${jobSummaryStats?.pendingCount ?: 0}</span>
                         </div>
                     </div>
-                    <div class="jo-stat-pill is-paid">
-                        <span class="jo-stat-icon"><i class="bi bi-wallet2"></i></span>
+                    <div class="jo-stat-pill is-completed">
+                        <span class="jo-stat-icon"><i class="bi bi-check-circle-fill"></i></span>
                         <div class="jo-stat-meta">
-                            <span class="jo-stat-lbl">Total Paid Amount</span>
-                            <span class="jo-stat-val" id="joStatPaidAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.paidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                            <span class="jo-stat-lbl">Completed Jobs</span>
+                            <span class="jo-stat-val" id="joStatCompletedCount">${jobSummaryStats?.completedCount ?: 0}</span>
                         </div>
                     </div>
                     <div class="jo-stat-pill is-unpaid">
@@ -2864,6 +2920,20 @@
                         <div class="jo-stat-meta">
                             <span class="jo-stat-lbl">Total Unpaid Amount</span>
                             <span class="jo-stat-val" id="joStatUnpaidAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.unpaidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                        </div>
+                    </div>
+                    <div class="jo-stat-pill is-loss">
+                        <span class="jo-stat-icon"><i class="bi bi-graph-down-arrow"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Total Loss</span>
+                            <span class="jo-stat-val" id="joStatLossAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.lossAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
+                        </div>
+                    </div>
+                    <div class="jo-stat-pill is-paid">
+                        <span class="jo-stat-icon"><i class="bi bi-wallet2"></i></span>
+                        <div class="jo-stat-meta">
+                            <span class="jo-stat-lbl">Total Paid Amount</span>
+                            <span class="jo-stat-val" id="joStatPaidAmount">&#8377;<g:formatNumber number="${jobSummaryStats?.paidAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/></span>
                         </div>
                     </div>
                 </div>
@@ -6151,6 +6221,7 @@
         var sumPending = 0;
         var sumPaid = 0;
         var sumUnpaid = 0;
+        var sumLoss = 0;
         for (var r = 0; r < jobRows.length; r++) {
             var row = jobRows[r];
             var rowBiz = row.getAttribute('data-business') || 'E_SEVAI';
@@ -6170,6 +6241,7 @@
                 sumPending += parseInt(row.getAttribute('data-pending-count') || '0', 10) || 0;
                 sumPaid += parseFloat(row.getAttribute('data-paid-amt') || '0') || 0;
                 sumUnpaid += parseFloat(row.getAttribute('data-unpaid-amt') || '0') || 0;
+                sumLoss += parseFloat(row.getAttribute('data-loss-amt') || '0') || 0;
             }
         }
 
@@ -6177,10 +6249,12 @@
         var statPendEl = document.getElementById('joStatPendingCount');
         var statPaidEl = document.getElementById('joStatPaidAmount');
         var statUnpaidEl = document.getElementById('joStatUnpaidAmount');
+        var statLossEl = document.getElementById('joStatLossAmount');
         if (statCompEl) statCompEl.textContent = String(sumCompleted);
         if (statPendEl) statPendEl.textContent = String(sumPending);
         if (statPaidEl) statPaidEl.textContent = '\u20B9' + (Math.round(sumPaid * 100) / 100).toFixed(2);
         if (statUnpaidEl) statUnpaidEl.textContent = '\u20B9' + (Math.round(sumUnpaid * 100) / 100).toFixed(2);
+        if (statLossEl) statLossEl.textContent = '\u20B9' + (Math.round(sumLoss * 100) / 100).toFixed(2);
 
         if (jobCountBadge) {
             jobCountBadge.textContent = isFiltered

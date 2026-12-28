@@ -38,7 +38,8 @@ class JobOrderController {
             completedCount: (transactionGroups.sum { (it.completedCount ?: 0) as int } ?: 0),
             pendingCount: (transactionGroups.sum { (it.pendingCount ?: 0) as int } ?: 0),
             paidAmount: ((transactionGroups.sum { (it.paidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP),
-            unpaidAmount: ((transactionGroups.sum { (it.unpaidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
+            unpaidAmount: ((transactionGroups.sum { (it.unpaidAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP),
+            lossAmount: ((transactionGroups.sum { (it.lossAmount ?: 0.00G) as BigDecimal } ?: 0.00G) as BigDecimal).setScale(2, RoundingMode.HALF_UP)
         ]
         Map<String, Map> transactionEditMap = buildTransactionEditMap(transactionGroups, businessTypes, allBusinessLabels, storeName)
         List<String> allServiceNames = businessTypes.values().collectMany { it.services.collect { s -> s.name as String } }.unique()
@@ -266,7 +267,7 @@ class JobOrderController {
             paymentRecord.customerName = resolvedCustomerName
             paymentRecord.customerMobile = resolvedCustomerMobile
             boolean isCashPayment = (reqPayMode == 'CASH')
-            paymentRecord.payableAmount = isCashPayment ? totalPayableAmount.setScale(0, RoundingMode.HALF_UP) : totalPayableAmount.setScale(2, RoundingMode.HALF_UP)
+            paymentRecord.payableAmount = totalPayableAmount.setScale(2, RoundingMode.HALF_UP)
             paymentRecord.paidAmount = isCashPayment ? reqPaidAmount.setScale(0, RoundingMode.HALF_UP) : reqPaidAmount.setScale(2, RoundingMode.HALF_UP)
             paymentRecord.paymentMode = reqPayMode
             paymentRecord.paymentStatus = reqPayStatus
@@ -805,6 +806,22 @@ class JobOrderController {
         }
         List<Map> result = []
         groovy.json.JsonSlurper slurper = new groovy.json.JsonSlurper()
+        Map<String, JobOrderPayment> paymentByTxn = [:]
+        if (!grouped.isEmpty()) {
+            List<JobOrderPayment> payRows = JobOrderPayment.createCriteria().list {
+                'in'('transactionNumber', grouped.keySet() as List<String>)
+                or {
+                    eq('active', true)
+                    isNull('active')
+                }
+                order('id', 'desc')
+            } as List<JobOrderPayment>
+            payRows.each { JobOrderPayment pr ->
+                if (pr.transactionNumber && !paymentByTxn.containsKey(pr.transactionNumber)) {
+                    paymentByTxn[pr.transactionNumber] = pr
+                }
+            }
+        }
         grouped.each { String txnNo, List<JobOrder> items ->
             BigDecimal totalPaid = 0.00G
             BigDecimal grpPaidAmt = 0.00G
@@ -910,9 +927,66 @@ class JobOrderController {
                     taxDisplay: taxDisp
                 ]
             }
+            BigDecimal exactOrderTotal = totalPaid.setScale(2, RoundingMode.HALF_UP)
+            JobOrderPayment payRec = paymentByTxn[txnNo]
+            boolean hasPaidRecord = (payRec != null && (payRec.paymentStatus in ['PAID', 'PARTIAL']))
+            String payModeCode = hasPaidRecord ? ((payRec.paymentMode ?: 'CASH').toUpperCase()) : 'PENDING'
+            BigDecimal receivedAmount = 0.00G
+            BigDecimal upiPartAmt = 0.00G
+            BigDecimal cashPartAmt = 0.00G
+            BigDecimal roundoffDiff = 0.00G
+            String paymentTypeLabel = 'Pending'
+
+            if (hasPaidRecord) {
+                receivedAmount = (payRec.paidAmount ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                if (payModeCode == 'UPI') {
+                    paymentTypeLabel = 'UPI'
+                    upiPartAmt = receivedAmount
+                } else if (payModeCode == 'CASH') {
+                    paymentTypeLabel = 'Cash'
+                    cashPartAmt = receivedAmount
+                    roundoffDiff = (receivedAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
+                } else if (payModeCode == 'UPI_CASH') {
+                    paymentTypeLabel = 'UPI + Cash'
+                    if (payRec.cashBreakdownJson) {
+                        try {
+                            def bd = slurper.parseText(payRec.cashBreakdownJson)
+                            if (bd instanceof Map) {
+                                upiPartAmt = new BigDecimal((bd.upiAmount ?: 0).toString()).setScale(2, RoundingMode.HALF_UP)
+                                cashPartAmt = new BigDecimal((bd.netCashPaid ?: 0).toString()).setScale(2, RoundingMode.HALF_UP)
+                            }
+                        } catch (Exception ignored) {}
+                    }
+                    if (cashPartAmt == 0.00G && receivedAmount > upiPartAmt) {
+                        cashPartAmt = (receivedAmount - upiPartAmt).setScale(2, RoundingMode.HALF_UP)
+                    }
+                    roundoffDiff = (receivedAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
+                } else {
+                    paymentTypeLabel = payModeCode
+                }
+                if (overallStatus == 'COMPLETED') {
+                    grpPaidAmt = receivedAmount
+                }
+            } else if (overallStatus == 'COMPLETED') {
+                receivedAmount = exactOrderTotal
+                paymentTypeLabel = '-'
+                payModeCode = 'NONE'
+            }
+
+            BigDecimal txnLossAmt = ((payModeCode in ['CASH', 'UPI_CASH']) && roundoffDiff < 0.00G)
+                ? (-roundoffDiff).setScale(2, RoundingMode.HALF_UP)
+                : 0.00G
+
             result << [
                 transactionNumber: txnNo,
-                totalPaidAmount: totalPaid.setScale(2, RoundingMode.HALF_UP),
+                totalPaidAmount: exactOrderTotal,
+                receivedAmount: receivedAmount.setScale(2, RoundingMode.HALF_UP),
+                paymentModeCode: payModeCode,
+                paymentTypeLabel: paymentTypeLabel,
+                upiPartAmount: upiPartAmt.setScale(2, RoundingMode.HALF_UP),
+                cashPartAmount: cashPartAmt.setScale(2, RoundingMode.HALF_UP),
+                roundoffDiff: roundoffDiff.setScale(2, RoundingMode.HALF_UP),
+                lossAmount: txnLossAmt,
                 completedCount: grpCompleted,
                 pendingCount: grpPending,
                 paidAmount: grpPaidAmt.setScale(2, RoundingMode.HALF_UP),

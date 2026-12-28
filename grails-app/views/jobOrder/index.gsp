@@ -2950,7 +2950,7 @@
 
 <style>
 .pay-modal-dialog {
-    width: 600px;
+    width: 820px;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 24px);
     display: flex;
@@ -2959,7 +2959,7 @@
     resize: none;
 }
 .pay-modal-body {
-    padding: 12px 16px;
+    padding: 10px 16px 12px;
     overflow-y: auto;
     flex: 1;
     min-height: 0;
@@ -2968,11 +2968,11 @@
     display: grid;
     grid-template-columns: 1fr auto;
     gap: 6px 14px;
-    padding: 8px 12px;
+    padding: 7px 12px;
     border-radius: 9px;
     background: #f8fafc;
     border: 1px solid var(--slate-200);
-    margin-bottom: 9px;
+    margin-bottom: 10px;
     align-items: center;
 }
 .pay-summary-meta {
@@ -3096,36 +3096,50 @@
     color: var(--slate-500);
     line-height: 1.4;
 }
+.pay-unified-grid {
+    display: grid;
+    grid-template-columns: 290px 1fr;
+    gap: 12px;
+    align-items: stretch;
+    margin-bottom: 10px;
+}
 .pay-upi-box {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 10px;
+    justify-content: space-between;
+    gap: 8px;
     border: 1px solid var(--slate-200);
-    border-radius: 10px;
+    border-radius: 9px;
     background: #f8fafc;
-    padding: 12px 16px;
-    margin-bottom: 10px;
-    flex: 1;
+    padding: 10px 12px;
+}
+.pay-upi-head {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy-900);
 }
 .pay-upi-qr-card {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
 }
 .pay-upi-qr-frame {
-    width: 204px;
-    height: 204px;
-    border-radius: 12px;
+    width: 146px;
+    height: 146px;
+    border-radius: 10px;
     border: 1.5px solid var(--slate-200);
     background: #ffffff;
-    padding: 8px;
+    padding: 6px;
     display: flex;
     align-items: center;
     justify-content: center;
-    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+    box-shadow: 0 3px 10px rgba(15, 23, 42, 0.06);
 }
 .pay-upi-qr-frame svg {
     width: 100%;
@@ -3135,80 +3149,145 @@
 .pay-upi-qr-empty {
     text-align: center;
     color: var(--slate-400);
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
-    padding: 8px;
-    line-height: 1.35;
+    padding: 6px;
+    line-height: 1.3;
 }
 .pay-upi-qr-empty i {
     display: block;
-    font-size: 34px;
+    font-size: 28px;
     color: var(--slate-400);
-    margin-bottom: 6px;
+    margin-bottom: 4px;
 }
 .pay-upi-qr-amt {
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 800;
     color: var(--navy-900);
     background: #eff6ff;
     border: 1px solid #bfdbfe;
-    padding: 4px 10px;
+    padding: 3px 9px;
     border-radius: 999px;
     white-space: nowrap;
 }
 .pay-upi-details {
     width: 100%;
-    max-width: 440px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
     min-width: 0;
 }
-.pay-upi-meta-row {
+.pay-upi-amt-row {
     display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    background: #ffffff;
-    border: 1px solid var(--slate-200);
-    border-radius: 8px;
-    padding: 6px 10px;
-    font-size: 12px;
+    align-items: center;
+    gap: 6px;
 }
-.pay-upi-meta-lbl {
-    display: block;
-    font-size: 10.5px;
+.pay-upi-amt-input {
+    flex: 1;
+    min-width: 0;
+    -moz-appearance: textfield;
+    appearance: textfield;
+    text-align: right;
+    font-family: var(--font-mono);
     font-weight: 700;
-    color: var(--slate-500);
-    text-transform: uppercase;
 }
-.pay-upi-meta-row strong {
-    font-size: 13px;
-    font-weight: 800;
+.pay-upi-action-btn {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 8px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    transition: all 0.15s ease;
+}
+.pay-upi-action-btn.is-full {
+    border: 1px solid #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+}
+.pay-upi-action-btn.is-full:hover {
+    border-color: var(--blue-600);
+    background: #dbeafe;
     color: var(--navy-900);
+}
+.pay-upi-action-btn.is-clear {
+    border: 1px solid var(--slate-200);
+    background: #ffffff;
+    color: var(--slate-600);
+}
+.pay-upi-action-btn.is-clear:hover {
+    border-color: #94a3b8;
+    background: #f1f5f9;
+    color: var(--slate-900);
+}
+.pay-upi-amt-input::-webkit-inner-spin-button,
+.pay-upi-amt-input::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
 }
 .pay-upi-confirm-chk {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 8px;
-    font-size: 12.5px;
+    gap: 7px;
+    font-size: 12px;
     font-weight: 700;
     color: var(--navy-900);
     cursor: pointer;
     user-select: none;
+    padding-top: 2px;
+}
+.pay-upi-confirm-chk.is-disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 .pay-upi-confirm-chk input {
-    width: 16px;
-    height: 16px;
+    width: 15px;
+    height: 15px;
     accent-color: var(--blue-600);
     cursor: pointer;
+}
+.pay-cash-panel {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: opacity 0.18s ease;
+}
+.pay-cash-panel.is-locked {
+    opacity: 0.48;
+    pointer-events: none;
+    user-select: none;
+}
+.pay-cash-lock-note {
+    display: none;
+    font-size: 11px;
+    font-weight: 700;
+    color: #166534;
+    background: #dcfce7;
+    border: 1px solid #86efac;
+    border-radius: 6px;
+    padding: 3px 8px;
+    margin-bottom: 6px;
+    text-align: center;
+}
+.pay-cash-panel.is-locked .pay-cash-lock-note {
+    display: block;
 }
 .pay-denom-table-wrap {
     border: 1px solid var(--slate-200);
     border-radius: 9px;
     background: #ffffff;
     overflow: hidden;
-    margin-bottom: 9px;
+    flex: 1;
+}
+@media (max-width: 760px) {
+    .pay-unified-grid {
+        grid-template-columns: 1fr;
+    }
 }
 .pay-denom-table {
     width: 100%;
@@ -3372,103 +3451,105 @@
                 </div>
             </div>
 
-            <div class="pay-mode-grid" id="payModeGrid">
-                <button type="button" class="pay-mode-pill active" data-mode="CASH" onclick="selectDummyPayMode('CASH', this)">
-                    <i class="bi bi-cash-stack"></i>
-                    <span>Cash</span>
-                </button>
-                <button type="button" class="pay-mode-pill" data-mode="UPI" onclick="selectDummyPayMode('UPI', this)">
-                    <i class="bi bi-qr-code-scan"></i>
-                    <span>UPI</span>
-                </button>
+            <div class="pay-unified-grid">
+                <div class="pay-upi-box" id="upiPaymentSection">
+                    <div class="pay-upi-head">
+                        <span><i class="bi bi-qr-code-scan" style="color: var(--blue-600);"></i> UPI Payment</span>
+                    </div>
+
+                    <div class="pay-upi-qr-card">
+                        <div class="pay-upi-qr-frame" id="upiQrFrame">
+                            <div class="pay-upi-qr-empty">
+                                <i class="bi bi-qr-code"></i>
+                                <span>Enter UPI ID &amp; amount</span>
+                            </div>
+                        </div>
+                        <div class="pay-upi-qr-amt" id="upiQrAmountBadge">Scan &amp; Pay &#8377;0.00</div>
+                    </div>
+
+                    <div class="pay-upi-details">
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="upiVpaInput" style="font-size: 11px; margin-bottom: 2px;">Merchant UPI ID</label>
+                            <input type="text" id="upiVpaInput" class="form-control" value="${shopUpiId ?: ''}" placeholder="e.g. shopname@okicici" oninput="renderUpiQrCode(); setPayValidationError('');" style="height: 30px; font-size: 12px;"/>
+                        </div>
+
+                        <div class="form-group" style="margin-bottom: 0;">
+                            <label class="form-label" for="upiPaidAmountInput" style="font-size: 11px; margin-bottom: 2px;">UPI Amount (&#8377;)</label>
+                            <div class="pay-upi-amt-row">
+                                <input type="text" inputmode="decimal" id="upiPaidAmountInput" class="form-control pay-upi-amt-input" value="" placeholder="0.00" oninput="sanitizeUpiAmountInput(this); recalcUnifiedPayment();" style="height: 32px; font-size: 13px;"/>
+                                <button type="button" class="pay-upi-action-btn is-full" onclick="fillFullUpiAmount()">Full</button>
+                                <button type="button" class="pay-upi-action-btn is-clear" onclick="clearUpiAmount()">Clear</button>
+                            </div>
+                        </div>
+
+                        <label class="pay-upi-confirm-chk is-disabled" id="upiConfirmLabel">
+                            <input type="checkbox" id="upiPaymentConfirmedChk" disabled onchange="setPayValidationError('')"/>
+                            <span>I confirm UPI payment is received</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="pay-cash-panel" id="cashDenomSection">
+                    <div class="pay-cash-lock-note" id="cashLockNote">
+                        <i class="bi bi-check-circle-fill"></i> Paid in full via UPI &mdash; Cash notes not required
+                    </div>
+                    <div class="pay-denom-table-wrap">
+                        <table class="pay-denom-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 60px;">Notes</th>
+                                    <th style="width: 98px;">
+                                        Received
+                                        <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('in')">Clear</button>
+                                    </th>
+                                    <th style="width: 96px; text-align: right;">Rec. Amount</th>
+                                    <th style="width: 98px;">
+                                        Returned
+                                        <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('out')">Clear</button>
+                                    </th>
+                                    <th style="width: 96px; text-align: right; padding-right: 11px;">Ret. Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="cashDenomTableBody"></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td style="padding-left: 11px;">Total</td>
+                                    <td style="text-align: center; color: #16a34a; font-size: 11px;">Cash In</td>
+                                    <td style="text-align: right; color: #166534;" id="cashInTotalText">&#8377;0</td>
+                                    <td style="text-align: center; color: #dc2626; font-size: 11px;">Balance Out</td>
+                                    <td style="text-align: right; color: #b91c1c; padding-right: 11px;" id="cashOutTotalText">&#8377;0</td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+                </div>
             </div>
 
-            <div id="payModeContentSlot" style="display: flex; flex-direction: column;">
-            <div id="cashDenomSection">
-                <div class="pay-denom-table-wrap">
-                    <table class="pay-denom-table">
-                        <thead>
-                            <tr>
-                                <th style="width: 68px;">Notes</th>
-                                <th style="width: 112px;">
-                                    Received
-                                    <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('in')">Clear</button>
-                                </th>
-                                <th style="width: 110px; text-align: right;">Received Amount</th>
-                                <th style="width: 112px;">
-                                    Returned
-                                    <button type="button" class="pay-mini-btn" onclick="clearCashDenoms('out')">Clear</button>
-                                </th>
-                                <th style="width: 110px; text-align: right; padding-right: 11px;">Returned Amount</th>
-                            </tr>
-                        </thead>
-                        <tbody id="cashDenomTableBody"></tbody>
-                        <tfoot>
-                            <tr>
-                                <td style="padding-left: 11px;">Total</td>
-                                <td style="text-align: center; color: #16a34a; font-size: 11px;">Cash In</td>
-                                <td style="text-align: right; color: #166534;" id="cashInTotalText">&#8377;0</td>
-                                <td style="text-align: center; color: #dc2626; font-size: 11px;">Balance Out</td>
-                                <td style="text-align: right; color: #b91c1c; padding-right: 11px;" id="cashOutTotalText">&#8377;0</td>
-                            </tr>
-                        </tfoot>
-                    </table>
+            <div class="pay-calc-summary" style="grid-template-columns: repeat(3, 1fr);">
+                <div class="pay-calc-row">
+                    <span>Total Payable</span>
+                    <strong id="payCalcPayable">&#8377;0.00</strong>
                 </div>
-
-                <div class="pay-calc-summary">
-                    <div class="pay-calc-row">
-                        <span>Total Payable (Rounded)</span>
-                        <strong id="payCalcPayable">&#8377;0</strong>
-                    </div>
-                    <div class="pay-calc-row">
-                        <span>Cash Received</span>
-                        <strong id="payCalcReceived">&#8377;0</strong>
-                    </div>
-                    <div class="pay-calc-row">
-                        <span id="payCalcBalanceLabel">Balance to Return</span>
-                        <strong id="payCalcBalanceVal">&#8377;0</strong>
-                    </div>
-                    <div class="pay-calc-row">
-                        <span>Balance Given</span>
-                        <strong id="payCalcReturned">&#8377;0</strong>
-                    </div>
+                <div class="pay-calc-row">
+                    <span>UPI Paid</span>
+                    <strong id="payCalcUpiPaid">&#8377;0.00</strong>
                 </div>
-            </div>
-
-            <div class="pay-upi-box" id="nonCashModeBox" style="display: none;">
-                <div class="pay-upi-qr-card">
-                    <div class="pay-upi-qr-frame" id="upiQrFrame">
-                        <div class="pay-upi-qr-empty">
-                            <i class="bi bi-qr-code"></i>
-                            <span>Enter UPI ID to generate QR</span>
-                        </div>
-                    </div>
-                    <div class="pay-upi-qr-amt" id="upiQrAmountBadge">Scan &amp; Pay &#8377;0</div>
+                <div class="pay-calc-row">
+                    <span>Cash Balance Due</span>
+                    <strong id="payCalcCashDue">&#8377;0</strong>
                 </div>
-
-                <div class="pay-upi-details">
-                    <div class="form-group" style="margin-bottom: 0;">
-                        <label class="form-label" for="upiVpaInput" style="font-size: 11px; margin-bottom: 3px;">Merchant UPI ID</label>
-                        <input type="text" id="upiVpaInput" class="form-control" value="${shopUpiId ?: ''}" placeholder="e.g. shopname@okicici" oninput="renderUpiQrCode(); setPayValidationError('');" style="height: 32px; font-size: 12.5px;"/>
-                    </div>
-
-                    <div class="pay-upi-meta-row">
-                        <div>
-                            <span class="pay-upi-meta-lbl">Payee Name</span>
-                            <strong id="upiPayeeNameVal">${storeName ?: 'E-Sevai Store'}</strong>
-                        </div>
-                        <div style="text-align: right;">
-                            <span class="pay-upi-meta-lbl">Payable Amount</span>
-                            <strong id="upiPayableAmtText">&#8377;0.00</strong>
-                        </div>
-                    </div>
-
-                    <label class="pay-upi-confirm-chk">
-                        <input type="checkbox" id="upiPaymentConfirmedChk" onchange="setPayValidationError('')"/>
-                        <span>I confirm UPI payment is received</span>
-                    </label>
+                <div class="pay-calc-row">
+                    <span>Cash Received</span>
+                    <strong id="payCalcReceived">&#8377;0</strong>
                 </div>
-            </div>
+                <div class="pay-calc-row">
+                    <span>Balance Given</span>
+                    <strong id="payCalcReturned">&#8377;0</strong>
+                </div>
+                <div class="pay-calc-row">
+                    <span id="payCalcBalanceLabel">Balance to Return</span>
+                    <strong id="payCalcBalanceVal">&#8377;0</strong>
+                </div>
             </div>
 
             <div class="form-footer-actions">
@@ -4387,9 +4468,9 @@
         tbody.innerHTML = CASH_DENOMINATIONS.map(function(note) {
             return '<tr>' +
                 '<td class="pay-denom-note">\u20b9' + note + '</td>' +
-                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="in" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcCashPayment()"></td>' +
+                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="in" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcUnifiedPayment()"></td>' +
                 '<td class="pay-denom-line-total" id="denomTotal_in_' + note + '">\u20b90</td>' +
-                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="out" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcCashPayment()"></td>' +
+                '<td><input type="text" inputmode="numeric" pattern="[0-9]*" value="" placeholder="0" class="pay-denom-input" data-side="out" data-denom="' + note + '" oninput="sanitizeDenomInput(this); recalcUnifiedPayment()"></td>' +
                 '<td class="pay-denom-line-total" style="padding-right: 11px;" id="denomTotal_out_' + note + '">\u20b90</td>' +
                 '</tr>';
         }).join('');
@@ -4421,8 +4502,45 @@
         document.querySelectorAll('.pay-denom-input[data-side="' + side + '"]').forEach(function(inp) {
             inp.value = '';
         });
-        recalcCashPayment();
+        recalcUnifiedPayment();
     };
+
+    window.sanitizeUpiAmountInput = function(inp) {
+        if (!inp) return;
+        var raw = String(inp.value || '').replace(/[^0-9.]/g, '');
+        var parts = raw.split('.');
+        if (parts.length > 2) {
+            raw = parts[0] + '.' + parts.slice(1).join('');
+            parts = raw.split('.');
+        }
+        if (parts[1] && parts[1].length > 2) {
+            raw = parts[0] + '.' + parts[1].slice(0, 2);
+        }
+        inp.value = raw;
+    };
+
+    window.fillFullUpiAmount = function() {
+        var inp = document.getElementById('upiPaidAmountInput');
+        if (inp) {
+            inp.value = Number(payModalExactPayableAmount || 0).toFixed(2);
+        }
+        recalcUnifiedPayment();
+    };
+
+    window.clearUpiAmount = function() {
+        var inp = document.getElementById('upiPaidAmountInput');
+        if (inp) inp.value = '';
+        var chk = document.getElementById('upiPaymentConfirmedChk');
+        if (chk) chk.checked = false;
+        recalcUnifiedPayment();
+    };
+
+    function getParsedUpiAmount() {
+        var inp = document.getElementById('upiPaidAmountInput');
+        var v = inp ? parseFloat(inp.value) : 0;
+        if (isNaN(v) || v < 0) v = 0;
+        return Number(v.toFixed(2));
+    }
 
     var payToastTimer = null;
     function setPayValidationError(msg) {
@@ -4447,14 +4565,39 @@
         }
     }
 
-    window.recalcCashPayment = function() {
+    window.recalcUnifiedPayment = function() {
         setPayValidationError('');
+        var exactPayable = Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
+        var upiPaid = getParsedUpiAmount();
+        var isFullUpi = (exactPayable > 0) ? (upiPaid + 0.001 >= exactPayable) : true;
+        var cashDue = isFullUpi ? 0 : Math.max(0, Math.round(exactPayable - upiPaid));
+
+        var cashSection = document.getElementById('cashDenomSection');
+        if (cashSection) {
+            cashSection.classList.toggle('is-locked', isFullUpi);
+            cashSection.querySelectorAll('.pay-denom-input, .pay-mini-btn').forEach(function(el) {
+                el.disabled = isFullUpi;
+                if (isFullUpi && el.classList.contains('pay-denom-input')) {
+                    el.value = '';
+                }
+            });
+        }
+
+        var upiChk = document.getElementById('upiPaymentConfirmedChk');
+        var upiLbl = document.getElementById('upiConfirmLabel');
+        if (upiChk) {
+            upiChk.disabled = (upiPaid <= 0);
+            if (upiPaid <= 0) upiChk.checked = false;
+        }
+        if (upiLbl) {
+            upiLbl.classList.toggle('is-disabled', upiPaid <= 0);
+        }
+
         var inRes = getDenomTotals('in');
         var outRes = getDenomTotals('out');
-        var received = Math.round(inRes.total);
-        var returned = Math.round(outRes.total);
-        var netPaid = received - returned;
-        var diffFromPayable = received - payModalPayableAmount;
+        var received = isFullUpi ? 0 : Math.round(inRes.total);
+        var returned = isFullUpi ? 0 : Math.round(outRes.total);
+        var diffFromCashDue = received - cashDue;
 
         var inTotalEl = document.getElementById('cashInTotalText');
         if (inTotalEl) inTotalEl.textContent = '\u20b9' + received;
@@ -4462,7 +4605,11 @@
         if (outTotalEl) outTotalEl.textContent = '\u20b9' + returned;
 
         var calcPayEl = document.getElementById('payCalcPayable');
-        if (calcPayEl) calcPayEl.textContent = '\u20b9' + payModalPayableAmount;
+        if (calcPayEl) calcPayEl.textContent = '\u20b9' + exactPayable.toFixed(2);
+        var calcUpiEl = document.getElementById('payCalcUpiPaid');
+        if (calcUpiEl) calcUpiEl.textContent = '\u20b9' + upiPaid.toFixed(2);
+        var calcCashDueEl = document.getElementById('payCalcCashDue');
+        if (calcCashDueEl) calcCashDueEl.textContent = '\u20b9' + cashDue;
         var calcRecEl = document.getElementById('payCalcReceived');
         if (calcRecEl) calcRecEl.textContent = '\u20b9' + received;
         var calcRetEl = document.getElementById('payCalcReturned');
@@ -4470,8 +4617,14 @@
 
         var balLbl = document.getElementById('payCalcBalanceLabel');
         var balVal = document.getElementById('payCalcBalanceVal');
-        var remainingToReturn = Math.round(diffFromPayable - returned);
-        if (diffFromPayable < 0) {
+        var remainingToReturn = Math.round(diffFromCashDue - returned);
+        if (isFullUpi) {
+            if (balLbl) balLbl.textContent = 'Balance to Return';
+            if (balVal) {
+                balVal.textContent = '\u20b90';
+                balVal.style.color = '#166534';
+            }
+        } else if (diffFromCashDue < 0) {
             if (balLbl) balLbl.textContent = 'Short / Pending';
             if (balVal) {
                 balVal.textContent = '\u20b9' + Math.round(Math.abs(remainingToReturn));
@@ -4496,7 +4649,10 @@
                 balVal.style.color = '#b91c1c';
             }
         }
+
+        renderUpiQrCode();
     };
+    window.recalcCashPayment = window.recalcUnifiedPayment;
 
     var payModalCloseTimer = null;
     window.toggleJobPaymentModal = function(show) {
@@ -4528,7 +4684,6 @@
         }
     };
 
-    var payModalLockedContentHeight = 0;
     var UPI_PAYEE_NAME = "${raw((storeName ?: 'E-Sevai Store').replace('\\', '\\\\').replace('"', '\\"'))}";
 
     function isValidUpiVpa(vpa) {
@@ -4539,15 +4694,16 @@
         var vpaInput = document.getElementById('upiVpaInput');
         var qrFrame = document.getElementById('upiQrFrame');
         var amtBadge = document.getElementById('upiQrAmountBadge');
-        var amtText = document.getElementById('upiPayableAmtText');
         var hiddenUpi = document.getElementById('ajdUpiIdInput');
         var vpa = vpaInput ? vpaInput.value.trim() : '';
         if (hiddenUpi) hiddenUpi.value = vpa;
 
-        var exactAmt = Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
-        var exactStr = exactAmt.toFixed(2);
-        if (amtBadge) amtBadge.textContent = 'Scan & Pay \u20b9' + exactStr;
-        if (amtText) amtText.textContent = '\u20b9' + exactStr;
+        var upiAmt = getParsedUpiAmount();
+        var qrAmt = upiAmt > 0 ? upiAmt : Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
+        var qrAmtStr = qrAmt.toFixed(2);
+        if (amtBadge) {
+            amtBadge.textContent = (upiAmt > 0 ? 'Scan & Pay ' : 'QR (Full): ') + '\u20b9' + qrAmtStr;
+        }
         if (!qrFrame) return;
 
         if (!isValidUpiVpa(vpa)) {
@@ -4563,44 +4719,14 @@
         var txnLabel = (txnEl && txnEl.value.trim()) ? txnEl.value.trim() : 'JobOrder';
         var upiUri = 'upi://pay?pa=' + encodeURIComponent(vpa) +
             '&pn=' + encodeURIComponent(UPI_PAYEE_NAME || 'E-Sevai Store') +
-            '&am=' + exactStr +
+            '&am=' + qrAmtStr +
             '&cu=INR' +
             '&tn=' + encodeURIComponent('Order ' + txnLabel);
 
         var qr = window.qrcode(0, 'M');
         qr.addData(upiUri);
         qr.make();
-        qrFrame.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
-    };
-
-    window.selectDummyPayMode = function(mode, btn) {
-        var normalized = (mode === 'UPI') ? 'UPI' : 'CASH';
-        var modeInput = document.getElementById('ajdPaymentModeInput');
-        if (modeInput) modeInput.value = normalized;
-        document.querySelectorAll('#payModeGrid .pay-mode-pill').forEach(function(el) {
-            el.classList.toggle('active', el === btn || el.getAttribute('data-mode') === normalized);
-        });
-        var contentSlot = document.getElementById('payModeContentSlot');
-        var cashSec = document.getElementById('cashDenomSection');
-        var nonCashBox = document.getElementById('nonCashModeBox');
-        if (cashSec && cashSec.style.display !== 'none' && cashSec.offsetHeight > payModalLockedContentHeight) {
-            payModalLockedContentHeight = cashSec.offsetHeight;
-        }
-        if (contentSlot && payModalLockedContentHeight > 0) {
-            contentSlot.style.minHeight = payModalLockedContentHeight + 'px';
-        }
-        if (cashSec) cashSec.style.display = (normalized === 'CASH') ? 'block' : 'none';
-        if (nonCashBox) nonCashBox.style.display = (normalized === 'CASH') ? 'none' : 'flex';
-        var modalTotal = document.getElementById('payModalTotalVal');
-        if (modalTotal) {
-            modalTotal.textContent = (normalized === 'UPI')
-                ? ('\u20b9' + Number(payModalExactPayableAmount || 0).toFixed(2))
-                : ('\u20b9' + payModalPayableAmount);
-        }
-        if (normalized === 'UPI') {
-            renderUpiQrCode();
-        }
-        setPayValidationError('');
+        qrFrame.innerHTML = qr.createSvgTag({ cellSize: 4, margin: 2, scalable: true });
     };
 
     window.openPaymentFromOrderRow = function(btnEl) {
@@ -4700,28 +4826,18 @@
         var modalSub = document.getElementById('payModalSubLabel');
         if (modalSub) modalSub.textContent = pendingJobCart.length + ' ' + jobWord + ' \u2022 ' + txnNo;
         var modalTotal = document.getElementById('payModalTotalVal');
-        if (modalTotal) modalTotal.textContent = '\u20b9' + payModalPayableAmount;
+        if (modalTotal) modalTotal.textContent = '\u20b9' + payModalExactPayableAmount.toFixed(2);
 
-        var modeInput = document.getElementById('ajdPaymentModeInput');
-        var curMode = (modeInput && modeInput.value === 'UPI') ? 'UPI' : 'CASH';
+        var upiAmtInp = document.getElementById('upiPaidAmountInput');
+        if (upiAmtInp) upiAmtInp.value = '';
         var upiChk = document.getElementById('upiPaymentConfirmedChk');
         if (upiChk) upiChk.checked = false;
-        setPayValidationError('');
-        selectDummyPayMode('CASH');
-        recalcCashPayment();
-        renderUpiQrCode();
-        toggleJobPaymentModal(true);
-        requestAnimationFrame(function() {
-            var cashSec = document.getElementById('cashDenomSection');
-            var contentSlot = document.getElementById('payModeContentSlot');
-            if (cashSec && cashSec.offsetHeight > 0) {
-                payModalLockedContentHeight = cashSec.offsetHeight;
-                if (contentSlot) contentSlot.style.minHeight = payModalLockedContentHeight + 'px';
-            }
-            if (curMode !== 'CASH') {
-                selectDummyPayMode(curMode);
-            }
+        document.querySelectorAll('.pay-denom-input').forEach(function(inp) {
+            inp.value = '';
         });
+        setPayValidationError('');
+        recalcUnifiedPayment();
+        toggleJobPaymentModal(true);
     };
 
     window.confirmDummyPaymentAndSave = function() {
@@ -4733,22 +4849,51 @@
         var notesInput = document.getElementById('ajdPaymentNotesInput');
         var breakdownInput = document.getElementById('ajdCashBreakdownInput');
         var upiHiddenInput = document.getElementById('ajdUpiIdInput');
-        var chosenMode = (modeInput && modeInput.value) ? modeInput.value : 'CASH';
 
-        if (chosenMode === 'CASH') {
-            var inRes = getDenomTotals('in');
-            var outRes = getDenomTotals('out');
-            var received = Math.round(inRes.total);
-            var returned = Math.round(outRes.total);
-            var expectedChange = received - payModalPayableAmount;
-            var remainingToReturn = expectedChange - returned;
+        var exactPayable = Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
+        var upiPaid = getParsedUpiAmount();
+        if (upiPaid > exactPayable + 0.001) {
+            setPayValidationError('UPI amount (\u20b9' + upiPaid.toFixed(2) + ') cannot exceed Total Payable (\u20b9' + exactPayable.toFixed(2) + ').');
+            return;
+        }
 
-            if (payModalPayableAmount > 0 && received <= 0) {
-                setPayValidationError('Please enter cash notes received from customer.');
+        var hasUpi = (upiPaid > 0);
+        var isFullUpi = (exactPayable > 0) ? (upiPaid + 0.001 >= exactPayable) : true;
+        var cashDue = isFullUpi ? 0 : Math.max(0, Math.round(exactPayable - upiPaid));
+        var vpaInput = document.getElementById('upiVpaInput');
+        var upiChk = document.getElementById('upiPaymentConfirmedChk');
+        var vpa = vpaInput ? vpaInput.value.trim() : '';
+
+        if (hasUpi) {
+            if (!isValidUpiVpa(vpa)) {
+                setPayValidationError('Please enter a valid UPI ID (e.g. name@bank) to generate the QR.');
                 return;
             }
-            if (received < payModalPayableAmount) {
-                setPayValidationError('Cash received (\u20b9' + received + ') is less than Total Payable (\u20b9' + payModalPayableAmount + '). Short by \u20b9' + (payModalPayableAmount - received) + '.');
+            if (!upiChk || !upiChk.checked) {
+                setPayValidationError('Please confirm UPI payment is received before completing the order.');
+                return;
+            }
+        }
+
+        var received = 0;
+        var returned = 0;
+        var inRes = { counts: {}, total: 0 };
+        var outRes = { counts: {}, total: 0 };
+
+        if (!isFullUpi && cashDue > 0) {
+            inRes = getDenomTotals('in');
+            outRes = getDenomTotals('out');
+            received = Math.round(inRes.total);
+            returned = Math.round(outRes.total);
+            var expectedChange = received - cashDue;
+            var remainingToReturn = expectedChange - returned;
+
+            if (received <= 0) {
+                setPayValidationError('Please enter cash notes received for Cash Balance Due (\u20b9' + cashDue + ').');
+                return;
+            }
+            if (received < cashDue) {
+                setPayValidationError('Cash received (\u20b9' + received + ') is less than Cash Balance Due (\u20b9' + cashDue + '). Short by \u20b9' + (cashDue - received) + '.');
                 return;
             }
             if (remainingToReturn > 0) {
@@ -4759,43 +4904,36 @@
                 setPayValidationError('Balance Given (\u20b9' + returned + ') exceeds required change (\u20b9' + expectedChange + ') by \u20b9' + Math.abs(remainingToReturn) + '.');
                 return;
             }
+        }
 
-            var netPaid = received - returned;
-            if (orderStInp) orderStInp.value = 'COMPLETED';
-            if (paidInput) paidInput.value = String(netPaid);
-            if (statusInput) statusInput.value = 'PAID';
-            if (notesInput) {
-                notesInput.value = 'Cash Received: \u20b9' + received + ', Balance Returned: \u20b9' + returned;
-            }
-            if (breakdownInput) {
-                breakdownInput.value = JSON.stringify({
-                    received: inRes.counts,
-                    returned: outRes.counts,
-                    receivedTotal: received,
-                    returnedTotal: returned,
-                    netPaid: netPaid
-                });
-            }
-        } else {
-            var vpaInput = document.getElementById('upiVpaInput');
-            var upiChk = document.getElementById('upiPaymentConfirmedChk');
-            var vpa = vpaInput ? vpaInput.value.trim() : '';
+        var netCashPaid = Math.max(0, received - returned);
+        var finalMode = (hasUpi && !isFullUpi) ? 'UPI_CASH' : (hasUpi ? 'UPI' : 'CASH');
+        var totalPaidAmt = Number((upiPaid + netCashPaid).toFixed(2));
 
-            if (!isValidUpiVpa(vpa)) {
-                setPayValidationError('Please enter a valid UPI ID (e.g. name@bank) to generate the QR.');
-                return;
-            }
-            if (!upiChk || !upiChk.checked) {
-                setPayValidationError('Please confirm UPI payment is received before completing the order.');
-                return;
-            }
+        if (orderStInp) orderStInp.value = 'COMPLETED';
+        if (modeInput) modeInput.value = finalMode;
+        if (statusInput) statusInput.value = 'PAID';
+        if (paidInput) paidInput.value = String(totalPaidAmt);
+        if (upiHiddenInput) upiHiddenInput.value = hasUpi ? vpa : '';
 
-            if (orderStInp) orderStInp.value = 'COMPLETED';
-            if (statusInput) statusInput.value = 'PAID';
-            if (paidInput) paidInput.value = Number(payModalExactPayableAmount || 0).toFixed(2);
-            if (upiHiddenInput) upiHiddenInput.value = vpa;
-            if (notesInput) notesInput.value = 'UPI (' + vpa + ')';
-            if (breakdownInput) breakdownInput.value = '';
+        var noteParts = [];
+        if (hasUpi) noteParts.push('UPI (' + vpa + '): \u20b9' + upiPaid.toFixed(2));
+        if (!isFullUpi && cashDue > 0) noteParts.push('Cash Received: \u20b9' + received + ', Balance Returned: \u20b9' + returned);
+        if (notesInput) notesInput.value = noteParts.join(' | ');
+
+        if (breakdownInput) {
+            breakdownInput.value = JSON.stringify({
+                mode: finalMode,
+                upiAmount: upiPaid,
+                upiId: hasUpi ? vpa : '',
+                cashDue: cashDue,
+                received: inRes.counts,
+                returned: outRes.counts,
+                receivedTotal: received,
+                returnedTotal: returned,
+                netCashPaid: netCashPaid,
+                totalPaid: totalPaidAmt
+            });
         }
 
         setPayValidationError('');

@@ -21,7 +21,7 @@ class JobOrderPayment {
         customerMobile nullable: true, maxSize: 20
         payableAmount min: 0.00
         paidAmount min: 0.00
-        paymentMode nullable: true, inList: ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'PENDING']
+        paymentMode nullable: true, inList: ['CASH', 'UPI', 'UPI_CASH', 'CARD', 'BANK_TRANSFER', 'PENDING']
         paymentStatus blank: false, inList: ['PENDING', 'PARTIAL', 'PAID']
         referenceNumber nullable: true, maxSize: 80
         notes nullable: true, maxSize: 500

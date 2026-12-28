@@ -238,7 +238,7 @@ class JobOrderController {
             }
 
             String reqPayMode = (params.paymentMode ?: 'CASH').toString().trim().toUpperCase()
-            if (!(reqPayMode in ['CASH', 'UPI', 'CARD', 'BANK_TRANSFER', 'PENDING'])) {
+            if (!(reqPayMode in ['CASH', 'UPI', 'UPI_CASH', 'CARD', 'BANK_TRANSFER', 'PENDING'])) {
                 reqPayMode = 'CASH'
             }
             String reqPayStatus = (params.paymentStatus ?: 'PENDING').toString().trim().toUpperCase()
@@ -277,7 +277,7 @@ class JobOrderController {
             paymentRecord.save(flush: true, failOnError: true)
 
             String reqUpiId = params.upiId?.toString()?.trim()
-            if (reqPayMode == 'UPI' && reqUpiId && (reqUpiId ==~ /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9]{2,}$/)) {
+            if ((reqPayMode == 'UPI' || reqPayMode == 'UPI_CASH') && reqUpiId && (reqUpiId ==~ /^[a-zA-Z0-9.\-_]{2,}@[a-zA-Z0-9]{2,}$/)) {
                 User upiTarget = (account instanceof User) ? (account as User) : User.findByApprovalStatus('APPROVED', [sort: 'id', order: 'asc'])
                 if (upiTarget && upiTarget.upiId != reqUpiId) {
                     upiTarget.upiId = reqUpiId

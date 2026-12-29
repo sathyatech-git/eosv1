@@ -267,16 +267,28 @@ class JobOrderController {
             if (!(reqPayStatus in ['PENDING', 'PARTIAL', 'PAID'])) {
                 reqPayStatus = 'PENDING'
             }
-            if (reqOrderStatus == 'PAYMENT_PENDING') {
-                reqPayStatus = 'PENDING'
-                reqPayMode = 'PENDING'
-            }
             BigDecimal reqPaidAmount = 0.00
             try {
                 if (params.paidAmount != null && params.paidAmount.toString().trim()) {
                     reqPaidAmount = new BigDecimal(params.paidAmount.toString().trim()).max(0.00)
                 }
             } catch (Exception ignored) {}
+            BigDecimal reqCrAmount = 0.00G
+            BigDecimal reqDrAmount = 0.00G
+            try {
+                if (params.crAmount != null && params.crAmount.toString().trim()) {
+                    reqCrAmount = new BigDecimal(params.crAmount.toString().trim()).max(0.00G)
+                }
+            } catch (Exception ignored) {}
+            try {
+                if (params.drAmount != null && params.drAmount.toString().trim()) {
+                    reqDrAmount = new BigDecimal(params.drAmount.toString().trim()).max(0.00G)
+                }
+            } catch (Exception ignored) {}
+            if (reqOrderStatus == 'PAYMENT_PENDING' && reqPaidAmount <= 0.00G) {
+                reqPayStatus = 'PENDING'
+                reqPayMode = 'PENDING'
+            }
             String reqPayRef = params.paymentReference?.toString()?.trim() ?: null
             String reqPayNotes = params.paymentNotes?.toString()?.trim() ?: null
             String reqCashBreakdown = params.cashBreakdownJson?.toString()?.trim() ?: null
@@ -290,6 +302,8 @@ class JobOrderController {
             boolean isCashPayment = (reqPayMode == 'CASH')
             paymentRecord.payableAmount = totalPayableAmount.setScale(2, RoundingMode.HALF_UP)
             paymentRecord.paidAmount = isCashPayment ? reqPaidAmount.setScale(0, RoundingMode.HALF_UP) : reqPaidAmount.setScale(2, RoundingMode.HALF_UP)
+            paymentRecord.crAmount = reqCrAmount.setScale(2, RoundingMode.HALF_UP)
+            paymentRecord.drAmount = reqDrAmount.setScale(2, RoundingMode.HALF_UP)
             paymentRecord.paymentMode = reqPayMode
             paymentRecord.paymentStatus = reqPayStatus
             paymentRecord.referenceNumber = reqPayRef
@@ -567,6 +581,144 @@ class JobOrderController {
         render(contentType: 'application/json') {
             [success: true, transactionNumber: txnNo, status: nextStatus, updatedCount: matchingOrders.size()]
         }
+    }
+
+    def lookupCustomerCrDr(String mobile) {
+        def account = authService.resolveSessionAccount(session)
+        if (!account) {
+            response.status = 401
+            render([success: false, message: 'Unauthorized'] as JSON)
+            return
+        }
+
+        String normMobile = (mobile ?: '').replaceAll(/[^0-9]/, '')
+        if (!normMobile || normMobile.length() < 10) {
+            render([
+                success: true,
+                found: false,
+                hasCrDr: false,
+                totalCr: 0.00,
+                totalDr: 0.00,
+                recordCount: 0,
+                orderCount: 0,
+                customerName: '',
+                recentRecords: []
+            ] as JSON)
+            return
+        }
+
+        String targetLast10 = normMobile.takeRight(10)
+        String excludeTxn = params.excludeTxn?.toString()?.trim()
+        boolean isAdmin = account.isAdmin()
+
+        List<JobOrder> accessibleOrders = JobOrder.createCriteria().list {
+            if (!isAdmin && (account instanceof User)) {
+                eq('createdBy', account as User)
+            }
+            or {
+                eq('active', true)
+                isNull('active')
+            }
+            order('dateCreated', 'desc')
+        } as List<JobOrder>
+
+        Map<String, List<JobOrder>> ordersByTxn = new LinkedHashMap<>()
+        accessibleOrders.each { JobOrder jo ->
+            String key = jo.transactionNumber?.trim() ?: jo.jobNumber?.trim()
+            if (!key || key == excludeTxn) return
+            List<JobOrder> bucket = ordersByTxn.get(key)
+            if (bucket == null) {
+                bucket = []
+                ordersByTxn.put(key, bucket)
+            }
+            bucket << jo
+        }
+
+        Map<String, JobOrderPayment> paymentByTxn = [:]
+        if (isAdmin || !ordersByTxn.isEmpty()) {
+            List<JobOrderPayment> payCandidates = JobOrderPayment.createCriteria().list {
+                if (!isAdmin) {
+                    'in'('transactionNumber', ordersByTxn.keySet() as List<String>)
+                }
+                or {
+                    eq('active', true)
+                    isNull('active')
+                }
+                order('id', 'desc')
+            } as List<JobOrderPayment>
+            payCandidates.each { JobOrderPayment pr ->
+                String tKey = pr.transactionNumber?.trim()
+                if (tKey && tKey != excludeTxn && !paymentByTxn.containsKey(tKey)) {
+                    paymentByTxn[tKey] = pr
+                }
+            }
+        }
+
+        Set<String> allCandidateTxns = new LinkedHashSet<>(ordersByTxn.keySet())
+        if (isAdmin) {
+            allCandidateTxns.addAll(paymentByTxn.keySet())
+        }
+
+        def matchesTargetMobile = { String rawMob ->
+            String digits = (rawMob ?: '').replaceAll(/[^0-9]/, '')
+            digits == normMobile || (digits.length() >= 10 && digits.takeRight(10) == targetLast10)
+        }
+
+        Set<String> matchedTxns = new LinkedHashSet<>()
+        String latestCustName = ''
+        allCandidateTxns.each { String tKey ->
+            List<JobOrder> grpOrders = ordersByTxn[tKey] ?: []
+            JobOrderPayment payRec = paymentByTxn[tKey]
+            boolean orderMobMatch = grpOrders.any { matchesTargetMobile(it.customerMobile) }
+            boolean payMobMatch = payRec != null && matchesTargetMobile(payRec.customerMobile)
+            if (orderMobMatch || payMobMatch) {
+                matchedTxns << tKey
+                if (!latestCustName) {
+                    String ordName = grpOrders.find { it.customerName && it.customerName != 'Walk-in Customer' }?.customerName?.trim()
+                    String payName = (payRec?.customerName && payRec.customerName != 'Walk-in Customer') ? payRec.customerName.trim() : null
+                    latestCustName = ordName ?: payName ?: ''
+                }
+            }
+        }
+
+        BigDecimal totalCr = 0.00G
+        BigDecimal totalDr = 0.00G
+        int recordCount = 0
+        List<Map> recentRecords = []
+
+        SimpleDateFormat recDateFmt = new SimpleDateFormat('dd MMM')
+        matchedTxns.each { String tKey ->
+            JobOrderPayment pr = paymentByTxn[tKey]
+            if (pr) {
+                BigDecimal cr = (pr.crAmount ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                BigDecimal dr = (pr.drAmount ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+                if (cr > 0.00G || dr > 0.00G) {
+                    totalCr += cr
+                    totalDr += dr
+                    recordCount++
+                    Date dt = pr.dateCreated ?: (ordersByTxn[tKey] ? ordersByTxn[tKey][0]?.dateCreated : null)
+                    recentRecords << [
+                        txnNumber: tKey,
+                        dateLabel: dt ? recDateFmt.format(dt) : '',
+                        crAmount: cr,
+                        drAmount: dr
+                    ]
+                }
+            }
+        }
+
+        boolean hasCrDr = (totalCr > 0.00G || totalDr > 0.00G)
+        render([
+            success: true,
+            found: !matchedTxns.isEmpty(),
+            hasCrDr: hasCrDr,
+            totalCr: totalCr.setScale(2, RoundingMode.HALF_UP),
+            totalDr: totalDr.setScale(2, RoundingMode.HALF_UP),
+            recordCount: recordCount,
+            orderCount: matchedTxns.size(),
+            customerName: latestCustName,
+            recentRecords: recentRecords
+        ] as JSON)
     }
 
     @Transactional
@@ -950,6 +1102,8 @@ class JobOrderController {
             }
             BigDecimal exactOrderTotal = totalPaid.setScale(2, RoundingMode.HALF_UP)
             JobOrderPayment payRec = paymentByTxn[txnNo]
+            BigDecimal txnCrAmount = (payRec?.crAmount ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
+            BigDecimal txnDrAmount = (payRec?.drAmount ?: 0.00G).setScale(2, RoundingMode.HALF_UP)
             boolean hasPaidRecord = (payRec != null && (payRec.paymentStatus in ['PAID', 'PARTIAL']))
             String payModeCode = hasPaidRecord ? ((payRec.paymentMode ?: 'CASH').toUpperCase()) : 'PENDING'
             BigDecimal receivedAmount = 0.00G
@@ -966,7 +1120,7 @@ class JobOrderController {
                 } else if (payModeCode == 'CASH') {
                     paymentTypeLabel = 'Cash'
                     cashPartAmt = receivedAmount
-                    roundoffDiff = (receivedAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
+                    roundoffDiff = (receivedAmount + txnCrAmount - txnDrAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
                 } else if (payModeCode == 'UPI_CASH') {
                     paymentTypeLabel = 'UPI + Cash'
                     if (payRec.cashBreakdownJson) {
@@ -981,7 +1135,7 @@ class JobOrderController {
                     if (cashPartAmt == 0.00G && receivedAmount > upiPartAmt) {
                         cashPartAmt = (receivedAmount - upiPartAmt).setScale(2, RoundingMode.HALF_UP)
                     }
-                    roundoffDiff = (receivedAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
+                    roundoffDiff = (receivedAmount + txnCrAmount - txnDrAmount - exactOrderTotal).setScale(2, RoundingMode.HALF_UP)
                 } else {
                     paymentTypeLabel = payModeCode
                 }
@@ -1002,6 +1156,8 @@ class JobOrderController {
                 transactionNumber: txnNo,
                 totalPaidAmount: exactOrderTotal,
                 receivedAmount: receivedAmount.setScale(2, RoundingMode.HALF_UP),
+                crAmount: txnCrAmount,
+                drAmount: txnDrAmount,
                 paymentModeCode: payModeCode,
                 paymentTypeLabel: paymentTypeLabel,
                 upiPartAmount: upiPartAmt.setScale(2, RoundingMode.HALF_UP),
@@ -1109,6 +1265,9 @@ class JobOrderController {
                 overallStatus: grp.overallStatus ?: 'PENDING',
                 customerName: (grp.customerName == 'Walk-in Customer') ? '' : (grp.customerName ?: ''),
                 customerMobile: grp.customerMobile ?: '',
+                crAmount: (grp.crAmount ?: 0.00G),
+                drAmount: (grp.drAmount ?: 0.00G),
+                receivedAmount: (grp.receivedAmount ?: 0.00G),
                 items: itemPayloads
             ]
         }

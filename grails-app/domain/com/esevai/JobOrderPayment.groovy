@@ -6,6 +6,8 @@ class JobOrderPayment {
     String customerMobile
     BigDecimal payableAmount = 0.00
     BigDecimal paidAmount = 0.00
+    BigDecimal crAmount = 0.00
+    BigDecimal drAmount = 0.00
     String paymentMode = 'CASH'
     String paymentStatus = 'PENDING'
     String referenceNumber
@@ -21,6 +23,8 @@ class JobOrderPayment {
         customerMobile nullable: true, maxSize: 20
         payableAmount min: 0.00
         paidAmount min: 0.00
+        crAmount nullable: true, min: 0.00
+        drAmount nullable: true, min: 0.00
         paymentMode nullable: true, inList: ['CASH', 'UPI', 'UPI_CASH', 'CARD', 'BANK_TRANSFER', 'PENDING']
         paymentStatus blank: false, inList: ['PENDING', 'PARTIAL', 'PAID']
         referenceNumber nullable: true, maxSize: 80
@@ -33,6 +37,8 @@ class JobOrderPayment {
         table 'job_order_payment'
         payableAmount scale: 2
         paidAmount scale: 2
+        crAmount scale: 2
+        drAmount scale: 2
         cashBreakdownJson sqlType: 'text'
     }
 }

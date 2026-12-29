@@ -1748,8 +1748,8 @@
         }
         .jo-list-head {
             display: grid;
-            grid-template-columns: 52px minmax(140px, 1fr) minmax(135px, 1.05fr) minmax(112px, 0.85fr) minmax(122px, 0.9fr) minmax(115px, 0.85fr) minmax(112px, 0.85fr) minmax(145px, 0.95fr);
-            gap: 12px;
+            grid-template-columns: 52px minmax(132px, 1fr) minmax(125px, 1fr) minmax(105px, 0.8fr) minmax(115px, 0.85fr) minmax(105px, 0.8fr) minmax(105px, 0.8fr) minmax(84px, 0.65fr) minmax(84px, 0.65fr) minmax(140px, 0.9fr);
+            gap: 10px;
             align-items: center;
             padding: 12px 44px 12px 38px;
             background: #f8fbff;
@@ -1759,7 +1759,7 @@
             color: var(--navy-900);
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            min-width: 1020px;
+            min-width: 1140px;
             flex-shrink: 0;
         }
         .jo-list-head > span {
@@ -1773,7 +1773,7 @@
             flex-direction: column;
             gap: 10px;
             padding: 14px 18px 18px;
-            min-width: 1020px;
+            min-width: 1140px;
             flex: 1 1 auto;
             min-height: 0;
             overflow-y: auto;
@@ -1890,8 +1890,8 @@
         .jo-order-summary {
             width: 100%;
             display: grid;
-            grid-template-columns: 52px minmax(140px, 1fr) minmax(135px, 1.05fr) minmax(112px, 0.85fr) minmax(122px, 0.9fr) minmax(115px, 0.85fr) minmax(112px, 0.85fr) minmax(145px, 0.95fr);
-            gap: 12px;
+            grid-template-columns: 52px minmax(132px, 1fr) minmax(125px, 1fr) minmax(105px, 0.8fr) minmax(115px, 0.85fr) minmax(105px, 0.8fr) minmax(105px, 0.8fr) minmax(84px, 0.65fr) minmax(84px, 0.65fr) minmax(140px, 0.9fr);
+            gap: 10px;
             align-items: center;
             padding: 13px 18px;
             background: transparent;
@@ -1900,6 +1900,19 @@
             font-family: inherit;
             cursor: pointer;
         }
+        .jo-crdr-tag {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 3px 9px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+        .jo-crdr-tag.is-cr { background: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+        .jo-crdr-tag.is-dr { background: #ecfdf5; color: #047857; border: 1px solid #a7f3d0; }
+        .jo-crdr-tag.is-zero { background: #f8fafc; color: #64748b; border: 1px solid #e2e8f0; }
         .jo-pay-type-pill {
             display: inline-flex;
             align-items: center;
@@ -2802,6 +2815,8 @@
                         <span>Received Amount</span>
                         <span>Payment Type</span>
                         <span>Roundoff / Loss</span>
+                        <span>CR</span>
+                        <span>DR</span>
                         <span>Status</span>
                     </div>
                     <g:if test="${transactionGroups}">
@@ -2869,6 +2884,16 @@
                                             <g:else>
                                                 <span class="mono" style="font-size:12px; color:var(--slate-400);">-</span>
                                             </g:else>
+                                        </span>
+                                        <span style="display:flex; justify-content:center;">
+                                            <span class="jo-crdr-tag ${(txn.crAmount ?: 0) > 0 ? 'is-cr' : 'is-zero'} mono">
+                                                &#8377;<g:formatNumber number="${txn.crAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                            </span>
+                                        </span>
+                                        <span style="display:flex; justify-content:center;">
+                                            <span class="jo-crdr-tag ${(txn.drAmount ?: 0) > 0 ? 'is-dr' : 'is-zero'} mono">
+                                                &#8377;<g:formatNumber number="${txn.drAmount ?: 0}" type="number" minFractionDigits="2" maxFractionDigits="2"/>
+                                            </span>
                                         </span>
                                         <span class="jo-status-cell">
                                             <span class="status-pill ${txn.overallStatus?.toLowerCase()}">${txn.overallStatus == 'PAYMENT_IN_PROGRESS' ? 'PAYMENT IN PROCESS' : txn.overallStatus?.replace('_', ' ')}</span>
@@ -3048,6 +3073,8 @@
             <input type="hidden" id="ajdPaymentModeInput" name="paymentMode" value="CASH"/>
             <input type="hidden" id="ajdPaymentStatusInput" name="paymentStatus" value="PENDING"/>
             <input type="hidden" id="ajdPaidAmountInput" name="paidAmount" value="0.00"/>
+            <input type="hidden" id="ajdCrAmountInput" name="crAmount" value="0.00"/>
+            <input type="hidden" id="ajdDrAmountInput" name="drAmount" value="0.00"/>
             <input type="hidden" id="ajdPaymentNotesInput" name="paymentNotes" value=""/>
             <input type="hidden" id="ajdCashBreakdownInput" name="cashBreakdownJson" value=""/>
             <input type="hidden" id="ajdUpiIdInput" name="upiId" value="${shopUpiId ?: ''}"/>
@@ -3086,8 +3113,12 @@
             </div>
 
             <div class="ajd-totals-bar">
-                <div style="display:flex; align-items:center; gap:12px;">
+                <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
                     <span class="jo-grand-label">Total Payable</span>
+                    <div id="ajdCrDrSummaryBadges" style="display:none; align-items:center; gap:6px; flex-wrap:wrap;">
+                        <span class="jo-crdr-tag is-cr mono" id="ajdSummaryCrPill" style="display:none;">CR: &#8377;<span id="ajdSummaryCrVal">0.00</span></span>
+                        <span class="jo-crdr-tag is-dr mono" id="ajdSummaryDrPill" style="display:none;">DR: &#8377;<span id="ajdSummaryDrVal">0.00</span></span>
+                    </div>
                 </div>
                 <span class="jo-grand-val" id="ajdGrandTotalVal">&#8377;0.00</span>
             </div>
@@ -3583,6 +3614,292 @@
     background: #fee2e2;
     color: #991b1b;
 }
+.pay-footer-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+}
+.pay-crdr-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.pay-crdr-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1.5px solid var(--slate-200);
+    background: #f8fafc;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--slate-600);
+    transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+.pay-crdr-lbl {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+.pay-crdr-val {
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-crdr-pill.is-cr {
+    background: #fef2f2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+}
+.pay-crdr-pill.is-cr .pay-crdr-val {
+    color: #991b1b;
+}
+.pay-crdr-pill.is-dr {
+    background: #ecfdf5;
+    border-color: #6ee7b7;
+    color: #047857;
+}
+.pay-crdr-pill.is-dr .pay-crdr-val {
+    color: #065f46;
+}
+.pay-phone-dialog {
+    max-width: 460px;
+    width: min(460px, calc(100vw - 28px));
+    background: #ffffff;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.5);
+    opacity: 0;
+    transform: translateY(14px) scale(0.96);
+    transition: opacity 0.22s ease, transform 0.3s var(--ease-fluid);
+}
+.job-modal-overlay.open .pay-phone-dialog {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.pay-phone-body {
+    padding: 16px 20px 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+.pay-phone-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding: 8px 11px;
+    border-radius: 10px;
+    background: #f8fbff;
+    border: 1px solid #dbe6f5;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--navy-900);
+}
+.pay-phone-input-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.pay-phone-find-btn {
+    height: 36px;
+    padding: 0 13px;
+    border-radius: 9px;
+    border: 1.5px solid #bfdbfe;
+    background: #eff6ff;
+    color: #165bc9;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+.pay-phone-find-btn:hover {
+    background: #dbeafe;
+    border-color: var(--blue-600);
+}
+.pay-phone-label-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 22px;
+    margin-bottom: 5px;
+}
+.pay-phone-status-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+    opacity: 0;
+    transform: translateY(2px);
+    transition: opacity 0.2s ease, transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+    pointer-events: none;
+}
+.pay-phone-status-chip.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+.pay-phone-status-chip.is-checking {
+    background: #f1f5f9;
+    color: #475569;
+    border: 1px solid #cbd5e1;
+}
+.pay-phone-status-chip.is-new {
+    background: #f0f9ff;
+    color: #0369a1;
+    border: 1px solid #bae6fd;
+}
+.pay-phone-status-chip.is-settled {
+    background: #ecfdf5;
+    color: #047857;
+    border: 1px solid #a7f3d0;
+}
+.pay-phone-status-chip.is-crdr {
+    background: #eff6ff;
+    color: #165bc9;
+    border: 1px solid #bfdbfe;
+}
+.pay-phone-status-chip.is-error {
+    background: #fef2f2;
+    color: #b91c1c;
+    border: 1px solid #fecaca;
+}
+.pay-phone-history-collapse {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    margin-top: -6px;
+    transition: grid-template-rows 0.32s var(--ease-fluid), opacity 0.24s ease, margin-top 0.32s var(--ease-fluid);
+}
+.pay-phone-history-collapse.is-open {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 0;
+}
+.pay-phone-history-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+.pay-phone-history {
+    padding: 11px 13px;
+    border-radius: 12px;
+    border: 1px solid #bfdbfe;
+    background: linear-gradient(180deg, #f8fbff 0%, #eff6ff 100%);
+    font-size: 12px;
+    color: var(--navy-900);
+    line-height: 1.45;
+}
+.pay-phone-history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+    flex-wrap: wrap;
+}
+.pay-phone-history-title {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-phone-history-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--slate-600);
+}
+.pay-phone-history-foot {
+    margin-top: 8px;
+    padding-top: 7px;
+    border-top: 1px dashed #cbdcf7;
+    font-size: 11.5px;
+    color: var(--slate-700);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.pay-crdr-table-wrap {
+    max-height: 155px;
+    overflow-y: auto;
+    border: 1px solid #d5e3f8;
+    border-radius: 9px;
+    background: #ffffff;
+}
+.pay-crdr-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+}
+.pay-crdr-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: #f1f6fd;
+    color: var(--navy-900);
+    font-size: 10.5px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    padding: 6px 9px;
+    border-bottom: 1px solid #d5e3f8;
+    text-align: left;
+}
+.pay-crdr-table thead th.is-num,
+.pay-crdr-table tbody td.is-num,
+.pay-crdr-table tfoot td.is-num {
+    text-align: right;
+}
+.pay-crdr-table tbody td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #eef3fb;
+    color: var(--slate-800);
+    vertical-align: middle;
+}
+.pay-crdr-table tbody tr:last-child td {
+    border-bottom: none;
+}
+.pay-crdr-table tfoot td {
+    padding: 6px 9px;
+    background: #f8fbff;
+    border-top: 1px solid #d5e3f8;
+    font-weight: 800;
+    color: var(--navy-900);
+}
+.pay-crdr-cell-zero {
+    color: var(--slate-400);
+    font-weight: 600;
+}
+.pay-crdr-cell-cr {
+    color: #b91c1c;
+    font-weight: 800;
+}
+.pay-crdr-cell-dr {
+    color: #047857;
+    font-weight: 800;
+}
+.pay-phone-error {
+    display: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: #b91c1c;
+}
+.pay-phone-error.show {
+    display: block;
+}
 @media (max-width: 640px) {
     .pay-calc-summary {
         grid-template-columns: 1fr;
@@ -3709,11 +4026,23 @@
                 </div>
             </div>
 
-            <div class="form-footer-actions">
-                <button type="button" class="btn-cancel" onclick="toggleJobPaymentModal(false)">Cancel</button>
-                <button type="button" id="confirmDummyPaymentBtn" class="btn-save-job" onclick="confirmDummyPaymentAndSave()">
-                    <i class="bi bi-check2-circle"></i> Confirm &amp; Save Order
-                </button>
+            <div class="pay-footer-bar">
+                <div class="pay-crdr-group" aria-label="CR and DR summary">
+                    <span class="pay-crdr-pill" id="payCrPill">
+                        <span class="pay-crdr-lbl">CR</span>
+                        <span class="pay-crdr-val mono" id="payCrVal">&#8377;0.00</span>
+                    </span>
+                    <span class="pay-crdr-pill" id="payDrPill">
+                        <span class="pay-crdr-lbl">DR</span>
+                        <span class="pay-crdr-val mono" id="payDrVal">&#8377;0.00</span>
+                    </span>
+                </div>
+                <div class="form-footer-actions" style="margin-top: 0;">
+                    <button type="button" class="btn-cancel" onclick="toggleJobPaymentModal(false)">Cancel</button>
+                    <button type="button" id="confirmDummyPaymentBtn" class="btn-save-job" onclick="confirmDummyPaymentAndSave()">
+                        <i class="bi bi-check2-circle"></i> Confirm &amp; Save Order
+                    </button>
+                </div>
             </div>
         </div>
     </section>
@@ -3959,6 +4288,59 @@
                 <button type="button" id="ajdDupNoBtn" class="btn-cancel" onclick="closeAjdDuplicateDialog()">No</button>
                 <button type="button" id="ajdDupYesBtn" class="btn-save-job" onclick="confirmAjdDuplicateEdit()">
                     <i class="bi bi-check-lg"></i> Yes
+                </button>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="job-modal-overlay" id="payCustomerPhoneDialog" role="dialog" aria-modal="true" aria-labelledby="payPhoneDialogTitle" style="z-index: 1600;">
+    <section class="info-card pay-phone-dialog">
+        <div class="approval-card-header">
+            <h2 id="payPhoneDialogTitle"><i class="bi bi-wallet2"></i> Save as Credit Remaining?</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="closePayPhoneDialog()" aria-label="Close">&times;</button>
+        </div>
+        <div class="pay-phone-body">
+            <div class="pay-phone-summary" style="flex-direction: column; align-items: stretch; gap: 8px;">
+                <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap;">
+                    <span id="payPhoneDialogSummaryText" style="font-size: 13.5px; font-weight: 800; color: var(--navy-900);">Do you want to save this order as Credit Remaining?</span>
+                    <div class="pay-crdr-group">
+                        <span class="pay-crdr-pill" id="payDlgCrPill" style="padding: 3px 9px; font-size: 11.5px;">
+                            <span class="pay-crdr-lbl">CR</span>
+                            <span class="pay-crdr-val mono" id="payDlgCrVal">&#8377;0.00</span>
+                        </span>
+                        <span class="pay-crdr-pill" id="payDlgDrPill" style="padding: 3px 9px; font-size: 11.5px;">
+                            <span class="pay-crdr-lbl">DR</span>
+                            <span class="pay-crdr-val mono" id="payDlgDrVal">&#8377;0.00</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <div class="pay-phone-label-row">
+                    <label class="form-label" for="payPhoneInput" style="margin-bottom: 0;">Phone Number</label>
+                    <span class="pay-phone-status-chip" id="payPhoneStatusChip" aria-live="polite"></span>
+                </div>
+                <div class="pay-phone-input-row">
+                    <input type="tel" id="payPhoneInput" class="form-control mono" placeholder="Enter 10-digit mobile number" maxlength="15" oninput="onPayDialogPhoneInput(this)"/>
+                    <button type="button" id="payPhoneFindBtn" class="pay-phone-find-btn" onclick="lookupCustomerCrDrByPhone()">
+                        <i class="bi bi-search"></i> Find
+                    </button>
+                </div>
+                <span class="pay-phone-error" id="payPhoneDialogError"></span>
+            </div>
+
+            <div class="pay-phone-history-collapse" id="payPhoneLookupCollapse">
+                <div class="pay-phone-history-inner">
+                    <div class="pay-phone-history" id="payPhoneLookupResult"></div>
+                </div>
+            </div>
+
+            <div class="form-footer-actions" style="margin-top: 2px;">
+                <button type="button" class="btn-cancel" onclick="closePayPhoneDialog()">No</button>
+                <button type="button" id="payPhoneConfirmSaveBtn" class="btn-save-job" onclick="confirmPayPhoneDialogAndSave()">
+                    <i class="bi bi-check2-circle"></i> Yes
                 </button>
             </div>
         </div>
@@ -4302,6 +4684,21 @@
         }
     }
 
+    function updateAjdCrDrSummaryBadges(crAmt, drAmt) {
+        var wrap = document.getElementById('ajdCrDrSummaryBadges');
+        var crPill = document.getElementById('ajdSummaryCrPill');
+        var crVal = document.getElementById('ajdSummaryCrVal');
+        var drPill = document.getElementById('ajdSummaryDrPill');
+        var drVal = document.getElementById('ajdSummaryDrVal');
+        var cr = Math.max(0, Number(crAmt || 0));
+        var dr = Math.max(0, Number(drAmt || 0));
+        if (crVal) crVal.textContent = cr.toFixed(2);
+        if (drVal) drVal.textContent = dr.toFixed(2);
+        if (crPill) crPill.style.display = cr > 0 ? 'inline-flex' : 'none';
+        if (drPill) drPill.style.display = dr > 0 ? 'inline-flex' : 'none';
+        if (wrap) wrap.style.display = (cr > 0 || dr > 0) ? 'inline-flex' : 'none';
+    }
+
     function openAddJobDetailsModal(reset) {
         if (reset) {
             pendingJobCart = [];
@@ -4312,11 +4709,16 @@
             var titleEl = document.getElementById('addJobDetailsTitle');
             var custInp = document.getElementById('ajdCustomerName');
             var mobInp = document.getElementById('ajdCustomerMobile');
+            var crInp = document.getElementById('ajdCrAmountInput');
+            var drInp = document.getElementById('ajdDrAmountInput');
             if (txnInp) txnInp.value = '';
             if (orderStInp) orderStInp.value = 'PENDING';
             if (titleEl) titleEl.innerHTML = '<i class="bi bi-layers-fill"></i> Add Job Details';
             if (custInp) custInp.value = '';
             if (mobInp) mobInp.value = '';
+            if (crInp) crInp.value = '0.00';
+            if (drInp) drInp.value = '0.00';
+            updateAjdCrDrSummaryBadges(0, 0);
         }
         renderAjdCart();
         toggleAddJobDetailsModal(true);
@@ -4335,6 +4737,8 @@
         var titleEl = document.getElementById('addJobDetailsTitle');
         var custInp = document.getElementById('ajdCustomerName');
         var mobInp = document.getElementById('ajdCustomerMobile');
+        var crInp = document.getElementById('ajdCrAmountInput');
+        var drInp = document.getElementById('ajdDrAmountInput');
         if (txnInp) txnInp.value = txnNo;
         currentEditOrderStatus = String(txnData.overallStatus || btnEl.dataset.status || 'PENDING').toUpperCase();
         isEditingCompletedOrder = (currentEditOrderStatus === 'COMPLETED');
@@ -4348,6 +4752,11 @@
         }
         if (custInp) custInp.value = txnData.customerName || '';
         if (mobInp) mobInp.value = txnData.customerMobile || '';
+        var editCr = Number(txnData.crAmount || 0);
+        var editDr = Number(txnData.drAmount || 0);
+        if (crInp) crInp.value = editCr.toFixed(2);
+        if (drInp) drInp.value = editDr.toFixed(2);
+        updateAjdCrDrSummaryBadges(editCr, editDr);
 
         pendingJobCart = [];
         for (var i = 0; i < txnData.items.length; i++) {
@@ -4870,7 +5279,7 @@
         var outRes = getDenomTotals('out');
         var received = isFullUpi ? 0 : Math.round(inRes.total);
         var returned = isFullUpi ? 0 : Math.round(outRes.total);
-        var diffFromCashDue = received - cashDue;
+        var crDr = computePaymentCrDr(exactPayable, upiPaid, isFullUpi, cashDue, received, returned);
 
         var inTotalEl = document.getElementById('cashInTotalText');
         if (inTotalEl) inTotalEl.textContent = '\u20b9' + received;
@@ -4888,17 +5297,35 @@
         var calcRetEl = document.getElementById('payCalcReturned');
         if (calcRetEl) calcRetEl.textContent = '\u20b9' + returned;
 
+        var crValEl = document.getElementById('payCrVal');
+        var crPillEl = document.getElementById('payCrPill');
+        if (crValEl) crValEl.textContent = '\u20b9' + crDr.crAmount.toFixed(2);
+        if (crPillEl) crPillEl.classList.toggle('is-cr', crDr.crAmount > 0);
+        var drValEl = document.getElementById('payDrVal');
+        var drPillEl = document.getElementById('payDrPill');
+        if (drValEl) drValEl.textContent = '\u20b9' + crDr.drAmount.toFixed(2);
+        if (drPillEl) drPillEl.classList.toggle('is-dr', crDr.drAmount > 0);
+
         var balLbl = document.getElementById('payCalcBalanceLabel');
         var balVal = document.getElementById('payCalcBalanceVal');
+        var diffFromCashDue = received - cashDue;
         var remainingToReturn = Math.round(diffFromCashDue - returned);
         if (isFullUpi) {
-            if (balLbl) balLbl.textContent = 'Balance to Return';
-            if (balVal) {
-                balVal.textContent = '\u20b90';
-                balVal.style.color = '#166534';
+            if (upiPaid > exactPayable + 0.001) {
+                if (balLbl) balLbl.textContent = 'Extra Paid';
+                if (balVal) {
+                    balVal.textContent = '\u20b9' + (upiPaid - exactPayable).toFixed(2);
+                    balVal.style.color = '#1d4ed8';
+                }
+            } else {
+                if (balLbl) balLbl.textContent = 'Balance to Return';
+                if (balVal) {
+                    balVal.textContent = '\u20b90';
+                    balVal.style.color = '#166534';
+                }
             }
         } else if (diffFromCashDue < 0) {
-            if (balLbl) balLbl.textContent = 'Short / Pending';
+            if (balLbl) balLbl.textContent = 'Pending Amount';
             if (balVal) {
                 balVal.textContent = '\u20b9' + Math.round(Math.abs(remainingToReturn));
                 balVal.style.color = '#b91c1c';
@@ -4925,6 +5352,28 @@
 
         renderUpiQrCode();
     };
+
+    function computePaymentCrDr(exactPayable, upiPaid, isFullUpi, cashDue, received, returned) {
+        var upiNum = Math.max(0, Number((upiPaid || 0).toFixed(2)));
+        var crAmount = 0;
+        var drAmount = 0;
+        if (isFullUpi) {
+            if (upiNum > exactPayable + 0.001) {
+                drAmount = Number((upiNum - exactPayable).toFixed(2));
+            }
+        } else if (upiNum <= 0 && received <= 0 && returned <= 0 && exactPayable > 0) {
+            crAmount = Number(exactPayable.toFixed(2));
+        } else {
+            var netCash = Math.max(0, received - returned);
+            var diff = netCash - cashDue;
+            if (diff < 0) {
+                crAmount = Number(Math.abs(diff).toFixed(2));
+            } else if (diff > 0) {
+                drAmount = Number(diff.toFixed(2));
+            }
+        }
+        return { crAmount: crAmount, drAmount: drAmount };
+    }
     window.recalcCashPayment = window.recalcUnifiedPayment;
 
     var payModalCloseTimer = null;
@@ -5061,6 +5510,8 @@
         var paidInput = document.getElementById('ajdPaidAmountInput');
         var notesInput = document.getElementById('ajdPaymentNotesInput');
         var breakdownInput = document.getElementById('ajdCashBreakdownInput');
+        var crInput = document.getElementById('ajdCrAmountInput');
+        var drInput = document.getElementById('ajdDrAmountInput');
 
         if (isEditingCompletedOrder) {
             if (orderStInp) orderStInp.value = 'COMPLETED';
@@ -5069,6 +5520,8 @@
             if (modeInput) modeInput.value = 'PENDING';
             if (statusInput) statusInput.value = 'PENDING';
             if (paidInput) paidInput.value = '0';
+            if (crInput) crInput.value = '0.00';
+            if (drInput) drInput.value = '0.00';
             if (notesInput) notesInput.value = 'Saved as Payment Pending';
             if (breakdownInput) breakdownInput.value = '';
         }
@@ -5114,8 +5567,11 @@
         toggleJobPaymentModal(true);
     };
 
-    window.confirmDummyPaymentAndSave = function() {
-        if (!addJobDetailsFormEl || pendingJobCart.length === 0 || isEditingCompletedOrder) return;
+    var pendingCrDrPayPayload = null;
+    var payLookupDebounceTimer = null;
+
+    function executePaymentOrderSave(payload) {
+        if (!addJobDetailsFormEl || !payload) return;
         var orderStInp = document.getElementById('ajdOrderStatusInput');
         var modeInput = document.getElementById('ajdPaymentModeInput');
         var statusInput = document.getElementById('ajdPaymentStatusInput');
@@ -5123,13 +5579,306 @@
         var notesInput = document.getElementById('ajdPaymentNotesInput');
         var breakdownInput = document.getElementById('ajdCashBreakdownInput');
         var upiHiddenInput = document.getElementById('ajdUpiIdInput');
+        var crInput = document.getElementById('ajdCrAmountInput');
+        var drInput = document.getElementById('ajdDrAmountInput');
+
+        var hasCr = payload.crAmount > 0;
+        var finalOrderStatus = hasCr ? 'PAYMENT_PENDING' : 'COMPLETED';
+        var finalPayStatus = hasCr ? (payload.totalPaidAmt > 0 ? 'PARTIAL' : 'PENDING') : 'PAID';
+
+        if (orderStInp) orderStInp.value = finalOrderStatus;
+        if (modeInput) modeInput.value = payload.finalMode;
+        if (statusInput) statusInput.value = finalPayStatus;
+        if (paidInput) paidInput.value = String(payload.totalPaidAmt);
+        if (upiHiddenInput) upiHiddenInput.value = payload.hasUpi ? payload.vpa : '';
+        if (crInput) crInput.value = payload.crAmount.toFixed(2);
+        if (drInput) drInput.value = payload.drAmount.toFixed(2);
+
+        var noteParts = [];
+        if (payload.hasUpi) noteParts.push('UPI (' + payload.vpa + '): \u20b9' + payload.upiPaid.toFixed(2));
+        if (!payload.isFullUpi && payload.cashDue > 0 && (payload.received > 0 || payload.returned > 0)) {
+            noteParts.push('Cash Received: \u20b9' + payload.received + ', Balance Returned: \u20b9' + payload.returned);
+        }
+        if (payload.crAmount > 0) noteParts.push('CR (Credit Remaining): \u20b9' + payload.crAmount.toFixed(2));
+        if (payload.drAmount > 0) noteParts.push('DR (Advance): \u20b9' + payload.drAmount.toFixed(2));
+        if (notesInput) notesInput.value = noteParts.join(' | ');
+
+        if (breakdownInput) {
+            breakdownInput.value = JSON.stringify({
+                mode: payload.finalMode,
+                upiAmount: payload.upiPaid,
+                upiId: payload.hasUpi ? payload.vpa : '',
+                cashDue: payload.cashDue,
+                received: payload.inCounts,
+                returned: payload.outCounts,
+                receivedTotal: payload.received,
+                returnedTotal: payload.returned,
+                netCashPaid: payload.netCashPaid,
+                totalPaid: payload.totalPaidAmt,
+                crAmount: payload.crAmount,
+                drAmount: payload.drAmount
+            });
+        }
+
+        setPayValidationError('');
+        pendingCrDrPayPayload = null;
+        closePayPhoneDialog();
+        renderAjdCart();
+        toggleAddJobDetailsModal(false);
+        var ajdPanelEl = document.getElementById('addJobDetailsPanel');
+        if (ajdPanelEl) ajdPanelEl.style.display = 'none';
+        toggleJobPaymentModal(false);
+        addJobDetailsFormEl.submit();
+    }
+
+    function setPayPhoneDialogError(msg) {
+        var errEl = document.getElementById('payPhoneDialogError');
+        if (!errEl) return;
+        errEl.textContent = msg || '';
+        errEl.style.display = msg ? 'block' : 'none';
+    }
+
+    function setPayPhoneStatusChip(variant, html) {
+        var chip = document.getElementById('payPhoneStatusChip');
+        if (!chip) return;
+        chip.className = 'pay-phone-status-chip';
+        if (!variant || !html) {
+            chip.innerHTML = '';
+            return;
+        }
+        chip.classList.add('is-' + variant, 'is-visible');
+        chip.innerHTML = html;
+    }
+
+    function resetPayPhoneLookupUi() {
+        var collapseEl = document.getElementById('payPhoneLookupCollapse');
+        var resultEl = document.getElementById('payPhoneLookupResult');
+        if (collapseEl) collapseEl.classList.remove('is-open');
+        if (resultEl) resultEl.innerHTML = '';
+        setPayPhoneStatusChip('', '');
+    }
+
+    window.closePayPhoneDialog = function() {
+        var dlg = document.getElementById('payCustomerPhoneDialog');
+        if (dlg) dlg.classList.remove('open');
+        setPayPhoneDialogError('');
+        resetPayPhoneLookupUi();
+    };
+
+    window.openPayPhoneDialog = function(payload) {
+        pendingCrDrPayPayload = payload;
+        var dlg = document.getElementById('payCustomerPhoneDialog');
+        if (!dlg) return;
+
+        var titleEl = document.getElementById('payPhoneDialogTitle');
+        var summaryEl = document.getElementById('payPhoneDialogSummaryText');
+        var hasCr = payload.crAmount > 0;
+        var hasDr = payload.drAmount > 0;
+        if (hasCr && !hasDr) {
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-wallet2"></i> Save as Credit Remaining?';
+            if (summaryEl) summaryEl.textContent = 'Do you want to save this order as Credit Remaining?';
+        } else if (!hasCr && hasDr) {
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-wallet2"></i> Save Advance (DR)?';
+            if (summaryEl) summaryEl.textContent = 'Do you want to save the extra amount as DR (Advance)?';
+        } else {
+            if (titleEl) titleEl.innerHTML = '<i class="bi bi-wallet2"></i> Save CR / DR Balance?';
+            if (summaryEl) summaryEl.textContent = 'Do you want to save this order with Credit Remaining & Advance?';
+        }
+
+        var crValEl = document.getElementById('payDlgCrVal');
+        var crPillEl = document.getElementById('payDlgCrPill');
+        if (crValEl) crValEl.textContent = '\u20b9' + payload.crAmount.toFixed(2);
+        if (crPillEl) crPillEl.classList.toggle('is-cr', hasCr);
+
+        var drValEl = document.getElementById('payDlgDrVal');
+        var drPillEl = document.getElementById('payDlgDrPill');
+        if (drValEl) drValEl.textContent = '\u20b9' + payload.drAmount.toFixed(2);
+        if (drPillEl) drPillEl.classList.toggle('is-dr', hasDr);
+
+        var formMobileEl = document.getElementById('ajdCustomerMobile');
+        var dlgPhoneEl = document.getElementById('payPhoneInput');
+
+        if (dlgPhoneEl) dlgPhoneEl.value = formMobileEl ? formMobileEl.value.trim() : '';
+        setPayPhoneDialogError('');
+        resetPayPhoneLookupUi();
+
+        dlg.classList.add('open');
+        if (dlgPhoneEl) {
+            setTimeout(function() { dlgPhoneEl.focus(); }, 60);
+            var existingDigits = dlgPhoneEl.value.replace(/\D/g, '');
+            if (existingDigits.length >= 10) {
+                lookupCustomerCrDrByPhone();
+            }
+        }
+    };
+
+    window.onPayDialogPhoneInput = function(inp) {
+        if (!inp) return;
+        setPayPhoneDialogError('');
+        if (payLookupDebounceTimer) clearTimeout(payLookupDebounceTimer);
+        var digits = (inp.value || '').replace(/\D/g, '');
+        if (digits.length < 10) {
+            resetPayPhoneLookupUi();
+            return;
+        }
+        payLookupDebounceTimer = setTimeout(function() {
+            lookupCustomerCrDrByPhone();
+        }, 250);
+    };
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
+    window.lookupCustomerCrDrByPhone = function() {
+        if (payLookupDebounceTimer) {
+            clearTimeout(payLookupDebounceTimer);
+            payLookupDebounceTimer = null;
+        }
+        var dlgPhoneEl = document.getElementById('payPhoneInput');
+        var collapseEl = document.getElementById('payPhoneLookupCollapse');
+        var resultEl = document.getElementById('payPhoneLookupResult');
+        var findBtn = document.getElementById('payPhoneFindBtn');
+        var digits = dlgPhoneEl ? dlgPhoneEl.value.replace(/\D/g, '') : '';
+        if (digits.length < 10) {
+            resetPayPhoneLookupUi();
+            setPayPhoneDialogError('Please enter a valid 10-digit phone number to search.');
+            if (dlgPhoneEl) dlgPhoneEl.focus();
+            return;
+        }
+        setPayPhoneDialogError('');
+        if (findBtn) {
+            findBtn.disabled = true;
+            findBtn.innerHTML = '<i class="bi bi-hourglass-split"></i> Checking...';
+        }
+        setPayPhoneStatusChip('checking', '<i class="bi bi-hourglass-split"></i> Checking...');
+
+        var txnIdEl = document.getElementById('ajdTransactionNumberInput');
+        var excludeTxn = txnIdEl ? txnIdEl.value.trim() : '';
+        var lookupUrl = '${createLink(controller: "jobOrder", action: "lookupCustomerCrDr")}' +
+            '?mobile=' + encodeURIComponent(digits) +
+            (excludeTxn ? ('&excludeTxn=' + encodeURIComponent(excludeTxn)) : '');
+
+        fetch(lookupUrl, { credentials: 'same-origin', headers: { 'Accept': 'application/json' } })
+            .then(function(res) {
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+            })
+            .then(function(data) {
+                if (!data || !data.success) {
+                    if (collapseEl) collapseEl.classList.remove('is-open');
+                    setPayPhoneStatusChip('error', '<i class="bi bi-exclamation-circle"></i> Check failed');
+                    return;
+                }
+                var prevCr = Number(data.totalCr || 0);
+                var prevDr = Number(data.totalDr || 0);
+                var hasBalance = (prevCr > 0 || prevDr > 0);
+                if (!data.found) {
+                    if (collapseEl) collapseEl.classList.remove('is-open');
+                    if (resultEl) resultEl.innerHTML = '';
+                    setPayPhoneStatusChip('new', '<i class="bi bi-person-plus"></i> New mobile number');
+                    return;
+                }
+                if (!hasBalance) {
+                    if (collapseEl) collapseEl.classList.remove('is-open');
+                    if (resultEl) resultEl.innerHTML = '';
+                    setPayPhoneStatusChip('settled', '<i class="bi bi-check-circle"></i> Existing customer &bull; No CR / DR');
+                    return;
+                }
+
+                var curCr = pendingCrDrPayPayload ? Number(pendingCrDrPayPayload.crAmount || 0) : 0;
+                var curDr = pendingCrDrPayPayload ? Number(pendingCrDrPayPayload.drAmount || 0) : 0;
+                var crOrdersCount = Number(data.recordCount || data.orderCount || 0);
+                var recentRows = Array.isArray(data.recentRecords) ? data.recentRecords : [];
+                var tableRowsHtml = '';
+                for (var i = 0; i < recentRows.length; i++) {
+                    var rec = recentRows[i];
+                    var rCr = Number(rec.crAmount || 0);
+                    var rDr = Number(rec.drAmount || 0);
+                    tableRowsHtml += '<tr>' +
+                        '<td>' +
+                            '<span class="mono" style="font-weight:700;color:#0f172a;">' + escapeHtml(rec.txnNumber || '-') + '</span>' +
+                            (rec.dateLabel ? ('<span style="display:block;font-size:10px;color:#64748b;">' + escapeHtml(rec.dateLabel) + '</span>') : '') +
+                        '</td>' +
+                        '<td class="is-num mono ' + (rCr > 0 ? 'pay-crdr-cell-cr' : 'pay-crdr-cell-zero') + '">\u20b9' + rCr.toFixed(2) + '</td>' +
+                        '<td class="is-num mono ' + (rDr > 0 ? 'pay-crdr-cell-dr' : 'pay-crdr-cell-zero') + '">\u20b9' + rDr.toFixed(2) + '</td>' +
+                    '</tr>';
+                }
+                if (!tableRowsHtml) {
+                    tableRowsHtml = '<tr>' +
+                        '<td style="font-weight:600;color:#475569;">Prior Balance</td>' +
+                        '<td class="is-num mono ' + (prevCr > 0 ? 'pay-crdr-cell-cr' : 'pay-crdr-cell-zero') + '">\u20b9' + prevCr.toFixed(2) + '</td>' +
+                        '<td class="is-num mono ' + (prevDr > 0 ? 'pay-crdr-cell-dr' : 'pay-crdr-cell-zero') + '">\u20b9' + prevDr.toFixed(2) + '</td>' +
+                    '</tr>';
+                }
+
+                if (resultEl) {
+                    resultEl.innerHTML =
+                        '<div class="pay-phone-history-head">' +
+                            '<span class="pay-phone-history-title">' +
+                                (data.customerName ? (escapeHtml(data.customerName) + ' &bull; ') : '') +
+                                crOrdersCount + ' CR/DR order' + (crOrdersCount === 1 ? '' : 's') +
+                            '</span>' +
+                            '<span class="pay-phone-history-sub">Existing Records</span>' +
+                        '</div>' +
+                        '<div class="pay-crdr-table-wrap">' +
+                            '<table class="pay-crdr-table">' +
+                                '<thead>' +
+                                    '<tr>' +
+                                        '<th>Order</th>' +
+                                        '<th class="is-num">CR</th>' +
+                                        '<th class="is-num">DR</th>' +
+                                    '</tr>' +
+                                '</thead>' +
+                                '<tbody>' + tableRowsHtml + '</tbody>' +
+                                '<tfoot>' +
+                                    '<tr>' +
+                                        '<td>Total</td>' +
+                                        '<td class="is-num mono ' + (prevCr > 0 ? 'pay-crdr-cell-cr' : 'pay-crdr-cell-zero') + '">\u20b9' + prevCr.toFixed(2) + '</td>' +
+                                        '<td class="is-num mono ' + (prevDr > 0 ? 'pay-crdr-cell-dr' : 'pay-crdr-cell-zero') + '">\u20b9' + prevDr.toFixed(2) + '</td>' +
+                                    '</tr>' +
+                                '</tfoot>' +
+                            '</table>' +
+                        '</div>' +
+                        '<div class="pay-phone-history-foot">' +
+                            '<span>After this order:</span>' +
+                            '<span class="mono">Total CR <strong>\u20b9' + (prevCr + curCr).toFixed(2) + '</strong> &bull; Total DR <strong>\u20b9' + (prevDr + curDr).toFixed(2) + '</strong></span>' +
+                        '</div>';
+                }
+                setPayPhoneStatusChip('crdr', '<i class="bi bi-wallet2"></i> CR / DR found');
+                if (collapseEl) collapseEl.classList.add('is-open');
+            })
+            .catch(function() {
+                if (collapseEl) collapseEl.classList.remove('is-open');
+                setPayPhoneStatusChip('error', '<i class="bi bi-wifi-off"></i> Lookup unavailable');
+            })
+            .finally(function() {
+                if (findBtn) {
+                    findBtn.disabled = false;
+                    findBtn.innerHTML = '<i class="bi bi-search"></i> Find';
+                }
+            });
+    };
+
+    window.confirmPayPhoneDialogAndSave = function() {
+        if (!pendingCrDrPayPayload) return;
+        var dlgPhoneEl = document.getElementById('payPhoneInput');
+        var rawPhone = dlgPhoneEl ? dlgPhoneEl.value.trim() : '';
+        var formMobileEl = document.getElementById('ajdCustomerMobile');
+        if (formMobileEl) formMobileEl.value = rawPhone;
+        executePaymentOrderSave(pendingCrDrPayPayload);
+    };
+
+    window.confirmDummyPaymentAndSave = function() {
+        if (!addJobDetailsFormEl || pendingJobCart.length === 0 || isEditingCompletedOrder) return;
 
         var exactPayable = Math.max(0, Number((payModalExactPayableAmount || 0).toFixed(2)));
         var upiPaid = getParsedUpiAmount();
-        if (upiPaid > exactPayable + 0.001) {
-            setPayValidationError('UPI amount (\u20b9' + upiPaid.toFixed(2) + ') cannot exceed Total Payable (\u20b9' + exactPayable.toFixed(2) + ').');
-            return;
-        }
 
         var hasUpi = (upiPaid > 0);
         var isFullUpi = (exactPayable > 0) ? (upiPaid + 0.001 >= exactPayable) : true;
@@ -5159,70 +5908,52 @@
             outRes = getDenomTotals('out');
             received = Math.round(inRes.total);
             returned = Math.round(outRes.total);
-            var expectedChange = received - cashDue;
-            var remainingToReturn = expectedChange - returned;
-
-            if (received <= 0) {
-                setPayValidationError('Please enter cash notes received for Cash Balance Due (\u20b9' + cashDue + ').');
-                return;
-            }
-            if (received < cashDue) {
-                setPayValidationError('Cash received (\u20b9' + received + ') is less than Cash Balance Due (\u20b9' + cashDue + '). Short by \u20b9' + (cashDue - received) + '.');
-                return;
-            }
-            if (remainingToReturn > 0) {
-                setPayValidationError('Please enter returned notes for the remaining Balance to Return (\u20b9' + remainingToReturn + ').');
-                return;
-            }
-            if (remainingToReturn < 0) {
-                setPayValidationError('Balance Given (\u20b9' + returned + ') exceeds required change (\u20b9' + expectedChange + ') by \u20b9' + Math.abs(remainingToReturn) + '.');
+            if (returned > received) {
+                setPayValidationError('Balance Given (\u20b9' + returned + ') cannot exceed Cash Received (\u20b9' + received + ').');
                 return;
             }
         }
 
+        var crDr = computePaymentCrDr(exactPayable, upiPaid, isFullUpi, cashDue, received, returned);
         var netCashPaid = Math.max(0, received - returned);
-        var finalMode = (hasUpi && !isFullUpi) ? 'UPI_CASH' : (hasUpi ? 'UPI' : 'CASH');
+        var finalMode = (hasUpi && !isFullUpi) ? 'UPI_CASH' : (hasUpi ? 'UPI' : (crDr.crAmount > 0 && netCashPaid === 0 ? 'PENDING' : 'CASH'));
         var totalPaidAmt = Number((upiPaid + netCashPaid).toFixed(2));
 
-        if (orderStInp) orderStInp.value = 'COMPLETED';
-        if (modeInput) modeInput.value = finalMode;
-        if (statusInput) statusInput.value = 'PAID';
-        if (paidInput) paidInput.value = String(totalPaidAmt);
-        if (upiHiddenInput) upiHiddenInput.value = hasUpi ? vpa : '';
-
-        var noteParts = [];
-        if (hasUpi) noteParts.push('UPI (' + vpa + '): \u20b9' + upiPaid.toFixed(2));
-        if (!isFullUpi && cashDue > 0) noteParts.push('Cash Received: \u20b9' + received + ', Balance Returned: \u20b9' + returned);
-        if (notesInput) notesInput.value = noteParts.join(' | ');
-
-        if (breakdownInput) {
-            breakdownInput.value = JSON.stringify({
-                mode: finalMode,
-                upiAmount: upiPaid,
-                upiId: hasUpi ? vpa : '',
-                cashDue: cashDue,
-                received: inRes.counts,
-                returned: outRes.counts,
-                receivedTotal: received,
-                returnedTotal: returned,
-                netCashPaid: netCashPaid,
-                totalPaid: totalPaidAmt
-            });
-        }
+        var payload = {
+            exactPayable: exactPayable,
+            upiPaid: upiPaid,
+            hasUpi: hasUpi,
+            isFullUpi: isFullUpi,
+            cashDue: cashDue,
+            vpa: vpa,
+            received: received,
+            returned: returned,
+            inCounts: inRes.counts,
+            outCounts: outRes.counts,
+            netCashPaid: netCashPaid,
+            finalMode: finalMode,
+            totalPaidAmt: totalPaidAmt,
+            crAmount: crDr.crAmount,
+            drAmount: crDr.drAmount
+        };
 
         setPayValidationError('');
-        renderAjdCart();
-        toggleAddJobDetailsModal(false);
-        var ajdPanelEl = document.getElementById('addJobDetailsPanel');
-        if (ajdPanelEl) ajdPanelEl.style.display = 'none';
-        toggleJobPaymentModal(false);
-        addJobDetailsFormEl.submit();
+        if (crDr.crAmount > 0 || crDr.drAmount > 0) {
+            openPayPhoneDialog(payload);
+            return;
+        }
+        executePaymentOrderSave(payload);
     };
 
     document.addEventListener('keydown', function(e) {
         if (e.key === 'Escape') {
             if (typeof window.closeJobSearchSuggestions === 'function' && window.closeJobSearchSuggestions()) return;
             if (closeAllEosSelects()) return;
+            var phoneDlg = document.getElementById('payCustomerPhoneDialog');
+            if (phoneDlg && phoneDlg.classList.contains('open')) {
+                closePayPhoneDialog();
+                return;
+            }
             var dupModal = document.getElementById('ajdDuplicateDialog');
             if (dupModal && dupModal.classList.contains('open')) {
                 closeAjdDuplicateDialog();

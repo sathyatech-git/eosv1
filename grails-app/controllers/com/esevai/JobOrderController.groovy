@@ -139,12 +139,12 @@ class JobOrderController {
             }
             Set<Long> retainedIds = [] as Set<Long>
             BigDecimal totalPayableAmount = 0.00
-            int itemIdx = 0
             int nextNewSeq = existingTxnOrders.size()
             Set<String> usedJobNumbers = existingTxnOrders.collect { it.jobNumber } as Set<String>
+            Set<String> seenBatchKeys = [] as Set<String>
+            List<Map> preparedItems = []
 
             for (Map itemMap : requestedItems) {
-                itemIdx++
                 String itemBizCode = (itemMap.businessType ?: defaultKey).toString().trim().toUpperCase()
                 if (!businessTypes.containsKey(itemBizCode)) {
                     itemBizCode = defaultKey
@@ -166,6 +166,13 @@ class JobOrderController {
                     return
                 }
 
+                String dupKey = "${itemBizCode}::${matchedJob.id ?: matchedJob.name?.toString()?.trim()?.toLowerCase()}"
+                if (!seenBatchKeys.add(dupKey)) {
+                    flash.error = "'${matchedJob.name}' (${itemBizCfg.label}) already exists. Please edit that."
+                    redirect(action: 'index', params: [showForm: 'true'])
+                    return
+                }
+
                 Map calc
                 try {
                     calc = buildSummaryOrderValues(itemBizCfg, matchedJob, itemMap.quantity, itemMap.discount)
@@ -182,6 +189,20 @@ class JobOrderController {
                         existingItemId = Long.parseLong(itemMap.id.toString().trim())
                     }
                 } catch (NumberFormatException ignored) {}
+
+                preparedItems << [
+                    itemBizCode: itemBizCode,
+                    matchedJob: matchedJob,
+                    calc: calc,
+                    existingItemId: existingItemId
+                ]
+            }
+
+            for (Map prep : preparedItems) {
+                String itemBizCode = prep.itemBizCode as String
+                Map matchedJob = prep.matchedJob as Map
+                Map calc = prep.calc as Map
+                Long existingItemId = prep.existingItemId as Long
 
                 JobOrder targetOrder = (existingItemId && existingById.containsKey(existingItemId)) ? existingById[existingItemId] : null
                 if (targetOrder) {

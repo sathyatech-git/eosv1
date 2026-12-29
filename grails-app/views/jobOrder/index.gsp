@@ -3857,6 +3857,12 @@
     <button type="button" class="toast-close" onclick="setPayValidationError('')" aria-label="Dismiss">&times;</button>
 </div>
 
+<div class="error-toast hide" id="ajdToastAlert" role="alert" style="display: none; z-index: 2000;">
+    <i class="bi bi-exclamation-triangle-fill"></i>
+    <span id="ajdToastAlertText"></span>
+    <button type="button" class="toast-close" onclick="showAjdDuplicateToast('')" aria-label="Dismiss">&times;</button>
+</div>
+
 <div class="ajd-tax-tooltip" id="ajdTaxTooltip" role="tooltip"></div>
 
 <script type="application/json" id="txnEditDataJson">${raw((transactionEditMapJson ?: '{}').replace('</', '<\\/'))}</script>
@@ -4265,6 +4271,7 @@
             document.body.style.overflow = 'hidden';
         } else {
             hideAjdTaxTooltip();
+            showAjdDuplicateToast('');
             panel.classList.remove('open');
             var selectorPanel = document.getElementById('createJobOrderPanel');
             if (!selectorPanel || !selectorPanel.classList.contains('open')) {
@@ -4380,6 +4387,7 @@
             if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
             hideAjdTaxTooltip();
+            showAjdDuplicateToast('');
             panel.classList.remove('open');
             var ajdPanel = document.getElementById('addJobDetailsPanel');
             if (!ajdPanel || !ajdPanel.classList.contains('open')) {
@@ -4450,6 +4458,48 @@
         }
     }
 
+    var ajdToastTimer = null;
+    function showAjdDuplicateToast(msg) {
+        var box = document.getElementById('ajdToastAlert');
+        var txt = document.getElementById('ajdToastAlertText');
+        if (!box || !txt) return;
+        if (ajdToastTimer) {
+            clearTimeout(ajdToastTimer);
+            ajdToastTimer = null;
+        }
+        if (msg) {
+            txt.textContent = msg;
+            box.style.display = 'flex';
+            box.classList.remove('hide');
+            ajdToastTimer = setTimeout(function() {
+                showAjdDuplicateToast('');
+            }, 4000);
+        } else {
+            box.classList.add('hide');
+            box.style.display = 'none';
+            txt.textContent = '';
+        }
+    }
+
+    function findDuplicateCartIndex(bizKey, jobCfg, ignoreIdx) {
+        var targetBiz = String(bizKey || '').trim().toUpperCase();
+        var targetJobId = (jobCfg && jobCfg.id != null && String(jobCfg.id).trim() !== '') ? String(jobCfg.id).trim() : '';
+        var targetJobName = String((jobCfg && jobCfg.name) || '').trim().toLowerCase();
+        for (var i = 0; i < pendingJobCart.length; i++) {
+            if (i === ignoreIdx) continue;
+            var item = pendingJobCart[i];
+            if (!item) continue;
+            var itemBiz = String(item.businessType || '').trim().toUpperCase();
+            if (itemBiz !== targetBiz) continue;
+            var itemJobId = (item.jobNameId != null && String(item.jobNameId).trim() !== '') ? String(item.jobNameId).trim() : '';
+            var itemJobName = String(item.serviceName || '').trim().toLowerCase();
+            if ((targetJobId && itemJobId && itemJobId === targetJobId) || (targetJobName && itemJobName === targetJobName)) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
     var createJobOrderFormEl = document.getElementById('createJobOrderForm');
     if (createJobOrderFormEl) {
         createJobOrderFormEl.addEventListener('submit', function(e) {
@@ -4460,10 +4510,16 @@
                 if (sb) sb.disabled = true;
                 return;
             }
+            var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[currentBizKey] : null;
+            var dupIdx = findDuplicateCartIndex(currentBizKey, currentJobCfg, editingCartIndex);
+            if (dupIdx !== -1) {
+                var dupBizLabel = (cfg && cfg.label) ? cfg.label : currentBizKey;
+                showAjdDuplicateToast('"' + (currentJobCfg.name || 'Job') + '" (' + dupBizLabel + ') already exists. Please edit that.');
+                return;
+            }
             if (typeof recalculateJobOrderSummary === 'function') {
                 recalculateJobOrderSummary();
             }
-            var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[currentBizKey] : null;
             var rMode = ((currentJobCfg.routingType) || 'INSOURCE').toUpperCase();
             var srcLabel = (rMode === 'OUTSOURCE') ? 'Outsource' : 'Insource';
             var partyDisp = (currentJobCfg.partyName && currentJobCfg.partyName.trim() && !(srcLabel === 'Insource' && (currentJobCfg.partyName.trim() === 'In-House Store' || currentJobCfg.partyName.trim() === 'In-House Shop')))

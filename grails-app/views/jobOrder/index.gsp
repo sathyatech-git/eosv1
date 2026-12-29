@@ -2181,7 +2181,7 @@
             max-height: min(460px, 54vh);
             overflow-y: auto;
             overflow-x: hidden;
-            padding-right: 4px;
+            padding: 4px 6px 4px 4px;
             scrollbar-width: thin;
             scrollbar-color: #93b8f3 #eef4fc;
         }
@@ -2202,6 +2202,93 @@
             border: 1.5px solid #dce6f5;
             border-radius: 12px;
             overflow: hidden;
+            transition: border-color 0.3s ease, box-shadow 0.3s ease, background-color 0.3s ease, transform 0.28s var(--ease-fluid);
+        }
+        .ajd-item-card .ajd-item-summary,
+        .ajd-item-card .ajd-item-body,
+        .ajd-item-card .ajd-item-idx {
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+        .ajd-item-card.is-dup-highlight {
+            border-color: var(--blue-600);
+            background: #eff6ff;
+            box-shadow: 0 0 0 2.5px rgba(18, 84, 196, 0.24), 0 10px 22px -10px rgba(11, 46, 107, 0.35);
+            animation: ajdDupPulse 0.85s var(--ease-fluid) 2;
+        }
+        .ajd-item-card.is-dup-highlight .ajd-item-summary {
+            background: #eff6ff;
+        }
+        .ajd-item-card.is-dup-highlight .ajd-item-body {
+            background: #f5f9ff;
+            border-top-color: #bfdbfe;
+        }
+        .ajd-item-card.is-dup-highlight .ajd-item-idx {
+            background: linear-gradient(135deg, #165bc9, #0b2e6b);
+            color: #ffffff;
+        }
+        .ajd-item-card.is-dup-highlight .btn-mini.edit {
+            border-color: var(--blue-600);
+            background: #dbeafe;
+            color: #0b2e6b;
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+        }
+        @keyframes ajdDupPulse {
+            0%, 100% { box-shadow: 0 0 0 2.5px rgba(18, 84, 196, 0.22), 0 10px 22px -10px rgba(11, 46, 107, 0.32); }
+            50% { box-shadow: 0 0 0 4.5px rgba(37, 99, 235, 0.36), 0 12px 26px -8px rgba(18, 84, 196, 0.44); }
+        }
+        .ajd-dup-dialog {
+            max-width: 430px;
+            width: min(430px, calc(100vw - 28px));
+            background: #ffffff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 28px 60px -15px rgba(7, 30, 73, 0.48);
+            opacity: 0;
+            transform: translateY(14px) scale(0.96);
+            transition: opacity 0.22s ease, transform 0.3s var(--ease-fluid);
+        }
+        .job-modal-overlay.open .ajd-dup-dialog {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+        .ajd-dup-dialog .approval-card-header {
+            padding: 11px 18px;
+        }
+        .ajd-dup-body {
+            padding: 18px 20px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .ajd-dup-content {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+        .ajd-dup-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 11px;
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            color: var(--blue-600);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+        .ajd-dup-msg {
+            margin: 2px 0 0 0;
+            font-size: 13.5px;
+            font-weight: 500;
+            line-height: 1.5;
+            color: var(--slate-700);
+        }
+        .ajd-dup-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
         }
         .ajd-item-summary {
             width: 100%;
@@ -3008,7 +3095,7 @@
             <div class="form-footer-actions">
                 <button type="button" id="ajdCancelBtn" class="btn-cancel" onclick="toggleAddJobDetailsModal(false)">Cancel</button>
                 <button type="button" id="savePendingJobOrderBtn" class="btn-save-secondary" onclick="saveJobOrderAsPaymentPending()" disabled>
-                    <i class="bi bi-check-lg"></i> Save
+                    <i class="bi bi-check-lg"></i> Save as Draft
                 </button>
                 <button type="button" id="saveBatchJobOrderBtn" class="btn-save-job" onclick="openJobPaymentModal()" disabled>
                     <i class="bi bi-credit-card-fill"></i> Make Payment
@@ -3857,10 +3944,25 @@
     <button type="button" class="toast-close" onclick="setPayValidationError('')" aria-label="Dismiss">&times;</button>
 </div>
 
-<div class="error-toast hide" id="ajdToastAlert" role="alert" style="display: none; z-index: 2000;">
-    <i class="bi bi-exclamation-triangle-fill"></i>
-    <span id="ajdToastAlertText"></span>
-    <button type="button" class="toast-close" onclick="showAjdDuplicateToast('')" aria-label="Dismiss">&times;</button>
+<div class="job-modal-overlay" id="ajdDuplicateDialog" role="dialog" aria-modal="true" aria-labelledby="ajdDupDialogTitle" style="z-index: 1500;">
+    <section class="info-card ajd-dup-dialog">
+        <div class="approval-card-header">
+            <h2 id="ajdDupDialogTitle"><i class="bi bi-exclamation-circle-fill"></i> Job Already Added</h2>
+            <button type="button" class="flash-close" style="color: #ffffff; font-size: 20px;" onclick="closeAjdDuplicateDialog()" aria-label="Close">&times;</button>
+        </div>
+        <div class="ajd-dup-body">
+            <div class="ajd-dup-content">
+                <span class="ajd-dup-icon"><i class="bi bi-info-circle-fill"></i></span>
+                <p class="ajd-dup-msg" id="ajdDupDialogMsg"></p>
+            </div>
+            <div class="ajd-dup-actions">
+                <button type="button" id="ajdDupNoBtn" class="btn-cancel" onclick="closeAjdDuplicateDialog()">No</button>
+                <button type="button" id="ajdDupYesBtn" class="btn-save-job" onclick="confirmAjdDuplicateEdit()">
+                    <i class="bi bi-check-lg"></i> Yes
+                </button>
+            </div>
+        </div>
+    </section>
 </div>
 
 <div class="ajd-tax-tooltip" id="ajdTaxTooltip" role="tooltip"></div>
@@ -4029,6 +4131,7 @@
                 if (!listEl) return;
                 var card = document.createElement('div');
                 card.className = 'ajd-item-card';
+                card.setAttribute('data-cart-idx', String(idx));
 
                 var summaryHead = document.createElement('div');
                 summaryHead.className = 'ajd-item-summary';
@@ -4271,7 +4374,7 @@
             document.body.style.overflow = 'hidden';
         } else {
             hideAjdTaxTooltip();
-            showAjdDuplicateToast('');
+            closeAjdDuplicateDialog();
             panel.classList.remove('open');
             var selectorPanel = document.getElementById('createJobOrderPanel');
             if (!selectorPanel || !selectorPanel.classList.contains('open')) {
@@ -4387,7 +4490,7 @@
             if (firstInput && firstInput.offsetParent !== null) firstInput.focus();
         } else {
             hideAjdTaxTooltip();
-            showAjdDuplicateToast('');
+            closeAjdDuplicateDialog();
             panel.classList.remove('open');
             var ajdPanel = document.getElementById('addJobDetailsPanel');
             if (!ajdPanel || !ajdPanel.classList.contains('open')) {
@@ -4458,27 +4561,82 @@
         }
     }
 
-    var ajdToastTimer = null;
-    function showAjdDuplicateToast(msg) {
-        var box = document.getElementById('ajdToastAlert');
-        var txt = document.getElementById('ajdToastAlertText');
-        if (!box || !txt) return;
-        if (ajdToastTimer) {
-            clearTimeout(ajdToastTimer);
-            ajdToastTimer = null;
+    var ajdDupDialogTimer = null;
+    var ajdDupHighlightTimer = null;
+    var ajdPendingDupIdx = -1;
+
+    function openAjdDuplicateDialog(dupIdx) {
+        var dlg = document.getElementById('ajdDuplicateDialog');
+        var msgEl = document.getElementById('ajdDupDialogMsg');
+        if (!dlg || !msgEl) return;
+        ajdPendingDupIdx = (typeof dupIdx === 'number') ? dupIdx : -1;
+        msgEl.textContent = 'This job with the selected business type is already added. Do you want to edit that?';
+        if (ajdDupDialogTimer) {
+            clearTimeout(ajdDupDialogTimer);
+            ajdDupDialogTimer = null;
         }
-        if (msg) {
-            txt.textContent = msg;
-            box.style.display = 'flex';
-            box.classList.remove('hide');
-            ajdToastTimer = setTimeout(function() {
-                showAjdDuplicateToast('');
-            }, 4000);
+        dlg.style.display = 'flex';
+        dlg.offsetHeight;
+        dlg.classList.add('open');
+        var yesBtn = document.getElementById('ajdDupYesBtn');
+        if (yesBtn) yesBtn.focus();
+    }
+
+    function closeAjdDuplicateDialog() {
+        var dlg = document.getElementById('ajdDuplicateDialog');
+        if (!dlg) return;
+        if (ajdDupDialogTimer) {
+            clearTimeout(ajdDupDialogTimer);
+            ajdDupDialogTimer = null;
+        }
+        dlg.classList.remove('open');
+        ajdDupDialogTimer = setTimeout(function() {
+            if (!dlg.classList.contains('open')) {
+                dlg.style.display = '';
+            }
+        }, 240);
+    }
+
+    function highlightDuplicateCartJob(targetIdx) {
+        var listEl = document.getElementById('ajdCartList');
+        if (!listEl || targetIdx < 0) return;
+        var prevCards = listEl.querySelectorAll('.ajd-item-card.is-dup-highlight');
+        for (var p = 0; p < prevCards.length; p++) {
+            prevCards[p].classList.remove('is-dup-highlight');
+        }
+        if (ajdDupHighlightTimer) {
+            clearTimeout(ajdDupHighlightTimer);
+            ajdDupHighlightTimer = null;
+        }
+        var targetCard = listEl.querySelector('.ajd-item-card[data-cart-idx="' + targetIdx + '"]');
+        if (!targetCard) return;
+
+        var listRect = listEl.getBoundingClientRect();
+        var cardRect = targetCard.getBoundingClientRect();
+        var desiredOffset = Math.max(12, Math.round((listEl.clientHeight - targetCard.offsetHeight) / 2));
+        var targetScrollTop = listEl.scrollTop + (cardRect.top - listRect.top) - desiredOffset;
+        targetScrollTop = Math.max(0, Math.min(Math.max(0, listEl.scrollHeight - listEl.clientHeight), targetScrollTop));
+        if (typeof listEl.scrollTo === 'function') {
+            listEl.scrollTo({ top: targetScrollTop, behavior: 'smooth' });
         } else {
-            box.classList.add('hide');
-            box.style.display = 'none';
-            txt.textContent = '';
+            listEl.scrollTop = targetScrollTop;
         }
+
+        targetCard.offsetWidth;
+        targetCard.classList.add('is-dup-highlight');
+        ajdDupHighlightTimer = setTimeout(function() {
+            targetCard.classList.remove('is-dup-highlight');
+        }, 3500);
+    }
+
+    function confirmAjdDuplicateEdit() {
+        var targetIdx = ajdPendingDupIdx;
+        ajdPendingDupIdx = -1;
+        closeAjdDuplicateDialog();
+        toggleJobOrderForm(false);
+        setTimeout(function() {
+            highlightDuplicateCartJob(targetIdx);
+        }, 120);
     }
 
     function findDuplicateCartIndex(bizKey, jobCfg, ignoreIdx) {
@@ -4513,8 +4671,7 @@
             var cfg = (typeof BUSINESS_CONFIG !== 'undefined') ? BUSINESS_CONFIG[currentBizKey] : null;
             var dupIdx = findDuplicateCartIndex(currentBizKey, currentJobCfg, editingCartIndex);
             if (dupIdx !== -1) {
-                var dupBizLabel = (cfg && cfg.label) ? cfg.label : currentBizKey;
-                showAjdDuplicateToast('"' + (currentJobCfg.name || 'Job') + '" (' + dupBizLabel + ') already exists. Please edit that.');
+                openAjdDuplicateDialog(dupIdx);
                 return;
             }
             if (typeof recalculateJobOrderSummary === 'function') {
@@ -5066,6 +5223,11 @@
         if (e.key === 'Escape') {
             if (typeof window.closeJobSearchSuggestions === 'function' && window.closeJobSearchSuggestions()) return;
             if (closeAllEosSelects()) return;
+            var dupModal = document.getElementById('ajdDuplicateDialog');
+            if (dupModal && dupModal.classList.contains('open')) {
+                closeAjdDuplicateDialog();
+                return;
+            }
             var payModal = document.getElementById('jobPaymentModal');
             if (payModal && payModal.classList.contains('open')) {
                 toggleJobPaymentModal(false);

@@ -3646,15 +3646,6 @@
         }
     }
 
-    ['businessMasterModal', 'taxMasterModal', 'businessMappingModal', 'taxMappingModal', 'taxRoutingModal', 'businessRoutingModal', 'addBizModal', 'partyMasterModal', 'partyMappingModal', 'partyRouterModal'].forEach(function(id) {
-        var el = document.getElementById(id);
-        if (el) {
-            el.addEventListener('click', function(e) {
-                if (e.target === el) toggleCfgModal(id, false);
-            });
-        }
-    });
-
     function openRemoveModal(actionUrl, kindLabel, itemLabel) {
         var modal = document.getElementById('removeConfigModal');
         var form = document.getElementById('removeConfigForm');
@@ -3678,13 +3669,6 @@
     function closeRemoveModal() {
         var modal = document.getElementById('removeConfigModal');
         if (modal) modal.classList.remove('show');
-    }
-
-    var removeModalEl = document.getElementById('removeConfigModal');
-    if (removeModalEl) {
-        removeModalEl.addEventListener('click', function(e) {
-            if (e.target === removeModalEl) closeRemoveModal();
-        });
     }
 
     var eosSelectInstances = [];

@@ -3503,7 +3503,7 @@
 }
 </style>
 
-<div id="jobPaymentModal" class="job-modal-overlay" style="z-index: 1250; overflow: hidden;" onclick="if(event.target === this) toggleJobPaymentModal(false)">
+<div id="jobPaymentModal" class="job-modal-overlay" style="z-index: 1250; overflow: hidden;">
     <section class="info-card job-modal-dialog pay-modal-dialog" role="dialog" aria-modal="true" aria-labelledby="jobPaymentModalTitle">
         <div class="approval-card-header">
             <h2 id="jobPaymentModalTitle"><i class="bi bi-wallet2"></i> Payment Details</h2>
@@ -4428,11 +4428,6 @@
                 window.history.replaceState({}, document.title, window.location.pathname);
             }
         }
-        ajdModalEl.addEventListener('click', function(e) {
-            if (e.target === ajdModalEl) {
-                toggleAddJobDetailsModal(false);
-            }
-        });
     }
 
     var jobModalEl = document.getElementById('createJobOrderPanel');
@@ -4453,11 +4448,6 @@
                 if (typeof refreshAllModalCarouselArrows === 'function') refreshAllModalCarouselArrows();
             }, 120);
         }
-        jobModalEl.addEventListener('click', function(e) {
-            if (e.target === jobModalEl) {
-                toggleJobOrderForm(false);
-            }
-        });
     }
 
     var createJobOrderFormEl = document.getElementById('createJobOrderForm');

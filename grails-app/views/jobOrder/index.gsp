@@ -4917,6 +4917,7 @@
         }
 
         renderAjdCart();
+        toggleAddJobDetailsModal(false);
         addJobDetailsFormEl.submit();
     };
 
@@ -5054,6 +5055,9 @@
 
         setPayValidationError('');
         renderAjdCart();
+        toggleAddJobDetailsModal(false);
+        var ajdPanelEl = document.getElementById('addJobDetailsPanel');
+        if (ajdPanelEl) ajdPanelEl.style.display = 'none';
         toggleJobPaymentModal(false);
         addJobDetailsFormEl.submit();
     };
